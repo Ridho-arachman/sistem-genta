@@ -411,7 +411,27 @@ class AdminController extends Controller
         }
         $recentActivities = $activities->sortByDesc('time')->take(6)->values();
 
-        return view('admin.dashboard', compact('stats', 'dapurs', 'pengawas', 'recentLaporans', 'recentAnomalies', 'previewCctvs', 'recentActivities'));
+        // Grafik aktivitas: laporan inspeksi 7 hari terakhir.
+        $sevenDaysAgo = today()->subDays(6);
+        $laporanPerHari = Laporan::whereDate('created_at', '>=', $sevenDaysAgo)
+            ->selectRaw('DATE(created_at) as tanggal, COUNT(*) as jumlah')
+            ->groupBy('tanggal')
+            ->pluck('jumlah', 'tanggal')
+            ->all();
+        $chartLaporan = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $tgl = today()->subDays($i)->format('Y-m-d');
+            $chartLaporan[$tgl] = (int) ($laporanPerHari[$tgl] ?? 0);
+        }
+
+        // Grafik komposisi: CCTV menurut status.
+        $chartCctv = [
+            'online' => Cctv::where('status', 'online')->count(),
+            'offline' => Cctv::where('status', 'offline')->count(),
+            'maintenance' => Cctv::where('status', 'maintenance')->count(),
+        ];
+
+        return view('admin.dashboard', compact('stats', 'dapurs', 'pengawas', 'recentLaporans', 'recentAnomalies', 'previewCctvs', 'recentActivities', 'chartLaporan', 'chartCctv'));
     }
 
     // Settings
