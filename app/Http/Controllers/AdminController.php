@@ -276,7 +276,7 @@ class AdminController extends Controller
         $totalCctv = Cctv::count();
         $cctvOnline = Cctv::where('status', 'online')->count();
         $laporanHariIni = Laporan::whereDate('created_at', today())->count();
-        $laporanHariIniSelesai = Laporan::whereDate('created_at', today())->where('status', 'selesai')->count();
+        $laporanHariIniSelesai = Laporan::whereDate('created_at', today())->where('status', 'diperiksa')->count();
 
         $stats = [
             'total_dapur' => Dapur::count(),
@@ -364,7 +364,7 @@ class AdminController extends Controller
         // 4 tipe real (tanpa palsukan riwayat status kamera yang tidak ada di DB):
         //  1. Laporan inspeksi dikirim     ✓ hijau  (Laporan baru, status diperiksa)
         //  2. Temuan perlu tindak lanjut   ⚑ kuning (Laporan status temuan/tindak lanjut)
-        //  3. Laporan inspeksi diperiksa   ▤ ungu   (Laporan status selesai)
+        //  3. Laporan inspeksi ditutup    ▤ ungu   (Laporan status selesai)
         //  4. Temuan anomali CCTV          ▣ biru   (CctvAnomalyReport baru)
         $activities = collect();
         foreach ($recentLaporans as $laporan) {
@@ -372,9 +372,9 @@ class AdminController extends Controller
             if ($status === 'selesai') {
                 $activities->push([
                     'type' => 'laporan_diperiksa',
-                    'title' => 'Laporan inspeksi diperiksa',
+                    'title' => 'Laporan inspeksi ditutup',
                     'subtitle' => ($laporan->createdBy?->name ?? 'Admin').' · '.($laporan->dapur?->nama ?? 'Dapur'),
-                    'time' => $laporan->updated_at ?? $laporan->created_at,
+                    'time' => $laporan->created_at,
                     'icon' => '▤',
                     'color' => 'purple',
                 ]);

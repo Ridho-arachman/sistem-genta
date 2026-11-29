@@ -19,7 +19,7 @@ class LaporanController extends Controller
 
         $badgeMap = [
             'diperiksa' => 'badge-success',
-            'temuan' => 'badge-danger',
+            'temuan' => 'badge-error',
             'tindak lanjut' => 'badge-warning',
             'selesai' => 'badge-success',
         ];
@@ -31,7 +31,7 @@ class LaporanController extends Controller
                 'lokasi' => $l->dapur->nama ?? '-',
                 'pengawas' => $l->createdBy->name ?? '-',
                 'status' => ucfirst(str_replace('_', ' ', $l->status->value)),
-                'badgeClass' => $badgeMap[$l->status->value] ?? 'badge-gray',
+                'badgeClass' => $badgeMap[$l->status->value] ?? 'badge-info',
                 'date' => $l->created_at->format('Y-m-d'),
             ];
         })->toArray();

@@ -54,3 +54,15 @@ test('admin dashboard shows chart data for laporan and cctv', function () {
     $response->assertSee('Offline');
     $response->assertSee('Maintenance');
 });
+
+test('admin dashboard counts inspected laporan as selesai', function () {
+    $admin = User::factory()->admin()->create();
+
+    Laporan::factory()->create(['status' => 'diperiksa', 'created_at' => today()]);
+    Laporan::factory()->create(['status' => 'temuan', 'created_at' => today()]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.dashboard'))
+        ->assertOk()
+        ->assertSee('1 selesai · 1 perlu tindak lanjut');
+});
