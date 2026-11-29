@@ -30,6 +30,12 @@ class DapurController extends Controller
 
         $dapurs = $query->latest()->paginate(10);
 
+        // Kepala dapur punya 1 dapur saja: redirect ke halaman detail agar
+        // tidak membuka halaman daftar yang cuma 1 item (tanpa pencarian/filter).
+        if ($user->isKepalaDapur() && $dapurs->total() === 1) {
+            return redirect()->route('kepala-dapur.dapurs.show', $dapurs->first()->id);
+        }
+
         // Prepare dapur data for Alpine.js component (dipakai admin & role read-only yang share view ini)
         $dapurData = $dapurs->getCollection()->map(function ($d) {
             $pengawas = $d->pengawas->map(fn ($p) => ['id' => $p->id, 'name' => $p->name])->toArray();
