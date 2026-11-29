@@ -136,41 +136,12 @@
 </div>
 
 <!-- Alpine Delete Modal -->
-<div x-data="{ show: false, url: '', name: '' }"
-     x-on:open-delete-modal.window="show = true; url = $event.detail.url; name = $event.detail.name"
-     x-show="show"
-     x-cloak
-     class="modal z-[1001]"
-     :class="show ? 'modal-open' : ''"
-     x-transition:enter="transition ease-out duration-150"
-     x-transition:enter-start="opacity-0"
-     x-transition:enter-end="opacity-100"
-     x-transition:leave="transition ease-in duration-150"
-     x-transition:leave-start="opacity-100"
-     x-transition:leave-end="opacity-0">
-    <div class="modal-box max-w-md"
-         x-show="show"
-         x-transition:enter="transition ease-out duration-150"
-         x-transition:enter-start="opacity-0 scale-95"
-         x-transition:enter-end="opacity-100 scale-100"
-         x-transition:leave="transition ease-in duration-150"
-         x-transition:leave-start="opacity-100 scale-100"
-         x-transition:leave-end="opacity-0 scale-95">
-        <div class="flex items-center gap-3 mb-4">
-            <div class="w-10 h-10 rounded-full bg-amber-100 grid place-items-center">
-                <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-            </div>
-            <h3 class="text-lg font-semibold text-gray-900">Arsipkan Dapur</h3>
-        </div>
-        <p class="text-gray-600 mb-6">Dapur <span x-text="name" class="font-semibold"></span> dan semua CCTV di dalamnya akan dipindahkan ke arsip. Tindakan ini bisa dibatalkan via restore.</p>
-        <div class="flex gap-3 justify-end">
-            <button type="button" x-on:click="show = false" class="btn btn-secondary">Batal</button>
-            <form :action="url" method="POST" class="inline">
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="btn btn-primary">Arsipkan</button>
-            </form>
-        </div>
-    </div>
-</div>
+<x-admin::confirm-modal event="open-delete-modal" title="Arsipkan Dapur" confirm-label="Arsipkan" confirm-class="btn btn-primary" method="DELETE">
+    <x-slot:icon>
+        <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+    </x-slot:icon>
+    <x-slot:description>
+        Dapur <span x-text="name" class="font-semibold"></span> dan semua CCTV di dalamnya akan dipindahkan ke arsip. Tindakan ini bisa dibatalkan via restore.
+    </x-slot:description>
+</x-admin::confirm-modal>
 @endsection
