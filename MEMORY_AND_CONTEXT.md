@@ -12,7 +12,7 @@
 ## Rancangan jika AI ditambahkan
 1. **Short-term memory**: percakapan terakhir user (disimpan di tabel baru, TTL 24 jam, mis. `ai_messages`).
 2. **Long-term memory**: ringkasan profil dapur/pengawas (tabel `ai_memories` atau hasil agregasi query langsung, tanpa tabel baru).
-3. **Context retrieval**: ambil ±10 laporan terakhir + status kamera + SP aktif sebagai konteks (query, bukan vector DB — cukup untuk skala ini).
+3. **Context retrieval**: ambil ±10 laporan terakhir + status kamera + anomali terbuka sebagai konteks (query, bukan vector DB — cukup untuk skala ini).
 4. **Privacy**: memory hanya untuk user yang bersangkutan; admin bisa lihat (audit), pengawas hanya lihat miliknya.
 
 ## Jangan lakukan

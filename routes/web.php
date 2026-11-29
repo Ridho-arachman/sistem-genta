@@ -10,7 +10,6 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InspeksiController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LaporanController;
-use App\Http\Controllers\SpWarningController;
 use Illuminate\Support\Facades\Route;
 
 // ==================== LANDING & AUTH ====================
@@ -47,12 +46,6 @@ Route::middleware(['auth', 'restrict.pengawas', 'throttle:web'])->group(function
         Route::get('users/archive', [AdminController::class, 'archivedUsers'])->name('users.archive');
         Route::post('users/{id}/restore', [AdminController::class, 'restoreUser'])->name('users.restore');
         Route::delete('users/{id}/force', [AdminController::class, 'forceDeleteUser'])->name('users.force');
-
-        // SP Warnings
-        // export WAJIB sebelum resource: rute {sp_warning} akan menelan '/export' kalau urutannya sesudah
-        Route::get('sp-warnings/export', [SpWarningController::class, 'export'])->name('sp-warnings.export');
-        // edit tidak ada: controller hanya mengubah status lewat update
-        Route::resource('sp-warnings', SpWarningController::class)->names('sp-warnings')->except(['edit']);
 
         // CCTV Anomaly Reports
         Route::get('cctv-anomalies/export', [CctvAnomalyReportController::class, 'export'])->name('cctv-anomalies.export');
@@ -129,10 +122,6 @@ Route::middleware(['auth', 'restrict.pengawas', 'throttle:web'])->group(function
         Route::get('cctv-anomalies/export', [CctvAnomalyReportController::class, 'export'])->name('cctv-anomalies.export');
         Route::get('cctv-anomalies', [CctvAnomalyReportController::class, 'index'])->name('cctv-anomalies.index');
         Route::get('cctv-anomalies/{anomaly}', [CctvAnomalyReportController::class, 'show'])->name('cctv-anomalies.show');
-
-        // SP Warnings (read - receive copy)
-        Route::get('sp-warnings', [SpWarningController::class, 'index'])->name('sp-warnings.index');
-        Route::get('sp-warnings/{sp_warning}', [SpWarningController::class, 'show'])->name('sp-warnings.show');
 
         // Inspeksi (read + export)
         Route::get('inspeksi', [InspeksiController::class, 'index'])->name('inspeksi.index');

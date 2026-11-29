@@ -31,4 +31,4 @@
 - Jangan hapus/rename tes yang ada tanpa persetujuan.
 
 ## Nama & konvensi domain
-Indonesia: `dapur`, `pengawas`, `kepala_dapur` (snake), `laporan`, `anomali`, `sp`. Inggris: nama teknis internal (`Cctv`, `StreamKey`, `HealthCheck`).
+Indonesia: `dapur`, `pengawas`, `kepala_dapur` (snake), `laporan`, `anomali`. Inggris: nama teknis internal (`Cctv`, `StreamKey`, `HealthCheck`).

@@ -6,7 +6,6 @@ use App\Models\Cctv;
 use App\Models\CctvAnomalyReport;
 use App\Models\Dapur;
 use App\Models\Laporan;
-use App\Models\SpWarning;
 use App\Models\User;
 use Illuminate\Http\Request;
 
@@ -59,7 +58,6 @@ class DashboardController extends Controller
             'cctv_offline' => Cctv::where('status', 'offline')->count(),
             'cctv_maintenance' => Cctv::where('status', 'maintenance')->count(),
             'laporan_hari_ini' => Laporan::whereDate('created_at', today())->count(),
-            'sp_warnings_aktif' => SpWarning::where('status', 'aktif')->count(),
             'anomaly_reports_open' => CctvAnomalyReport::where('status', '!=', 'selesai')->count(),
         ];
 

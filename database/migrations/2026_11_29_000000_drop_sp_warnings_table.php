@@ -8,6 +8,11 @@ return new class extends Migration
 {
     public function up(): void
     {
+        Schema::dropIfExists('sp_warnings');
+    }
+
+    public function down(): void
+    {
         Schema::create('sp_warnings', function (Blueprint $table) {
             $table->ulid('id')->primary();
             $table->foreignUlid('user_id')->constrained()->cascadeOnDelete();
@@ -21,10 +26,5 @@ return new class extends Migration
             $table->index(['user_id', 'status']);
             $table->index(['admin_id', 'created_at']);
         });
-    }
-
-    public function down(): void
-    {
-        Schema::dropIfExists('sp_warnings');
     }
 };

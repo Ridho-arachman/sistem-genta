@@ -4,7 +4,6 @@ use App\Models\Cctv;
 use App\Models\CctvAnomalyReport;
 use App\Models\Dapur;
 use App\Models\Laporan;
-use App\Models\SpWarning;
 use App\Models\User;
 use Illuminate\Database\Eloquent\LazyLoadingViolationException;
 use Illuminate\Database\Eloquent\Model;
@@ -38,12 +37,8 @@ function seedAuditRows(Dapur $dapur, User $pengawas): array
     $laporan = Laporan::factory()->create(['dapur_id' => (string) $dapur->id, 'created_by' => (string) $pengawas->id]);
     Laporan::factory()->create(['dapur_id' => (string) $dapur->id, 'created_by' => (string) $pengawas->id]);
     $anomaly = CctvAnomalyReport::factory()->count(2)->create(['cctv_id' => (string) $cctv->id])->first();
-    $spWarning = SpWarning::factory()->count(2)->create([
-        'user_id' => (string) $pengawas->id,
-        'admin_id' => (string) User::factory()->create(['role' => 'admin'])->id,
-    ])->first();
 
-    return compact('cctv', 'laporan', 'anomaly', 'spWarning');
+    return compact('cctv', 'laporan', 'anomaly');
 }
 
 test('halaman daftar & dashboard tidak memicu lazy loading', function () {
@@ -53,7 +48,6 @@ test('halaman daftar & dashboard tidak memicu lazy loading', function () {
     $cctv = $seed['cctv'];
     $laporan = $seed['laporan'];
     $anomaly = $seed['anomaly'];
-    $spWarning = $seed['spWarning'];
 
     // Satu klaim tes: jika view masih membaca relasi yang tidak di-eager load,
     // halaman itu melempar LazyLoadingViolationException alih-alih menambah query per baris.
@@ -87,9 +81,6 @@ test('halaman daftar & dashboard tidak memicu lazy loading', function () {
     $visit(route('admin.laporan.index'), $admin);
     $visit(route('admin.laporan.show', $laporan), $admin);
     $visit(route('admin.inspeksi.index'), $admin);
-    $visit(route('admin.sp-warnings.index'), $admin);
-    $visit(route('admin.sp-warnings.show', $spWarning), $admin);
-    $visit(route('admin.sp-warnings.export'), $admin);
     $visit(route('manajerial.dashboard'), $manajerial);
     $visit(route('manajerial.cctvs.index'), $manajerial);
     $visit(route('manajerial.cctvs.show', $cctv), $manajerial);
@@ -97,8 +88,6 @@ test('halaman daftar & dashboard tidak memicu lazy loading', function () {
     $visit(route('manajerial.cctv-anomalies.show', $anomaly), $manajerial);
     $visit(route('manajerial.dapurs.index'), $manajerial);
     $visit(route('manajerial.dapurs.show', $dapur), $manajerial);
-    $visit(route('manajerial.sp-warnings.index'), $manajerial);
-    $visit(route('manajerial.sp-warnings.show', $spWarning), $manajerial);
     $visit(route('manajerial.inspeksi.index'), $manajerial);
     $visit(route('kepala-dapur.dashboard'), $kepala);
     $visit(route('kepala-dapur.cctvs.index'), $kepala);

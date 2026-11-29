@@ -15,7 +15,7 @@
 
 ## Database
 - Indeks `laporans(dapur_id,status)`, `laporans(created_by)`, `laporans(created_at)`, `dapur_user(user_id)`. Indeks `cctvs(dapur_id)` sudah bawaan.
-- Eager load di list: `with()`/`withCount()` (contoh: `DapurController::show` → `load(['cctvs','pengawas','kepalaDapur'])`; `LaporanController::index` → `with(['dapur','createdBy'])`; anomaly/SP/Cctv semua `with`).
+- Eager load di list: `with()`/`withCount()` (contoh: `DapurController::show` → `load(['cctvs','pengawas','kepalaDapur'])`; `LaporanController::index` → `with(['dapur','createdBy'])`; anomaly/Cctv semua `with`).
 - N+1 audit belum formal (lihat `TASKS.md`); satu mismatch query/akses sudah diperbaiki (`admin/dashboard`).
 - PostgreSQL: `timestamp without time zone`, ULID string — bandingkan string, bukan integer. Tidak ada full-text index; string match `where('nama', 'like')` terbatas pada admin.
 
@@ -33,7 +33,6 @@ Driver `database` (bukan Redis). `CACHE_STORE=database`; `SESSION_DRIVER=databas
 ### Idempotensi & dedupe (tidak Redis)
 - `CctvAlertJob`: `ShouldBeUnique` per `cctvId:status`, window 5 menit, `tries=3`, `backoff=[30,120]`, `timeout=60s`. Cegah alert CCTV ganda saat retry/race.
 - `LaporanController@store`: transaksi + dedupe per pengawas + dapur + hari + status (`lockForUpdate`).
-- `SpWarningController@store`: transaksi + dedupe per pengawas + admin + level + alasan + hari (`lockForUpdate`).
 - `CctvAnomalyReportController@store`: transaksi + dedupe per kamera + admin + deskripsi + severity + hari (`lockForUpdate`).
 - `CctvHealthCheckJob`: dievaluasi untuk `ShouldBeUnique` — **tidak dipakai** karena `CctvAlertJob` sudah melindungi dari alert ganda, dan job pemeriksaan itu sendiri idempoten (status sama ditimpa nilai sama).
 

@@ -6,7 +6,6 @@ use App\Models\Dapur;
 use App\Models\Laporan;
 use App\Models\LaporanHasil;
 use App\Models\Settings;
-use App\Models\SpWarning;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -21,7 +20,6 @@ test('database seeder creates linked demo data and can run again', function () {
         ->and(Settings::query()->count())->toBe(6)
         ->and(Laporan::query()->count())->toBe(12)
         ->and(LaporanHasil::query()->count())->toBe(60)
-        ->and(SpWarning::query()->count())->toBe(3)
         ->and(CctvAnomalyReport::query()->count())->toBe(4);
 
     expect(User::query()->where('email', 'pengawas@test.com')->firstOrFail()->dapurs()->count())->toBe(2)

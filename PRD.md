@@ -10,8 +10,8 @@ pimpinan (manajerial) melihat dashboard read-only.
 ## Pengguna & peran
 | Peran | Akses | Catatan |
 |---|---|---|
-| `admin` | penuh (users, dapur, CCTV, laporan, anomaly, SP, pengaturan) | 1–beberapa orang |
-| `manajerial` | read-only (dashboard, dapur, CCTV, anomaly, SP, inspeksi, ekspor) | pimpinan |
+| `admin` | penuh (users, dapur, CCTV, laporan, anomaly, pengaturan) | 1–beberapa orang |
+| `manajerial` | read-only (dashboard, dapur, CCTV, anomaly, inspeksi, ekspor) | pimpinan |
 | `pengawas` | mobile app + web obstruksi (`restrict.pengawas` blocks web untuk sebagian besar halaman), inspeksi, laporan | 1 per 5 dapur |
 | `kepala_dapur` | read-only (dashboard, dapur, CCTV, anomaly) | per dapur |
 
@@ -20,7 +20,7 @@ pimpinan (manajerial) melihat dashboard read-only.
 2. Manajemen CCTV: `rtsp_url` + `stream_key`, preview HLS, health check otomatis tiap menit (MediaMTX/HLS, ffprobe sebagai fallback), status online/offline/maintenance, alerta FCM saat transisi ke offline.
 3. Laporan pengawasan harian (`laporans` + `laporan_hasil` + selfie disimpan sebagai file, kolom hanya berisi path).
 4. Inspeksi (check-in/check-out + export).
-5. SP Warning, Anomaly CCTV, FCM push notification, mobile API (Sanctum).
+5. Anomaly CCTV, FCM push notification, mobile API (Sanctum).
 6. Dashboard pimpinan: ringkas (manajerial, `kepala-dapur`), masih read-only sederhana.
 
 ## Non-goals

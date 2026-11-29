@@ -18,7 +18,6 @@ class DatabaseSeeder extends Seeder
             CctvSeeder::class,
             LaporanSeeder::class,
             LaporanHasilSeeder::class,
-            SpWarningSeeder::class,
             CctvAnomalyReportSeeder::class,
         ]);
     }

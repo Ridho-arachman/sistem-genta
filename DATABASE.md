@@ -16,7 +16,6 @@
 | `cctvs` | ULID | `dapur_id, nama, rtsp_url, status(online/offline/maintenance), section, camera_number, stream_key(ULID, unik-ish), last_checked_at` — `stream_url` (HLS) dan `web_rtc_url` (WHEP) adalah atribut turunan, bukan kolom |
 | `laporans` | ULID | `dapur_id, status, catatan, selfie_photo(path di storage, fallback data URL), latitude/longitude, address, created_by` |
 | `laporan_hasil` | ULID | `laporan_id, indikator, hasil, created_by` (satu baris per indikator) |
-| `sp_warnings` | ULID | `user_id, admin_id, level(smallint), reason, status, issued_at` |
 | `cctv_anomaly_reports` | ULID | `cctv_id, admin_id, description, severity, status` |
 | `fcm_tokens` | ULID | `user_id, token, platform, last_used_at` |
 | `settings` | ULID | key-value pengaturan aplikasi |

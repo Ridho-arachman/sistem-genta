@@ -42,7 +42,7 @@
 
 ## About
 
-GENTA Pangan Banten adalah sistem pengawasan operasional program Makan Bergizi Gratis (MBG) di Provinsi Banten. Masalah yang dipecahkan: data dapur, kamera CCTV, laporan pengawas, dan surat peringatan (SP) selama ini terpencar dan tidak bisa dipantau dari satu tempat. GENTA menyatukannya dalam satu aplikasi web internal — pendataan dapur dan CCTV, health check kamera otomatis, alur laporan hingga tindak lanjut SP, serta API untuk aplikasi mobile pengawas.
+GENTA Pangan Banten adalah sistem pengawasan operasional program Makan Bergizi Gratis (MBG) di Provinsi Banten. Masalah yang dipecahkan: data dapur, kamera CCTV, laporan pengawas, dan anomali CCTV selama ini terpencar dan tidak bisa dipantau dari satu tempat. GENTA menyatukannya dalam satu aplikasi web internal — pendataan dapur dan CCTV, health check kamera otomatis, alur laporan hingga tindak lanjut anomali, serta API untuk aplikasi mobile pengawas.
 
 Sistem dipakai empat peran: `admin` (kelola seluruh data), `manajerial` (pemantauan dan ekspor), `pengawas` (laporan lapangan), dan `kepala_dapur` (status dapur sendiri).
 
@@ -63,7 +63,6 @@ Aplikasi dibangun di atas Laravel 13 dengan empat panel pengguna yang terpisah s
 | **Anomali CCTV** | Pelaporan, penanganan, dan ekspor data anomali |
 | **Laporan** | Penyusunan laporan pengawas dan tindak lanjut |
 | **Inspeksi** | Pemantauan laporan inspeksi pengawas dan ekspor (index, create, export) |
-| **Surat Peringatan** | Penerbitan SP1–SP3, riwayat, dan ekspor |
 | **Manajemen Pengguna** | CRUD pengguna, arsip, pemulihan, hapus permanen, jejak audit |
 | **Pengaturan** | Pengaturan aplikasi dan pengelolaan profil, email, serta password |
 | **Notifikasi** | Push notification melalui Firebase Cloud Messaging |
@@ -79,7 +78,6 @@ Aplikasi dibangun di atas Laravel 13 dengan empat panel pengguna yang terpisah s
 | Anomali CCTV | Kelola | Lihat + ekspor | — | Lihat |
 | Inspeksi | Kelola | Lihat + ekspor | Lihat | — |
 | Laporan | Kelola | — | Buat | — |
-| Surat Peringatan | Kelola | Lihat | — | — |
 | Manajemen Pengguna | Kelola | — | — | — |
 | Pengaturan | Kelola | Lihat | Lihat | Lihat |
 
@@ -133,7 +131,7 @@ resources/views/
 
 routes/web.php                # Rute web dan API mobile
 database/migrations/          # Skema database
-database/seeders/             # Data demo: user, dapur Banten, CCTV, laporan, settings, SP, anomali
+database/seeders/             # Data demo: user, dapur Banten, CCTV, laporan, settings, anomali
 android/                      # Proyek Capacitor (Android)
 docker/                       # Dockerfile dan Docker Compose (dev)
 k8s/                          # Manifest Kubernetes/Kustomize (prod)

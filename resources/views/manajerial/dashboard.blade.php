@@ -11,7 +11,6 @@
     <x-admin::stat-card label="Laporan Hari Ini" :value="$stats['laporan_hari_ini']" note="Seluruh dapur" icon="▤" icon-class="bg-blue-100 text-blue-800" />
 </div>
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-    <x-admin::stat-card label="SP Aktif" :value="$stats['sp_warnings_aktif']" note="Surat peringatan berjalan" icon="⚑" value-class="text-red-800" icon-class="bg-red-100 text-red-800" />
     <x-admin::stat-card label="Temuan Terbuka" :value="$stats['anomaly_reports_open']" note="Anomali CCTV belum selesai" icon="!" value-class="text-red-800" icon-class="bg-red-100 text-red-800" />
     <x-admin::stat-card label="Kepala Dapur" :value="$stats['total_kepala_dapur']" note="Kepala dapur terdaftar" icon="⌂" />
     <x-admin::stat-card label="Manajerial" :value="$stats['total_manajerial']" note="Pimpinan" icon="☺" icon-class="bg-blue-100 text-blue-800" />

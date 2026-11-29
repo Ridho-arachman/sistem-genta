@@ -21,8 +21,8 @@
 ## 4. Laporan pengawasan (semua peran, via mobile/web)
 `pengawas/laporan` atau `admin/laporan` — list + detail + export. Isi: `laporan_hasil` per indikator, `selfie_photo` (path di disk privat; data URL lama ditoleransi), `latitude/longitude/address` (foto tidak menyimpan lat/long sendiri setelah migrasi Drop). Inspeksi check-in/out + export tersedia di `admin/inspeksi` dan `pengawas/inspeksi`.
 
-## 5. Anomali & SP
-Anomali CCTV: `admin/cctv-anomalies` (create/list/show). SP: `admin/sp-warnings` terikat ke `user_id`, ada level, status, export.
+## 5. Anomali CCTV
+`admin/cctv-anomalies` (create/list/show).
 
 ## 6. API mobile (`/api/mobile`, Sanctum)
 - `POST /fcm-token` — simpan token FCM device.
