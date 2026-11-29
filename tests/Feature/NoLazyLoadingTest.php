@@ -92,8 +92,6 @@ test('halaman daftar & dashboard tidak memicu lazy loading', function () {
     $visit(route('kepala-dapur.dashboard'), $kepala);
     $visit(route('kepala-dapur.cctvs.index'), $kepala);
     $visit(route('kepala-dapur.cctvs.show', $cctv), $kepala);
-    $visit(route('kepala-dapur.cctv-anomalies.index'), $kepala);
-    $visit(route('kepala-dapur.cctv-anomalies.show', $anomaly), $kepala);
     $visit(route('kepala-dapur.dapurs.index'), $kepala);
     $visit(route('kepala-dapur.dapurs.show', $dapur), $kepala);
     $visit(route('pengawas.dashboard'), $pengawas, 'GentaCapacitor');

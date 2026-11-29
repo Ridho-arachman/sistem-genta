@@ -145,9 +145,6 @@ Route::middleware(['auth', 'restrict.pengawas', 'throttle:web'])->group(function
         Route::get('cctvs/{cctv}', [CctvController::class, 'show'])->name('cctvs.show');
 
         // CCTV Anomaly History (read only)
-        Route::get('cctv-anomalies', [CctvAnomalyReportController::class, 'index'])->name('cctv-anomalies.index');
-        Route::get('cctv-anomalies/{anomaly}', [CctvAnomalyReportController::class, 'show'])->name('cctv-anomalies.show');
-
         // Settings (read only)
         Route::get('settings', function () {
             return view('kepala-dapur.settings');

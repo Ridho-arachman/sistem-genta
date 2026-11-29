@@ -24,7 +24,6 @@
         ['label' => 'Dashboard', 'route' => 'kepala-dapur.dashboard', 'icon' => 'squares-2x2', 'match' => 'kepala-dapur.dashboard'],
         ['label' => 'Data Dapur', 'route' => 'kepala-dapur.dapurs.index', 'icon' => 'home', 'match' => 'kepala-dapur.dapurs*'],
         ['label' => 'Monitoring CCTV', 'route' => 'kepala-dapur.cctvs.index', 'icon' => 'video', 'match' => 'kepala-dapur.cctvs*'],
-        ['label' => 'Anomali CCTV', 'route' => 'kepala-dapur.cctv-anomalies.index', 'icon' => 'exclamation-triangle', 'match' => 'kepala-dapur.cctv-anomalies*'],
     ];
     $menuItems = match (true) {
         $user->isAdmin() => $adminMenuItems,

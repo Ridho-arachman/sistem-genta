@@ -70,19 +70,16 @@ test('manajerial cctv-anomalies show renders content without update form', funct
     assertNoAdminUrl($response->getContent());
 });
 
-test('kepala-dapur read-only anomaly page hides admin-only actions', function () {
+test('kepala-dapur tidak dapat mengakses halaman anomali CCTV', function () {
     $dapur = Dapur::factory()->create();
     $cctv = Cctv::factory()->create(['dapur_id' => $dapur->id, 'nama' => 'Kamera Dapur']);
     CctvAnomalyReport::factory()->create(['cctv_id' => $cctv->id]);
-    $kepalaDapur = User::factory()->create(['role' => 'kepala_dapur']);
+    $kepalaDapur = User::factory()->create(['role' => 'kepala_dapur', 'dapur_id' => $dapur->id]);
 
-    $response = $this->actingAs($kepalaDapur)->get(route('kepala-dapur.cctv-anomalies.index'));
+    // Halaman anomali CCTV hanya untuk admin dan manajerial, bukan kepala dapur.
+    $response = $this->actingAs($kepalaDapur)->get(route('admin.cctv-anomalies.index'));
 
-    $response->assertOk()
-        ->assertSee('Kamera Dapur')
-        ->assertDontSee('Buat Laporan')
-        ->assertDontSee('>PDF<');
-    assertNoAdminUrl($response->getContent());
+    $response->assertForbidden();
 });
 
 test('read-only anomaly empty state hides admin create link', function () {

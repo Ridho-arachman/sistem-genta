@@ -9,12 +9,12 @@ class CctvAnomalyReportPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasRole(['admin', 'manajerial', 'kepala_dapur']);
+        return $user->hasRole(['admin', 'manajerial']);
     }
 
     public function view(User $user, CctvAnomalyReport $anomaly): bool
     {
-        return $user->hasRole(['admin', 'manajerial', 'kepala_dapur']);
+        return $user->hasRole(['admin', 'manajerial']);
     }
 
     public function create(User $user): bool

@@ -30,7 +30,8 @@
         </div>
     </x-slot:head>
 
-    <!-- Filter Lokasi -->
+    <!-- Filter Lokasi (disembunyikan untuk kepala dapur: hanya memantau satu dapur) -->
+    @if (! auth()->user()->isKepalaDapur())
     <form method="GET" action="{{ route($prefix.'.cctvs.index') }}" class="px-4 py-3 border-b border-[var(--color-border)] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3" x-data="{ filterOpen: false }">
         <div class="flex flex-col gap-1.5">
             <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase">Provinsi</label>
@@ -66,6 +67,7 @@
             </select>
         </div>
     </form>
+    @endif
 
     @if ($cctvs->count() > 0)
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
