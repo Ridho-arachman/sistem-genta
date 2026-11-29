@@ -77,7 +77,9 @@ test('kepala-dapur tidak dapat mengakses halaman anomali CCTV', function () {
     $kepalaDapur = User::factory()->create(['role' => 'kepala_dapur', 'dapur_id' => $dapur->id]);
 
     // Halaman anomali CCTV hanya untuk admin dan manajerial, bukan kepala dapur.
-    $response = $this->actingAs($kepalaDapur)->get(route('admin.cctv-anomalies.index'));
+    $response = $this->withHeaders(['User-Agent' => 'GentaCapacitor'])
+        ->actingAs($kepalaDapur)
+        ->get(route('admin.cctv-anomalies.index'));
 
     $response->assertForbidden();
 });
@@ -113,7 +115,9 @@ test('kepala-dapur cctv list only shows assigned dapur', function () {
     Cctv::factory()->create(['dapur_id' => $lain->id, 'nama' => 'Kamera Dapur Lain']);
     $kepalaDapur = User::factory()->create(['role' => 'kepala_dapur', 'dapur_id' => $dapur->id]);
 
-    $response = $this->actingAs($kepalaDapur)->get(route('kepala-dapur.cctvs.index'));
+    $response = $this->withHeaders(['User-Agent' => 'GentaCapacitor'])
+        ->actingAs($kepalaDapur)
+        ->get(route('kepala-dapur.cctvs.index'));
 
     $response->assertOk()
         ->assertSee('Kamera Depan')

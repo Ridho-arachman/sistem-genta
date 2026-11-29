@@ -89,10 +89,10 @@ test('halaman daftar & dashboard tidak memicu lazy loading', function () {
     $visit(route('manajerial.dapurs.index'), $manajerial);
     $visit(route('manajerial.dapurs.show', $dapur), $manajerial);
     $visit(route('manajerial.inspeksi.index'), $manajerial);
-    $visit(route('kepala-dapur.dashboard'), $kepala);
-    $visit(route('kepala-dapur.cctvs.index'), $kepala);
-    $visit(route('kepala-dapur.cctvs.show', $cctv), $kepala);
-    $visit(route('kepala-dapur.dapurs.index'), $kepala);
+    $visit(route('kepala-dapur.dashboard'), $kepala, 'GentaCapacitor');
+    $visit(route('kepala-dapur.cctvs.index'), $kepala, 'GentaCapacitor');
+    $visit(route('kepala-dapur.cctvs.show', $cctv), $kepala, 'GentaCapacitor');
+    $visit(route('kepala-dapur.dapurs.index'), $kepala, 'GentaCapacitor');
     $visit(route('kepala-dapur.dapurs.show', $dapur), $kepala);
     $visit(route('pengawas.dashboard'), $pengawas, 'GentaCapacitor');
     $visit(route('pengawas.laporan.index'), $pengawas, 'GentaCapacitor');

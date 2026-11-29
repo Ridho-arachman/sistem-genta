@@ -12,8 +12,8 @@ pimpinan (manajerial) melihat dashboard read-only.
 |---|---|---|
 | `admin` | penuh (users, dapur, CCTV, laporan, anomaly, pengaturan) | 1–beberapa orang |
 | `manajerial` | read-only (dashboard, dapur, CCTV, anomaly, inspeksi, ekspor) | pimpinan |
-| `pengawas` | mobile app + web obstruksi (`restrict.pengawas` blocks web untuk sebagian besar halaman), inspeksi, laporan | 1 per 5 dapur |
-| `kepala_dapur` | read-only (dashboard, dapur, CCTV, anomaly) | per dapur |
+| `pengawas` | mobile app-only (web diblokir), inspeksi, laporan | 1 per 5 dapur |
+| `kepala_dapur` | mobile app-only (web diblokir), read-only dashboard/dapur/CCTV | per dapur |
 
 ## Fitur inti
 1. Manajemen dapur (CRUD admin) + wilayah Banten (provinsi/kabupaten/kecamatan) + geofence (map_embed_url).

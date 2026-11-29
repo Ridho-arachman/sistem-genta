@@ -75,7 +75,7 @@ Aplikasi dibangun di atas Laravel 13 dengan empat panel pengguna yang terpisah s
 | Dashboard | Lihat | Lihat | Lihat | Lihat |
 | Dapur | Kelola | Lihat | Detail saja | Lihat |
 | CCTV | Kelola | Lihat | — | Lihat |
-| Anomali CCTV | Kelola | Lihat + ekspor | — | Lihat |
+| Anomali CCTV | Kelola | Lihat + ekspor | — | — |
 | Inspeksi | Kelola | Lihat + ekspor | Lihat | — |
 | Laporan | Kelola | — | Buat | — |
 | Manajemen Pengguna | Kelola | — | — | — |
@@ -83,7 +83,7 @@ Aplikasi dibangun di atas Laravel 13 dengan empat panel pengguna yang terpisah s
 
 Otorisasi diterapkan melalui `RoleMiddleware` pada level rute, dan `Policy`/`$this->authorize()` di level model (`CctvAnomalyReportPolicy`, `LaporanPolicy`).
 
-> Peran `pengawas` dibatasi lebih ketat: `RestrictPengawasFromWeb` mem-logout dan melempar ke halaman login bila akun pengawas membuka halaman web dari browser biasa — akses hanya diizinkan dari aplikasi mobile Capacitor (`User-Agent` `GentaCapacitor` atau cookie `capacitor_app=1`). Karena itu modul CCTV dan Anomali CCTV tidak dapat diakses pengawas melalui web.
+> Akses dibatasi per platform lewat `RestrictPlatformAccess` (`restrict.platform`): `pengawas` dan `kepala_dapur` hanya bisa lewat aplikasi mobile Capacitor (`User-Agent` `GentaCapacitor` atau cookie `capacitor_app=1`), sedangkan `admin` dan `manajerial` hanya lewat web/desktop browser. Akses dari platform yang salah akan di-logout dan diarahkan ke login. Karena itu, modul CCTV/Anomali untuk pengawas hanya tersedia via aplikasi mobile.
 
 ## Arsitektur
 
@@ -112,7 +112,7 @@ app/
 │   ├── Controllers/          # Controller web per modul
 │   │   ├── Api/              # MobileController
 │   │   └── Auth/             # AuthController
-│   ├── Middleware/           # RoleMiddleware, RestrictPengawasFromWeb
+│   ├── Middleware/           # RoleMiddleware, RestrictPlatformAccess
 │   └── Requests/             # Validasi form request
 ├── Jobs/                     # Pekerjaan antrean
 ├── Models/                   # Model Eloquent

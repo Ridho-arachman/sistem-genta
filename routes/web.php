@@ -25,7 +25,7 @@ Route::get('/reset-password/{token}', [AuthController::class, 'showResetForm'])-
 Route::post('/reset-password', [AuthController::class, 'reset'])->name('password.update')->middleware('throttle:auth');
 
 // ==================== PROTECTED ROUTES ====================
-Route::middleware(['auth', 'restrict.pengawas', 'throttle:web'])->group(function () {
+Route::middleware(['auth', 'restrict.platform', 'throttle:web'])->group(function () {
 
     // Dashboard - redirect per peran
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');

@@ -56,16 +56,32 @@ class AuthController extends Controller
 
         $user = Auth::user();
 
-        // Pengawas hanya boleh login via aplikasi mobile
+        // Aturan akses platform per role:
+        // - pengawas & kepala_dapur: hanya via aplikasi mobile (Capacitor)
+        // - admin & manajerial: hanya via web/desktop browser
         $isMobileApp = str_contains($request->header('User-Agent'), 'GentaCapacitor')
             || $request->cookies->get('capacitor_app') === '1';
-        if ($user->isPengawas() && ! $isMobileApp) {
+
+        $appOnly = $user->isPengawas() || $user->isKepalaDapur();
+        $webOnly = $user->isAdmin() || $user->isManajerial();
+
+        if ($appOnly && ! $isMobileApp) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
             throw ValidationException::withMessages([
-                'email' => 'Akun pengawas hanya dapat login melalui aplikasi mobile.',
+                'email' => 'Akun '.$user->role.' hanya dapat login melalui aplikasi mobile.',
+            ]);
+        }
+
+        if ($webOnly && $isMobileApp) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            throw ValidationException::withMessages([
+                'email' => 'Akun '.$user->role.' hanya dapat login melalui web/desktop.',
             ]);
         }
 

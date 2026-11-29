@@ -5,7 +5,7 @@
 ## 1. Login & hak akses
 1. `GET /login` → form. `POST /login` dibatasi limiter `auth`: 5/menit per IP dan 30/menit per email (429). Untuk yang sudah login: 5/menit per user.
 2. Setelah sukses, redirect `/dashboard` yang memilih halaman berdasarkan `role`:
-   - admin → `admin.dashboard`; manajerial → `manajerial.dashboard`; kepala_dapur → `kepala-dapur.dashboard`; pengawas → dibatasi (`restrict.pengawas`) ke alur mobile/inspeksi.
+   - admin → `admin.dashboard`; manajerial → `manajerial.dashboard`; kepala_dapur → `kepala-dapur.dashboard` (hanya app); pengawas → `pengawas.dashboard` (hanya app). Akses platform dibatasi oleh `restrict.platform`: `pengawas` & `kepala_dapur` hanya lewat aplikasi mobile Capacitor, `admin` & `manajerial` hanya lewat web/desktop.
 3. Soft-deleted (`deleted_at`) ditolak dengan pesan "Akun dinonaktifkan".
 4. Logout `POST /logout` → kembali ke landing.
 

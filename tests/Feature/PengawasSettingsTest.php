@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Hash;
 uses(RefreshDatabase::class);
 
 // Pengawas hanya boleh lewat webview mobile (User-Agent GentaCapacitor),
-// seperti aturan RestrictPengawasFromWeb.
+// seperti aturan RestrictPlatformAccess.
 
 test('pengawas dapat ganti password', function () {
     $user = User::factory()->create([

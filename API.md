@@ -5,7 +5,7 @@
 Tidak ada `routes/api.php`. Semua endpoint API berada di `routes/web.php`:
 
 ## Web (session, untuk browser)
-Semua route web terdokumentasi di `routes/web.php`. Ringkas: `/login`, `/password.*`, `/logout`, `/dashboard` (redirect per peran), `admin/*` (role:admin), `pengawas/*` (role:pengawas + `restrict.pengawas`), `manajerial/*` (role:manajerial, read-only), `kepala-dapur/*` (role:kepala_dapur, read-only).
+Semua route web terdokumentasi di `routes/web.php`. Ringkas: `/login`, `/password.*`, `/logout`, `/dashboard` (redirect per peran), `admin/*` (role:admin), `pengawas/*` (role:pengawas + `restrict.platform`, hanya app), `manajerial/*` (role:manajerial, read-only, hanya web), `kepala-dapur/*` (role:kepala_dapur, read-only, hanya app).
 
 Rate limit (cache `database`, tanpa Redis): endpoint kredensial (`/login`, `/forgot-password`, `/reset-password`, ganti profil/password) pakai limiter `auth` — 5/menit per IP dan 30/menit per email untuk guest, 5/menit per user untuk yang sudah login. Endpoint `/api/mobile/*` pakai limiter `mobile` — 30/menit per user. Semua rute web yang dilindungi autentikasi pakai limiter `web` — 60/menit per user per rute.
 
