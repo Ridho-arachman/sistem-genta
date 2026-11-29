@@ -7,6 +7,8 @@
     $navSection = 'menu-title';
 
     $user = auth()->user();
+    $isApp = request()->cookie('capacitor_app') === '1';
+    $brandSubText = $isApp && $user->isKepalaDapur() ? 'KEPALA DAPUR' : 'ADMIN PANEL';
     $adminMenuItems = [
         ['label' => 'Dashboard', 'route' => 'admin.dashboard', 'icon' => 'squares-2x2', 'match' => 'admin.dashboard'],
         ['label' => 'Data Dapur', 'route' => 'admin.dapurs.index', 'icon' => 'home', 'match' => 'admin.dapurs*'],
@@ -50,18 +52,19 @@
     <x-navbar-web
         :profile-route="$profileRoute ?? 'admin.settings.profile'"
         :profile-modal="$user->isAdmin()"
-        :show-hamburger="true"
+        :show-hamburger="!$isApp"
         :show-mode-badge="false"
         brand-logo="logo.png"
         :brand-alt="settings('app_name_desktop') ?? 'GENTA Pangan Banten'"
         :brand-text="strtoupper(settings('app_name_desktop') ?? 'GENTA')"
-        brand-sub-text="ADMIN PANEL" />
+        :brand-sub-text="$brandSubText" />
 </div>
 @endsection
 
 @section('content')
 <div>
 <div class="flex overflow-y-hidden items-start min-h-screen">
+@if (!$isApp)
     <aside
         id="sidebar"
         x-data
@@ -106,12 +109,34 @@
         </ul>
 
     </aside>
+@endif
 
-    <main class="flex-1 min-w-0 pt-[64px] px-[28px] pb-0 lg:ml-[230px]" id="view">
+    <main class="flex-1 min-w-0 pt-[64px] px-[28px] pb-0 {{ $isApp ? 'pb-24' : 'pb-0' }} lg:ml-{{ $isApp ? '0' : '[230px]' }}" id="view">
         @yield('page_content')
     </main>
 </div>
 </div>
+
+@if ($isApp)
+<nav class="dock dock-sm fixed bottom-0 left-0 right-0 z-40 bg-base-100 shadow-[0_-2px_10px_rgba(0,0,0,0.05)] sm:hidden">
+    @php $appItems = array_merge($menuItems, $systemItems); @endphp
+    @foreach ($appItems as $item)
+        @php $isActive = request()->routeIs($item['match']); @endphp
+        <a href="{{ route($item['route']) }}"
+           class="{{ $isActive ? 'dock-active text-primary' : 'text-[var(--color-text-muted)]' }}"
+           data-page="{{ str_replace('.', '-', $item['route']) }}">
+            <x-heroicon :name="$item['icon']" class="w-5 h-5 shrink-0" />
+            <span class="dock-label">{{ $item['label'] }}</span>
+        </a>
+    @endforeach
+    <a href="{{ $profileRoute }}"
+       class="{{ request()->routeIs($profileRoute) ? 'dock-active text-primary' : 'text-[var(--color-text-muted)]' }}"
+       data-page="profile">
+        <x-heroicon name="user" class="w-5 h-5 shrink-0" />
+        <span class="dock-label">Profil</span>
+    </a>
+</nav>
+@endif
 
 @if($user->isAdmin() && !request()->routeIs('admin.settings.profile'))
     <div x-data="{ show: false }"
