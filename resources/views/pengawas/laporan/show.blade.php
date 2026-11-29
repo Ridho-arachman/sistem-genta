@@ -47,13 +47,13 @@
         <p class="text-sm text-[var(--color-text-muted)] mb-2">Hasil Pemeriksaan per Indikator</p>
         @php
             $hasilLabels = [
-                'diperiksa' => 'Sesuai standar',
-                'temuan_sedang' => 'Perlu perbaikan',
+                'sesuai_standar' => 'Sesuai standar',
+                'perlu_perbaikan' => 'Perlu perbaikan',
                 'temuan_kritis' => 'Temuan kritis',
             ];
             $hasilBadge = [
-                'diperiksa' => 'badge-success',
-                'temuan_sedang' => 'badge-warning',
+                'sesuai_standar' => 'badge-success',
+                'perlu_perbaikan' => 'badge-warning',
                 'temuan_kritis' => 'badge-error',
             ];
         @endphp

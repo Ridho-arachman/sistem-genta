@@ -34,7 +34,7 @@ test('pengawas can create laporan with single photo and GPS via mobile app', fun
             'latitude' => -6.208800,
             'longitude' => 106.845600,
             'address' => 'Jl. A',
-            'hasil' => ['diperiksa', 'diperiksa', 'diperiksa', 'diperiksa', 'diperiksa'],
+            'hasil' => [HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value],
         ])
         ->assertRedirect(route('pengawas.laporan.index'))
         ->assertSessionHas('status', 'Laporan berhasil dikirim.');
@@ -143,7 +143,7 @@ test('pengawas cannot create laporan without photo', function () {
             'latitude' => '',
             'longitude' => '',
             'address' => '',
-            'hasil' => ['diperiksa', 'diperiksa', 'diperiksa', 'diperiksa', 'diperiksa'],
+            'hasil' => [HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value],
         ])
         ->assertSessionHasErrors(['selfie_photo', 'latitude', 'longitude', 'address']);
 });
@@ -184,7 +184,7 @@ test('pengawas cannot create duplicate laporan same dapur+status same day (idemp
         'latitude' => -6.208800,
         'longitude' => 106.845600,
         'address' => 'Jl. A',
-        'hasil' => ['diperiksa', 'diperiksa', 'diperiksa', 'diperiksa', 'diperiksa'],
+        'hasil' => [HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value],
     ];
 
     $this->withoutMiddleware();
@@ -245,7 +245,7 @@ test('laporan baru dengan semua standar menutup laporan lama yang masih terbuka'
             'latitude' => -6.208800,
             'longitude' => 106.845600,
             'address' => 'Jl. A',
-            'hasil' => ['diperiksa', 'diperiksa', 'diperiksa', 'diperiksa', 'diperiksa'],
+            'hasil' => [HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value],
         ])
         ->assertRedirect(route('pengawas.laporan.index'));
 
@@ -277,7 +277,7 @@ test('selfie with a non-image extension is still saved as jpg', function () {
             'latitude' => -6.208800,
             'longitude' => 106.845600,
             'address' => 'Jl. A',
-            'hasil' => ['diperiksa', 'diperiksa', 'diperiksa', 'diperiksa', 'diperiksa'],
+            'hasil' => [HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value],
         ])
         ->assertRedirect(route('pengawas.laporan.index'));
 

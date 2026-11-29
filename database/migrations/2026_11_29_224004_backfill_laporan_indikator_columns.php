@@ -31,7 +31,13 @@ return new class extends Migration
             foreach ($rows as $row) {
                 $column = self::INDIKATOR_TO_COLUMN[$row->indikator] ?? null;
                 if ($column) {
-                    $mapping[$column] = $row->hasil;
+                    // Nilai lama di laporan_hasil (diperiksa/temuan_sedang)
+                    // dipetakan ke nilai baru untuk CREATE TABLE baru.
+                    $mapping[$column] = match ($row->hasil) {
+                        'diperiksa' => 'sesuai_standar',
+                        'temuan_sedang' => 'perlu_perbaikan',
+                        default => $row->hasil,
+                    };
                 }
             }
 

@@ -8,8 +8,8 @@
     <div class="mt-3">
         <select name="hasil[]" class="select select-bordered w-full">
             <option value="">-- Pilih Hasil --</option>
-            <option value="diperiksa">Sesuai standar</option>
-            <option value="temuan_sedang">Perlu perbaikan</option>
+            <option value="sesuai_standar">Sesuai standar</option>
+            <option value="perlu_perbaikan">Perlu perbaikan</option>
             <option value="temuan_kritis">Temuan kritis</option>
         </select>
     </div>

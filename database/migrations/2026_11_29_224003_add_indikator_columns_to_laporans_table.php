@@ -9,11 +9,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('laporans', function (Blueprint $table) {
-            $table->enum('kebersihan_sanitasi', ['diperiksa', 'temuan_sedang', 'temuan_kritis'])->nullable();
-            $table->enum('penyimpanan_bahan', ['diperiksa', 'temuan_sedang', 'temuan_kritis'])->nullable();
-            $table->enum('proses_pengolahan', ['diperiksa', 'temuan_sedang', 'temuan_kritis'])->nullable();
-            $table->enum('distribusi_makanan', ['diperiksa', 'temuan_sedang', 'temuan_kritis'])->nullable();
-            $table->enum('peralatan_fasilitas', ['diperiksa', 'temuan_sedang', 'temuan_kritis'])->nullable();
+            $table->enum('kebersihan_sanitasi', ['sesuai_standar', 'perlu_perbaikan', 'temuan_kritis'])->nullable();
+            $table->enum('penyimpanan_bahan', ['sesuai_standar', 'perlu_perbaikan', 'temuan_kritis'])->nullable();
+            $table->enum('proses_pengolahan', ['sesuai_standar', 'perlu_perbaikan', 'temuan_kritis'])->nullable();
+            $table->enum('distribusi_makanan', ['sesuai_standar', 'perlu_perbaikan', 'temuan_kritis'])->nullable();
+            $table->enum('peralatan_fasilitas', ['sesuai_standar', 'perlu_perbaikan', 'temuan_kritis'])->nullable();
         });
     }
 
