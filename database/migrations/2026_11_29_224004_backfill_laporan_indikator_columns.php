@@ -6,6 +6,15 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /** @var array<string, string> */
+    private const INDIKATOR_TO_COLUMN = [
+        'Kebersihan dan sanitasi' => 'kebersihan_sanitasi',
+        'Penyimpanan bahan' => 'penyimpanan_bahan',
+        'Proses pengolahan' => 'proses_pengolahan',
+        'Distribusi makanan' => 'distribusi_makanan',
+        'Peralatan dan fasilitas' => 'peralatan_fasilitas',
+    ];
+
     public function up(): void
     {
         if (! Schema::hasTable('laporan_hasil')) {
@@ -20,8 +29,14 @@ return new class extends Migration
         foreach ($hasilByLaporan as $laporanId => $rows) {
             $mapping = [];
             foreach ($rows as $row) {
-                $key = str_replace(' ', '_', strtolower($row->indikator));
-                $mapping[$key] = $row->hasil;
+                $column = self::INDIKATOR_TO_COLUMN[$row->indikator] ?? null;
+                if ($column) {
+                    $mapping[$column] = $row->hasil;
+                }
+            }
+
+            if (empty($mapping)) {
+                continue;
             }
 
             DB::table('laporans')
