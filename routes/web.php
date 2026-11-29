@@ -149,6 +149,7 @@ Route::middleware(['auth', 'restrict.platform', 'throttle:web'])->group(function
         Route::get('settings', function () {
             return view('kepala-dapur.settings.index');
         })->name('settings');
+        Route::put('settings/profile', [AuthController::class, 'updatePassword'])->name('settings.profile.update')->middleware('throttle:auth');
     });
 });
 
