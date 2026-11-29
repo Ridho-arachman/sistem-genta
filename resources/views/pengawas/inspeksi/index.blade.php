@@ -70,7 +70,10 @@
                 @enderror
 
                 {{-- Catatan Pengawas --}}
-                <x-pengawas::catatan-input />
+                <div @change="errors.catatan = ''">
+                    <x-pengawas::catatan-input />
+                    <span x-show="errors.catatan" x-text="errors.catatan" class="text-red-600 text-sm mt-1"></span>
+                </div>
 
                 {{-- Submit --}}
                 <div class="flex gap-3 justify-end pt-4 border-t border-[var(--color-border)]">

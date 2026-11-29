@@ -367,7 +367,7 @@ document.addEventListener('alpine:init', () => {
             const form = this.$refs.form;
             const dapur = form.querySelector('select[name="dapur_id"]');
 
-            this.errors = { dapur: '', hasil: ['', '', '', '', ''], foto: '', gps: '' };
+            this.errors = { dapur: '', hasil: ['', '', '', '', ''], foto: '', gps: '', catatan: '' };
 
             if (!dapur.value) {
                 this.errors.dapur = 'Pilih dapur dulu';
@@ -399,6 +399,26 @@ document.addEventListener('alpine:init', () => {
                 return;
             }
 
+            // Validasi format dan ukuran foto (maksimal 5 MB)
+            const mimeMatch = this.photo.dataUrl.match(/^data:image\/(jpg|jpeg|png|webp);base64,/);
+            if (!mimeMatch) {
+                this.errors.foto = 'Format foto tidak valid. Gunakan JPG, PNG, atau WebP.';
+                return;
+            }
+            const base64 = this.photo.dataUrl.split(',')[1];
+            const fotoBytes = Math.ceil((base64.length * 3) / 4);
+            const maxFotoBytes = 5 * 1024 * 1024; // 5 MB
+            if (fotoBytes > maxFotoBytes) {
+                this.errors.foto = 'Foto maksimal 5 MB.';
+                return;
+            }
+
+            // Validasi alamat (maksimal 500 karakter)
+            if (this.photo.address && this.photo.address.length > 500) {
+                this.errors.gps = 'Alamat terlalu panjang (maksimal 500 karakter).';
+                return;
+            }
+
             if (this.photo.gpsStatus === 'loading') {
                 this.errors.gps = 'Tunggu foto selesai diproses (GPS masih loading).';
                 return;
@@ -407,6 +427,19 @@ document.addEventListener('alpine:init', () => {
             if (!this.photo.lat || !this.photo.lng) {
                 this.errors.gps =
                     'GPS gagal didapatkan. Lokasi wajib terisi sebelum kirim laporan. Coba ambil foto ulang.';
+                return;
+            }
+
+            if (this.photo.lat < -90 || this.photo.lat > 90 || this.photo.lng < -180 || this.photo.lng > 180) {
+                this.errors.gps = 'Koordinat GPS di luar rentang yang valid.';
+                return;
+            }
+
+            // Validasi catatan (maksimal 2000 karakter)
+            const catatan = form.querySelector('textarea[name="catatan"]');
+            if (catatan && catatan.value.length > 2000) {
+                this.errors.catatan = 'Catatan terlalu panjang (maksimal 2000 karakter).';
+                catatan.focus();
                 return;
             }
 
