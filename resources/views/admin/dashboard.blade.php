@@ -174,7 +174,7 @@
                                 <span>{{ $dapur->progress ?? 0 }}%</span>
                             </div>
                         </div>
-                        <x-status-badge :status="$dapur->status === 'operasional' ? 'ok' : ($dapur->status === 'perlu_perhatian' ? 'warn' : 'off')" :label="ucfirst($dapur->status)" />
+                        <x-status-badge :status="$dapur->status_badge" :label="$dapur->status_label" />
                     </div>
                 @empty
                     <div class="text-center py-8 text-[var(--color-text-muted)]">

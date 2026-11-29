@@ -38,13 +38,6 @@ class DapurController extends Controller
             $onlineCctvs = $d->cctvs_online_count ?? 0;
             $progress = $d->progress;
 
-            $status = ucfirst(str_replace('_', ' ', $d->status));
-            $statusClass = match ($d->status) {
-                'operasional' => 'ok',
-                'perlu_perhatian' => 'warn',
-                default => 'off',
-            };
-
             // Build wilayahPengawas string
             $wilayahPengawas = $d->wilayah ?? '—';
             if ($d->pengawas->count() > 0) {
@@ -64,8 +57,8 @@ class DapurController extends Controller
                 'cctvs_count_total' => $totalCctvs,
                 'cctvs_count_online' => $onlineCctvs,
                 'progress' => $progress,
-                'status' => $status,
-                'statusClass' => $statusClass,
+                'status' => $d->status_label,
+                'statusClass' => $d->status_badge,
             ];
         })->toArray();
 

@@ -122,4 +122,28 @@ class Dapur extends Model
 
         return $online < $total ? 'perlu_perhatian' : 'operasional';
     }
+
+    /**
+     * Label yang ditampilkan pada UI: Operasional | Perlu perhatian | Kamera bermasalah.
+     */
+    public function getStatusLabelAttribute(): string
+    {
+        return match ($this->status) {
+            'operasional' => 'Operasional',
+            'perlu_perhatian' => 'Perlu perhatian',
+            default => 'Kamera bermasalah',
+        };
+    }
+
+    /**
+     * Kelas badge yang diterima <x-status-badge>: ok | warn | off.
+     */
+    public function getStatusBadgeAttribute(): string
+    {
+        return match ($this->status) {
+            'operasional' => 'ok',
+            'perlu_perhatian' => 'warn',
+            default => 'off',
+        };
+    }
 }

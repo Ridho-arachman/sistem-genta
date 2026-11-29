@@ -19,7 +19,7 @@ test('admin dashboard shows real dapur camera progress and status', function () 
         ->get(route('admin.dashboard'))
         ->assertOk()
         ->assertSee('50%')
-        ->assertSee('Perlu_perhatian');
+        ->assertSee('Perlu perhatian');
 });
 
 test('dapur with every camera online shows full progress', function () {
