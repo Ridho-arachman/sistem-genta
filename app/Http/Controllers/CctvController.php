@@ -100,8 +100,14 @@ class CctvController extends Controller
             'rtsp_url' => ['nullable', 'string', 'max:500', 'starts_with:rtsp://,rtsps://'],
             'status' => ['required', 'in:online,offline,maintenance'],
             'section' => ['nullable', 'string', 'max:255'],
-            'camera_number' => ['nullable', 'integer', 'min:1'],
+            'camera_number' => ['nullable', 'integer', 'min:1', 'max:8'],
         ]);
+
+        $dapurId = $validated['dapur_id'];
+
+        if (Cctv::withoutGlobalScopes()->where('dapur_id', $dapurId)->whereNull('deleted_at')->count() >= 8) {
+            return back()->withErrors(['dapur_id' => 'Maksimal 8 kamera CCTV per dapur.'])->withInput();
+        }
 
         $cctv = Cctv::create($validated);
         $this->syncStreamPath($cctv);
@@ -155,10 +161,16 @@ class CctvController extends Controller
             'rtsp_url' => ['nullable', 'string', 'max:500', 'starts_with:rtsp://,rtsps://'],
             'status' => ['required', 'in:online,offline,maintenance'],
             'section' => ['nullable', 'string', 'max:255'],
-            'camera_number' => ['nullable', 'integer', 'min:1'],
+            'camera_number' => ['nullable', 'integer', 'min:1', 'max:8'],
         ]);
 
         $oldStatus = $cctv->status;
+
+        if ($validated['dapur_id'] !== $cctv->dapur_id
+            && Cctv::withoutGlobalScopes()->where('dapur_id', $validated['dapur_id'])->whereNull('deleted_at')->count() >= 8) {
+            return back()->withErrors(['dapur_id' => 'Maksimal 8 kamera CCTV per dapur.'])->withInput();
+        }
+
         $cctv->update($validated);
         $this->syncStreamPath($cctv);
         // Path baru butuh waktu mulai; cek langsung sering salah tandai offline.
@@ -224,6 +236,12 @@ class CctvController extends Controller
         if (Dapur::withoutGlobalScopes()->find($cctv->dapur_id)?->trashed()) {
             return redirect()->route('admin.cctvs.archive')
                 ->withErrors(['cctv' => 'Dapur induk masih diarsipkan. Pulihkan dapur terlebih dahulu.']);
+        }
+
+        // CCTV tidak bisa dipulihkan jika dapur sudah mencapai batas 8 kamera aktif.
+        if (Cctv::withoutGlobalScopes()->where('dapur_id', $cctv->dapur_id)->whereNull('deleted_at')->count() >= 8) {
+            return redirect()->route('admin.cctvs.archive')
+                ->withErrors(['cctv' => 'Maksimal 8 kamera CCTV per dapur.']);
         }
 
         $cctv->restore();

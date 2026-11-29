@@ -40,7 +40,7 @@
                 </x-admin::form-field>
 
                 <x-admin::form-field label="Nomor Kamera" name="camera_number">
-                    <input id="camera_number" type="number" name="camera_number" value="{{ old('camera_number', $cctv->camera_number) }}" min="1"
+                    <input id="camera_number" type="number" name="camera_number" value="{{ old('camera_number', $cctv->camera_number) }}" min="1" max="8"
                            class="input input-bordered w-full" placeholder="Contoh: 1, 2, 3...">
                 </x-admin::form-field>
 
