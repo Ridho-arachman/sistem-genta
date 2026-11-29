@@ -80,12 +80,29 @@ class LaporanController extends Controller
 
         $validated = $request->validate([
             'dapur_id' => $dapurRule,
-            'catatan' => 'nullable|string',
-            // Satu foto tunggal (selfie/foto utama)
-            'selfie_photo' => 'required|string',
+            'catatan' => 'nullable|string|max:2000',
+            // Satu foto tunggal (selfie/foto utama) — wajib data URL gambar base64.
+            'selfie_photo' => [
+                'required',
+                'string',
+                'regex:/^data:image\/(jpg|jpeg|png|webp);base64,/',
+                function ($attribute, $value, $fail) {
+                    $parts = explode(',', $value, 2);
+                    if (count($parts) !== 2 || base64_decode($parts[1], true) === false) {
+                        $fail('Foto tidak valid.');
+
+                        return;
+                    }
+                    $decoded = base64_decode($parts[1]);
+                    $maxBytes = 5 * 1024 * 1024; // 5 MB
+                    if (strlen($decoded) > $maxBytes) {
+                        $fail('Foto maksimal 5 MB.');
+                    }
+                },
+            ],
             'latitude' => 'required|numeric|between:-90,90',
             'longitude' => 'required|numeric|between:-180,180',
-            'address' => 'required|string',
+            'address' => 'required|string|max:500',
             // 5 hasil indikator (wajib diisi semua)
             'hasil' => 'required|array|size:5',
             'hasil.*' => ['required', Rule::enum(HasilIndikator::class)],

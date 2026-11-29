@@ -280,14 +280,12 @@ test('laporan baru menutup hanya laporan diperiksa lama', function () {
         ->count())->toBe(1);
 });
 
-test('selfie with a non-image extension is still saved as jpg', function () {
+test('selfie photo dengan tipe MIME bukan gambar ditolak', function () {
     $dapur = Dapur::factory()->create();
     $this->pengawas->dapurs()->attach($dapur->id);
 
-    // data-URL mengaku "image/php": ekstensi harus dipaksa jadi jpg, bukan .php
+    // data-URL mengaku "image/php": harus ditolak validasi format
     $evilPhoto = 'data:image/php;base64,'.base64_encode('<?php echo "x"; ?>');
-
-    $this->withoutMiddleware();
 
     $this->actingAs($this->pengawas)
         ->withCookie('capacitor_app', '1')
@@ -300,9 +298,9 @@ test('selfie with a non-image extension is still saved as jpg', function () {
             'address' => 'Jl. A',
             'hasil' => [HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value],
         ])
-        ->assertRedirect(route('pengawas.laporan.index'));
+        ->assertSessionHasErrors(['selfie_photo']);
 
-    expect(Laporan::latest()->first()->selfie_photo)->toEndWith('.jpg');
+    expect(Laporan::count())->toBe(0);
 });
 
 test('dapur yang sudah dilaporkan pengawas lain hari ini ditolak', function () {

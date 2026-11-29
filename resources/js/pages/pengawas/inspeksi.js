@@ -375,11 +375,17 @@ document.addEventListener('alpine:init', () => {
                 return;
             }
 
+            const validHasil = ['sesuai_standar', 'perlu_perbaikan', 'temuan_kritis'];
             const hasilSelects = [...form.querySelectorAll('select[name="hasil[]"]')];
             let hasilError = false;
             for (let i = 0; i < 5; i++) {
-                if (!hasilSelects[i]?.value) {
+                const val = hasilSelects[i]?.value;
+                if (!val) {
                     this.errors.hasil[i] = 'Pilih hasil: ' + this.indikator[i];
+                    hasilSelects[i]?.focus();
+                    hasilError = true;
+                } else if (!validHasil.includes(val)) {
+                    this.errors.hasil[i] = 'Nilai hasil tidak valid: ' + val;
                     hasilSelects[i]?.focus();
                     hasilError = true;
                 }

@@ -27,17 +27,22 @@ class LaporanFactory extends Factory
 
         return [
             'dapur_id' => Dapur::factory(),
-            'status' => 'selesai',
+            'status' => 'diperiksa',
             'catatan' => fake()->randomElement([
                 'Area masak bersih dan sanitasi sesuai standar.',
                 'Ditemukan tumpahan minyak di dekat kompor, sudah dibersihkan saat inspeksi.',
                 'Beberapa wadah bahan belum diberi tanggal kadaluarsa.',
                 'Peralatan masak perlu diganti karena kondisinya sudah aus.',
             ]),
-            'selfie_photo' => null,
+            'selfie_photo' => 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
             'latitude' => $location['lat'],
             'longitude' => $location['lng'],
             'address' => fake('id_ID')->address(),
+            'kebersihan_sanitasi' => 'sesuai_standar',
+            'penyimpanan_bahan' => 'sesuai_standar',
+            'proses_pengolahan' => 'sesuai_standar',
+            'distribusi_makanan' => 'sesuai_standar',
+            'peralatan_fasilitas' => 'sesuai_standar',
             'created_by' => User::factory(),
         ];
     }

@@ -6,7 +6,7 @@
     
     {{-- Select Hasil --}}
     <div class="mt-3">
-        <select name="hasil[]" class="select select-bordered w-full">
+        <select name="hasil[]" class="select select-bordered w-full" required>
             <option value="">-- Pilih Hasil --</option>
             <option value="sesuai_standar">Sesuai standar</option>
             <option value="perlu_perbaikan">Perlu perbaikan</option>
