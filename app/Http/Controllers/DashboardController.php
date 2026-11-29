@@ -72,6 +72,14 @@ class DashboardController extends Controller
         $user = $request->user();
         $dapurs = Dapur::forUser($user)->with('cctvs')->get();
 
-        return view('kepala-dapur.dashboard', compact('dapurs'));
+        $stats = [
+            'total_dapur' => $dapurs->count(),
+            'total_cctv' => $dapurs->sum(fn ($dapur) => $dapur->cctvs->count()),
+            'cctv_online' => $dapurs->sum(fn ($dapur) => $dapur->cctvs->where('status', 'online')->count()),
+            'cctv_offline' => $dapurs->sum(fn ($dapur) => $dapur->cctvs->where('status', 'offline')->count()),
+            'cctv_maintenance' => $dapurs->sum(fn ($dapur) => $dapur->cctvs->where('status', 'maintenance')->count()),
+        ];
+
+        return view('kepala-dapur.dashboard', compact('dapurs', 'stats'));
     }
 }
