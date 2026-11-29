@@ -62,7 +62,7 @@
                                 <td>{{ $laporan->created_at->format('d M Y') }}</td>
                                 <td>{{ $laporan->dapur->nama ?? 'Dapur' }}</td>
                                 <td>
-                                    <span class="badge {{ match($laporan->status) { 'diperiksa' => 'badge-success', 'temuan' => 'badge-error', 'tindak lanjut' => 'badge-warning', 'selesai' => 'badge-success', default => 'badge-info' } }}">{{ ucfirst($laporan->status) }}</span>
+                                    <span class="badge {{ match($laporan->status->value) { 'diperiksa' => 'badge-success', 'temuan' => 'badge-error', 'tindak lanjut' => 'badge-warning', 'selesai' => 'badge-success', default => 'badge-info' } }}">{{ ucfirst($laporan->status->value) }}</span>
                                 </td>
                                 <td>
                                     <a href="{{ route('pengawas.laporan.show', $laporan->id) }}" class="text-[var(--color-primary)] text-sm font-medium underline">Detail</a>

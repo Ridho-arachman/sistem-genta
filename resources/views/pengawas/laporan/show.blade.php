@@ -29,7 +29,7 @@
         <div>
             <div class="mb-4">
                 <p class="text-sm text-[var(--color-text-muted)]">Status</p>
-                <x-pengawas::status-badge :status="$laporan->status" />
+                <x-pengawas::status-badge :status="$laporan->status->value" />
             </div>
             <div class="mb-4">
                 <p class="text-sm text-[var(--color-text-muted)]">GPS</p>
@@ -42,7 +42,7 @@
         </div>
     </div>
 
-    <!-- Hasil Pemeriksaan per Indikator (dari laporan_hasil) -->
+    <!-- Hasil Pemeriksaan per Indikator -->
     <div class="mt-6 border-t border-[var(--color-border)] pt-6">
         <p class="text-sm text-[var(--color-text-muted)] mb-2">Hasil Pemeriksaan per Indikator</p>
         @php
@@ -57,13 +57,13 @@
                 'temuan_kritis' => 'badge-error',
             ];
         @endphp
-        @if ($laporan->hasil->isNotEmpty())
+        @if ($laporan->hasilIndikator())
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                @foreach ($laporan->hasil as $hasil)
+                @foreach ($laporan->hasilIndikator() as $indikator => $hasil)
                     <div class="border border-[var(--color-border)] rounded-lg p-3 bg-[var(--color-surface)]">
                         <div class="flex justify-between items-start mb-1">
-                            <span class="text-sm font-medium text-[var(--color-text)]">{{ $hasil->indikator }}</span>
-                            <span class="badge {{ $hasilBadge[$hasil->hasil] ?? 'badge-info' }} text-[9px] uppercase">{{ $hasilLabels[$hasil->hasil] ?? $hasil->hasil }}</span>
+                            <span class="text-sm font-medium text-[var(--color-text)]">{{ $indikator }}</span>
+                            <span class="badge {{ $hasilBadge[$hasil] ?? 'badge-info' }} text-[9px] uppercase">{{ $hasilLabels[$hasil] ?? $hasil }}</span>
                         </div>
                     </div>
                 @endforeach

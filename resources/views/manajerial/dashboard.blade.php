@@ -62,7 +62,7 @@
                         <td>{{ $laporan->createdBy?->name ?? '-' }}</td>
                         <td>{{ $laporan->dapur?->nama ?? '-' }}</td>
                         <td>{{ $laporan->created_at->format('d M Y H:i') }}</td>
-                        <td>{{ ucfirst($laporan->status) }}</td>
+                        <td>{{ ucfirst($laporan->status->value) }}</td>
                     </tr>
                 @empty
                     <tr>

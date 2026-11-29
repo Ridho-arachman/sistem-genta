@@ -1,58 +1,75 @@
 @extends('admin.layouts.app', ['pageTitle' => 'Detail Laporan'])
 
 @section('page_content')
-<x-admin::page-heading title="Detail Laporan" subtitle="Verifikasi dan tindak lanjut laporan penemuan" />
+<x-admin::page-heading title="Detail Laporan" subtitle="Hasil pemeriksaan dan audit laporan penemuan" />
 
-<div x-data="laporanDetail(@js(old('status', $laporan->status)), @js($laporan->status))" x-effect="document.body.style.overflow = photoPreview ? 'hidden' : ''">
+<div x-data="{ photoPreview: false, photoSrc: '', openPhoto(src) { this.photoSrc = src; this.photoPreview = true; } }" @keydown.escape.window="photoPreview = false">
 <x-admin::panel id="laporanDetail" title="Informasi Laporan" icon="document">
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-                <div class="mb-4">
-                    <p class="text-sm text-[var(--color-text-muted)]">Tanggal Laporan</p>
-                    <p class="font-semibold text-[var(--color-secondary)]">{{ $laporan->created_at->format('d M Y') }}</p>
-                </div>
-                <div class="mb-4">
-                    <p class="text-sm text-[var(--color-text-muted)]">Lokasi / Dapur</p>
-                    <p class="font-semibold text-[var(--color-secondary)]">{{ $laporan->dapur->nama ?? '-' }}</p>
-                </div>
-                <div class="mb-4">
-                    <p class="text-sm text-[var(--color-text-muted)]">Pengawas</p>
-                    <p class="font-semibold text-[var(--color-secondary)]">{{ $laporan->createdBy->name ?? '-' }}</p>
-                </div>
-                <div class="mb-4">
-                    <p class="text-sm text-[var(--color-text-muted)]">Alamat Lokasi</p>
-                    <p class="font-semibold text-[var(--color-secondary)]">{{ $laporan->address ?? '-' }}</p>
-                </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+            <div class="mb-4">
+                <p class="text-sm text-[var(--color-text-muted)]">Tanggal Laporan</p>
+                <p class="font-semibold text-[var(--color-secondary)]">{{ $laporan->created_at->format('d M Y') }}</p>
             </div>
-            <div>
-                <div class="mb-4">
-                    <p class="text-sm text-[var(--color-text-muted)]">Status Saat Ini</p>
-                    <span class="badge {{ match($laporan->status) { 'diperiksa' => 'badge-success', 'temuan' => 'badge-error', 'tindak lanjut' => 'badge-warning', 'selesai' => 'badge-success', default => 'badge-secondary' } }}">{{ ucfirst($laporan->status) }}</span>
-                </div>
-                <div class="mb-4">
-                    <p class="text-sm text-[var(--color-text-muted)] mb-2">Koordinat GPS</p>
-                    <p class="font-mono text-sm font-semibold text-[var(--color-secondary)]">{{ $laporan->latitude }}, {{ $laporan->longitude }}</p>
-                </div>
-                <div class="mb-4">
-                    <p class="text-sm text-[var(--color-text-muted)] mb-2">Status Baru</p>
-                    <div class="relative">
-                        <select id="statusSelect" class="select select-bordered w-full">
-                            <option value="diperiksa" {{ old('status', $laporan->status) === 'diperiksa' ? 'selected' : '' }}>Diperiksa</option>
-                            <option value="temuan" {{ old('status', $laporan->status) === 'temuan' ? 'selected' : '' }}>Temuan</option>
-                            <option value="tindak lanjut" {{ old('status', $laporan->status) === 'tindak lanjut' ? 'selected' : '' }}>Tindak Lanjut</option>
-                            <option value="selesai" {{ old('status', $laporan->status) === 'selesai' ? 'selected' : '' }}>Selesai</option>
-                        </select>
-                    </div>
-                </div>
+            <div class="mb-4">
+                <p class="text-sm text-[var(--color-text-muted)]">Lokasi / Dapur</p>
+                <p class="font-semibold text-[var(--color-secondary)]">{{ $laporan->dapur->nama ?? '-' }}</p>
+            </div>
+            <div class="mb-4">
+                <p class="text-sm text-[var(--color-text-muted)]">Pengawas</p>
+                <p class="font-semibold text-[var(--color-secondary)]">{{ $laporan->createdBy->name ?? '-' }}</p>
+            </div>
+            <div class="mb-4">
+                <p class="text-sm text-[var(--color-text-muted)]">Alamat Lokasi</p>
+                <p class="font-semibold text-[var(--color-secondary)]">{{ $laporan->address ?? '-' }}</p>
             </div>
         </div>
+        <div>
+            <div class="mb-4">
+                <p class="text-sm text-[var(--color-text-muted)]">Status Saat Ini</p>
+                <span class="badge {{ match($laporan->status->value) { 'diperiksa' => 'badge-success', 'temuan' => 'badge-error', 'tindak lanjut' => 'badge-warning', 'selesai' => 'badge-success', default => 'badge-secondary' } }}">{{ ucfirst($laporan->status->value) }}</span>
+            </div>
+            <div class="mb-4">
+                <p class="text-sm text-[var(--color-text-muted)] mb-2">Koordinat GPS</p>
+                <p class="font-mono text-sm font-semibold text-[var(--color-secondary)]">{{ $laporan->latitude }}, {{ $laporan->longitude }}</p>
+            </div>
+            <div class="mb-4">
+                <p class="text-sm text-[var(--color-text-muted)] mb-2">Deskripsi Temuan</p>
+                <p class="text-sm text-[var(--color-text)] whitespace-pre-wrap">{{ $laporan->catatan ?? 'Belum ada catatan temuan dari pengawas.' }}</p>
+            </div>
+        </div>
+    </div>
 
+    <!-- Hasil Pemeriksaan per Indikator -->
     <div class="mt-6 border-t border-[var(--color-border)] pt-6">
-        <p class="text-sm text-[var(--color-text-muted)] mb-2">Deskripsi Temuan</p>
-        <div class="p-3 bg-[var(--color-surface)] rounded-lg text-sm text-[var(--color-text)]">
-            {{ old('catatan', $laporan->catatan) ?: 'Belum ada catatan temuan dari pengawas.' }}
-        </div>
+        <p class="text-sm text-[var(--color-text-muted)] mb-2">Hasil Pemeriksaan per Indikator</p>
+        @php
+            $hasilLabels = [
+                'diperiksa' => 'Sesuai standar',
+                'temuan_sedang' => 'Perlu perbaikan',
+                'temuan_kritis' => 'Temuan kritis',
+            ];
+            $hasilBadge = [
+                'diperiksa' => 'badge-success',
+                'temuan_sedang' => 'badge-warning',
+                'temuan_kritis' => 'badge-error',
+            ];
+        @endphp
+        @if ($laporan->hasilIndikator())
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                @foreach ($laporan->hasilIndikator() as $indikator => $hasil)
+                    <div class="border border-[var(--color-border)] rounded-lg p-3 bg-[var(--color-surface)]">
+                        <div class="flex justify-between items-start mb-1">
+                            <span class="text-sm font-medium text-[var(--color-text)]">{{ $indikator }}</span>
+                            <span class="badge {{ $hasilBadge[$hasil] ?? 'badge-info' }} text-[9px] uppercase">{{ $hasilLabels[$hasil] ?? $hasil }}</span>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        @else
+            <p class="text-sm text-[var(--color-text-muted)] italic">Belum ada data hasil pemeriksaan.</p>
+        @endif
     </div>
 
     <!-- Foto Laporan (READ-ONLY, sudah dilengkapi peta + GPS) -->
@@ -79,20 +96,6 @@
         @else
             <p class="text-sm text-[var(--color-text-muted)] italic">Foto belum diambil pengawas.</p>
         @endif
-    </div>
-
-    <!-- Catatan Admin (verification form) -->
-    <div id="catatanSection" class="mt-6">
-        <p class="text-sm text-[var(--color-text-muted)] mb-2" id="catatanLabel" x-text="catatanLabel">Catatan Verifikasi</p>
-        <form method="POST" action="{{ route('admin.laporan.update', $laporan->id) }}" id="catatanForm" @submit="if (locked) { $event.preventDefault(); return; } if (editor) { $refs.catatan.value = editor.root.innerHTML; }">
-            @csrf
-            <input type="hidden" name="_method" value="PUT">
-            <input type="hidden" name="status" id="statusInput" :value="status">
-            <textarea id="catatan-admin" name="catatan" rows="6" x-ref="catatan" :readonly="locked || isSelesai" class="textarea textarea-bordered border border-[var(--color-border)] w-full" placeholder="Tuliskan catatan verifikasi, temuan, atau tindak lanjut admin...">{{ old('catatan', $laporan->catatan) }}</textarea>
-            <button type="submit" class="btn btn-primary mt-3" id="saveBtn" :disabled="locked || isSelesai">
-                Simpan Verifikasi
-            </button>
-        </form>
     </div>
 
     <div class="mt-6 flex items-center justify-end gap-2">

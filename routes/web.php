@@ -68,7 +68,6 @@ Route::middleware(['auth', 'restrict.pengawas', 'throttle:web'])->group(function
         // Laporan Pengawasan
         Route::get('laporan', [LaporanController::class, 'index'])->name('laporan.index');
         Route::get('laporan/{laporan}', [LaporanController::class, 'show'])->name('laporan.show');
-        Route::put('laporan/{laporan}', [LaporanController::class, 'update'])->name('laporan.update');
 
         // Inspeksi (monitor & export)
         Route::get('inspeksi', [InspeksiController::class, 'index'])->name('inspeksi.index');

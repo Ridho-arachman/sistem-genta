@@ -86,7 +86,7 @@ class LaporanXlsxExport
                 ["A{$rowIndex}", $l->created_at->format('Y-m-d H:i:s'), 'str'],
                 ["B{$rowIndex}", $l->createdBy->name ?? '-', 'str'],
                 ["C{$rowIndex}", $l->dapur->nama ?? '-', 'str'],
-                ["D{$rowIndex}", $l->status, 'str'],
+                ["D{$rowIndex}", $l->status->value, 'str'],
                 ["E{$rowIndex}", $l->catatan ?? '-', 'str'],
                 ["F{$rowIndex}", $l->latitude ?? '-', 'str'],
                 ["G{$rowIndex}", $l->longitude ?? '-', 'str'],

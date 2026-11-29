@@ -1,8 +1,9 @@
 <?php
 
+use App\Enums\HasilIndikator;
+use App\Enums\LaporanStatus;
 use App\Models\Dapur;
 use App\Models\Laporan;
-use App\Models\LaporanHasil;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -28,7 +29,6 @@ test('pengawas can create laporan with single photo and GPS via mobile app', fun
         ->post(route('pengawas.laporan.store'), [
             'dapur_id' => $dapur->id,
             'kategori' => 'Kebersihan dan sanitasi',
-            'status' => 'diperiksa',
             'catatan' => 'Kondisi dapur baik.',
             'selfie_photo' => $photoBase64,
             'latitude' => -6.208800,
@@ -42,13 +42,90 @@ test('pengawas can create laporan with single photo and GPS via mobile app', fun
     $laporan = Laporan::latest()->first();
     $this->assertNotNull($laporan);
     $this->assertEquals($dapur->id, $laporan->dapur_id);
+    $this->assertEquals(LaporanStatus::Diperiksa->value, $laporan->status->value);
     $this->assertEquals(-6.208800, $laporan->latitude);
     $this->assertEquals(106.845600, $laporan->longitude);
     $this->assertEquals('Jl. A', $laporan->address);
     $this->assertNotNull($laporan->selfie_photo);
-    $this->assertEquals(5, $laporan->hasil->count());
-    // Verify each indikator has a hasil record with 'diperiksa' value
-    $this->assertEquals('diperiksa', $laporan->hasil->first()->hasil);
+    $this->assertEquals(HasilIndikator::SesuaiStandar->value, $laporan->kebersihan_sanitasi->value);
+    $this->assertEquals(HasilIndikator::SesuaiStandar->value, $laporan->penyimpanan_bahan->value);
+    $this->assertEquals(HasilIndikator::SesuaiStandar->value, $laporan->proses_pengolahan->value);
+    $this->assertEquals(HasilIndikator::SesuaiStandar->value, $laporan->distribusi_makanan->value);
+    $this->assertEquals(HasilIndikator::SesuaiStandar->value, $laporan->peralatan_fasilitas->value);
+});
+
+test('status dihitung otomatis dari hasil indikator', function () {
+    $dapur = Dapur::factory()->create();
+
+    $this->pengawas->dapurs()->attach($dapur->id);
+
+    $photoBase64 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+    // Ada temuan kritis -> status temuan
+    $this->withoutMiddleware();
+    $this->actingAs($this->pengawas)
+        ->withCookie('capacitor_app', '1')
+        ->post(route('pengawas.laporan.store'), [
+            'dapur_id' => $dapur->id,
+            'catatan' => 'Ada kritis.',
+            'selfie_photo' => $photoBase64,
+            'latitude' => -6.208800,
+            'longitude' => 106.845600,
+            'address' => 'Jl. A',
+            'hasil' => [
+                HasilIndikator::SesuaiStandar->value,
+                HasilIndikator::SesuaiStandar->value,
+                HasilIndikator::SesuaiStandar->value,
+                HasilIndikator::SesuaiStandar->value,
+                HasilIndikator::TemuanKritis->value,
+            ],
+        ])
+        ->assertRedirect(route('pengawas.laporan.index'));
+
+    expect(Laporan::latest()->first()->status->value)->toBe(LaporanStatus::Temuan->value);
+
+    // Ada perlu perbaikan, tanpa kritis -> status tindak lanjut
+    $this->actingAs($this->pengawas)
+        ->withCookie('capacitor_app', '1')
+        ->post(route('pengawas.laporan.store'), [
+            'dapur_id' => $dapur->id,
+            'catatan' => 'Perlu perbaikan.',
+            'selfie_photo' => $photoBase64,
+            'latitude' => -6.208800,
+            'longitude' => 106.845600,
+            'address' => 'Jl. B',
+            'hasil' => [
+                HasilIndikator::SesuaiStandar->value,
+                HasilIndikator::PerluPerbaikan->value,
+                HasilIndikator::SesuaiStandar->value,
+                HasilIndikator::SesuaiStandar->value,
+                HasilIndikator::SesuaiStandar->value,
+            ],
+        ])
+        ->assertRedirect(route('pengawas.laporan.index'));
+
+    expect(Laporan::latest()->first()->status->value)->toBe(LaporanStatus::TindakLanjut->value);
+});
+
+test('nilai hasil indikator di luar 3 nilai ditolak', function () {
+    $dapur = Dapur::factory()->create();
+    $this->pengawas->dapurs()->attach($dapur->id);
+
+    $photoBase64 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+    $this->withoutMiddleware();
+    $this->actingAs($this->pengawas)
+        ->withCookie('capacitor_app', '1')
+        ->post(route('pengawas.laporan.store'), [
+            'dapur_id' => $dapur->id,
+            'catatan' => 'Nilai tidak dikenal.',
+            'selfie_photo' => $photoBase64,
+            'latitude' => -6.208800,
+            'longitude' => 106.845600,
+            'address' => 'Jl. A',
+            'hasil' => ['diperiksa', 'diperiksa', 'diperiksa', 'diperiksa', 'selesai'],
+        ])
+        ->assertSessionHasErrors();
 });
 
 test('pengawas cannot create laporan without photo', function () {
@@ -61,11 +138,12 @@ test('pengawas cannot create laporan without photo', function () {
         ->withCookie('capacitor_app', '1')
         ->post(route('pengawas.laporan.store'), [
             'dapur_id' => $dapur->id,
-            'status' => 'diperiksa',
+            'catatan' => '',
             'selfie_photo' => '',
             'latitude' => '',
             'longitude' => '',
             'address' => '',
+            'hasil' => ['diperiksa', 'diperiksa', 'diperiksa', 'diperiksa', 'diperiksa'],
         ])
         ->assertSessionHasErrors(['selfie_photo', 'latitude', 'longitude', 'address']);
 });
@@ -82,7 +160,7 @@ test('pengawas cannot create laporan with incomplete hasil', function () {
         ->withCookie('capacitor_app', '1')
         ->post(route('pengawas.laporan.store'), [
             'dapur_id' => $dapur->id,
-            'status' => 'diperiksa',
+            'catatan' => '',
             'selfie_photo' => $photoBase64,
             'latitude' => -6.208800,
             'longitude' => 106.845600,
@@ -97,11 +175,10 @@ test('pengawas cannot create duplicate laporan same dapur+status same day (idemp
 
     $this->pengawas->dapurs()->attach($dapur->id);
 
-    $photoBase64 = 'data:image/png;base64,iVBORw0KGgoAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    $photoBase64 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
     $payload = [
         'dapur_id' => $dapur->id,
-        'status' => 'diperiksa',
         'catatan' => 'Kondisi dapur baik.',
         'selfie_photo' => $photoBase64,
         'latitude' => -6.208800,
@@ -128,9 +205,58 @@ test('pengawas cannot create duplicate laporan same dapur+status same day (idemp
     expect(Laporan::where('created_by', $this->pengawas->id)
         ->where('dapur_id', $dapur->id)
         ->whereDate('created_at', today())
-        ->where('status', 'diperiksa')
+        ->where('status', LaporanStatus::Diperiksa->value)
         ->count())->toBe(1);
-    expect(LaporanHasil::where('created_by', $this->pengawas->id)->count())->toBe(5);
+});
+
+test('laporan baru dengan semua standar menutup laporan lama yang masih terbuka', function () {
+    $dapur = Dapur::factory()->create();
+
+    $this->pengawas->dapurs()->attach($dapur->id);
+
+    $photoBase64 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+    // Laporan lama dengan temuan
+    Laporan::factory()->create([
+        'dapur_id' => $dapur->id,
+        'status' => LaporanStatus::Temuan->value,
+        'catatan' => 'Laporan lama temuan.',
+        'latitude' => -6.208800,
+        'longitude' => 106.845600,
+        'address' => 'Jl. A',
+        'selfie_photo' => $photoBase64,
+        'kebersihan_sanitasi' => HasilIndikator::SesuaiStandar->value,
+        'penyimpanan_bahan' => HasilIndikator::SesuaiStandar->value,
+        'proses_pengolahan' => HasilIndikator::SesuaiStandar->value,
+        'distribusi_makanan' => HasilIndikator::SesuaiStandar->value,
+        'peralatan_fasilitas' => HasilIndikator::TemuanKritis->value,
+        'created_by' => $this->pengawas->id,
+        'updated_by' => $this->pengawas->id,
+    ]);
+
+    // Laporan baru semua standar -> laporan lama jadi selesai
+    $this->withoutMiddleware();
+    $this->actingAs($this->pengawas)
+        ->withCookie('capacitor_app', '1')
+        ->post(route('pengawas.laporan.store'), [
+            'dapur_id' => $dapur->id,
+            'catatan' => 'Bersih.',
+            'selfie_photo' => $photoBase64,
+            'latitude' => -6.208800,
+            'longitude' => 106.845600,
+            'address' => 'Jl. A',
+            'hasil' => ['diperiksa', 'diperiksa', 'diperiksa', 'diperiksa', 'diperiksa'],
+        ])
+        ->assertRedirect(route('pengawas.laporan.index'));
+
+    expect(Laporan::withoutGlobalScopes()
+        ->where('dapur_id', $dapur->id)
+        ->where('status', LaporanStatus::Temuan->value)
+        ->count())->toBe(0);
+    expect(Laporan::withoutGlobalScopes()
+        ->where('dapur_id', $dapur->id)
+        ->where('status', LaporanStatus::Selesai->value)
+        ->count())->toBe(1);
 });
 
 test('selfie with a non-image extension is still saved as jpg', function () {
@@ -146,7 +272,7 @@ test('selfie with a non-image extension is still saved as jpg', function () {
         ->withCookie('capacitor_app', '1')
         ->post(route('pengawas.laporan.store'), [
             'dapur_id' => $dapur->id,
-            'status' => 'diperiksa',
+            'catatan' => '',
             'selfie_photo' => $evilPhoto,
             'latitude' => -6.208800,
             'longitude' => 106.845600,
@@ -162,35 +288,30 @@ test('admin can view laporan show with single photo', function () {
     $dapur = Dapur::factory()->create();
     $laporan = Laporan::factory()->create([
         'dapur_id' => $dapur->id,
-        'status' => 'diperiksa',
+        'status' => LaporanStatus::Diperiksa->value,
         'catatan' => 'Kondisi baik.',
-        'latitude' => -6.208800,
-        'longitude' => 106.845600,
+        'latitude' => -6.2088,
+        'longitude' => 106.8456,
         'address' => 'Jl. A',
         'selfie_photo' => 'laporans/1/photos/photo-1.jpg',
+        'kebersihan_sanitasi' => HasilIndikator::SesuaiStandar->value,
+        'penyimpanan_bahan' => HasilIndikator::SesuaiStandar->value,
+        'proses_pengolahan' => HasilIndikator::SesuaiStandar->value,
+        'distribusi_makanan' => HasilIndikator::SesuaiStandar->value,
+        'peralatan_fasilitas' => HasilIndikator::SesuaiStandar->value,
     ]);
-
-    $indikators = [
-        'Kebersihan dan sanitasi',
-        'Penyimpanan bahan',
-        'Proses pengolahan',
-        'Distribusi makanan',
-        'Peralatan dan fasilitas',
-    ];
-
-    foreach ($indikators as $indikator) {
-        LaporanHasil::create([
-            'laporan_id' => $laporan->id,
-            'indikator' => $indikator,
-            'hasil' => 'diperiksa',
-        ]);
-    }
 
     $response = $this->actingAs($this->admin)
         ->get(route('admin.laporan.show', $laporan->id))
         ->assertOk();
 
     $response->assertSee($laporan->selfie_photo);
+    $response->assertSee('Hasil Pemeriksaan per Indikator');
+    $response->assertSee('Kebersihan dan sanitasi');
+    $response->assertDontSee('Status Baru');
+    $response->assertDontSee('Simpan Verifikasi');
+    $response->assertDontSee('Catatan Verifikasi');
+
     $this->assertEquals(-6.2088, $laporan->latitude);
     $this->assertEquals(106.8456, $laporan->longitude);
 });

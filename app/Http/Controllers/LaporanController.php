@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\HasilIndikator;
+use App\Enums\LaporanStatus;
 use App\Models\Dapur;
 use App\Models\Laporan;
-use App\Models\LaporanHasil;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class LaporanController extends Controller
 {
@@ -28,8 +30,8 @@ class LaporanController extends Controller
                 'tanggal' => $l->created_at->format('d M Y'),
                 'lokasi' => $l->dapur->nama ?? '-',
                 'pengawas' => $l->createdBy->name ?? '-',
-                'status' => ucfirst(str_replace('_', ' ', $l->status)),
-                'badgeClass' => $badgeMap[$l->status] ?? 'badge-gray',
+                'status' => ucfirst(str_replace('_', ' ', $l->status->value)),
+                'badgeClass' => $badgeMap[$l->status->value] ?? 'badge-gray',
                 'date' => $l->created_at->format('Y-m-d'),
             ];
         })->toArray();
@@ -77,7 +79,6 @@ class LaporanController extends Controller
 
         $validated = $request->validate([
             'dapur_id' => $dapurRule,
-            'status' => 'required|in:diperiksa,temuan,tindak lanjut,selesai',
             'catatan' => 'nullable|string',
             // Satu foto tunggal (selfie/foto utama)
             'selfie_photo' => 'required|string',
@@ -86,7 +87,7 @@ class LaporanController extends Controller
             'address' => 'required|string',
             // 5 hasil indikator (wajib diisi semua)
             'hasil' => 'required|array|size:5',
-            'hasil.*' => 'required|in:diperiksa,temuan_sedang,temuan_kritis',
+            'hasil.*' => ['required', Rule::enum(HasilIndikator::class)],
         ]);
 
         // Simpan foto selfie sebagai file di storage (bukan base64 di DB)
@@ -107,13 +108,16 @@ class LaporanController extends Controller
             $photoPath = $filename;
         }
 
-        return DB::transaction(function () use ($user, $validated, $photoPath) {
+        $hasil = array_values($validated['hasil']);
+        $status = Laporan::statusFromHasil($hasil);
+
+        return DB::transaction(function () use ($user, $validated, $hasil, $status, $photoPath) {
             // Idempotensi: cegah duplikasi laporan yang sama per pengawas + dapur +
             // hari ini + status (double-click / retry di form pengawasan).
             $existing = Laporan::where('created_by', $user->id)
                 ->where('dapur_id', $validated['dapur_id'])
                 ->whereDate('created_at', today())
-                ->where('status', $validated['status'])
+                ->where('status', $status)
                 ->lockForUpdate()
                 ->first();
 
@@ -125,33 +129,32 @@ class LaporanController extends Controller
             // Create laporan first (need ID for folder)
             $laporan = Laporan::create([
                 'dapur_id' => $validated['dapur_id'],
-                'status' => $validated['status'],
+                'status' => $status,
                 'catatan' => $validated['catatan'] ?? null,
                 'selfie_photo' => $photoPath,
                 'latitude' => $validated['latitude'],
                 'longitude' => $validated['longitude'],
                 'address' => $validated['address'],
+                'kebersihan_sanitasi' => $hasil[0] ?? HasilIndikator::SesuaiStandar->value,
+                'penyimpanan_bahan' => $hasil[1] ?? HasilIndikator::SesuaiStandar->value,
+                'proses_pengolahan' => $hasil[2] ?? HasilIndikator::SesuaiStandar->value,
+                'distribusi_makanan' => $hasil[3] ?? HasilIndikator::SesuaiStandar->value,
+                'peralatan_fasilitas' => $hasil[4] ?? HasilIndikator::SesuaiStandar->value,
                 'created_by' => $user->id,
                 'updated_by' => $user->id,
             ]);
 
-            // Store hasil pemeriksaan per indikator (5 indikator tetap)
-            $indikators = [
-                'Kebersihan dan sanitasi',
-                'Penyimpanan bahan',
-                'Proses pengolahan',
-                'Distribusi makanan',
-                'Peralatan dan fasilitas',
-            ];
-
-            foreach ($indikators as $index => $indikatorName) {
-                LaporanHasil::create([
-                    'laporan_id' => $laporan->id,
-                    'indikator' => $indikatorName,
-                    'hasil' => $validated['hasil'][$index] ?? 'diperiksa',
-                    'created_by' => $user->id,
-                    'updated_by' => $user->id,
-                ]);
+            // Saat laporan baru semua sesuai standar (Diperiksa), tutup semua
+            // laporan lama yang masih terbuka di dapur yang sama.
+            if ($status === LaporanStatus::Diperiksa) {
+                Laporan::withoutGlobalScopes()
+                    ->where('dapur_id', $validated['dapur_id'])
+                    ->whereIn('status', [LaporanStatus::Temuan->value, LaporanStatus::TindakLanjut->value])
+                    ->update([
+                        'status' => LaporanStatus::Selesai->value,
+                        'updated_by' => $user->id,
+                        'updated_at' => now(),
+                    ]);
             }
 
             return redirect()->route('pengawas.laporan.index')
@@ -161,7 +164,7 @@ class LaporanController extends Controller
 
     public function show(string $laporan)
     {
-        $laporan = Laporan::with(['dapur', 'createdBy', 'hasil'])->findOrFail($laporan);
+        $laporan = Laporan::with(['dapur', 'createdBy'])->findOrFail($laporan);
 
         $user = auth()->user();
 
@@ -176,21 +179,5 @@ class LaporanController extends Controller
         }
 
         return view('admin.laporan.show', compact('laporan'));
-    }
-
-    public function update(Request $request, Laporan $laporan)
-    {
-        $validated = $request->validate([
-            'status' => 'required|in:diperiksa,temuan,tindak lanjut,selesai',
-            'catatan' => 'nullable|string',
-        ]);
-
-        $laporan->status = $validated['status'];
-        $laporan->catatan = $validated['catatan'] ?? null;
-        $laporan->updated_by = $request->user()->id;
-        $laporan->save();
-
-        return redirect()->route('admin.laporan.show', $laporan->id)
-            ->with('status', 'Laporan berhasil diperbarui.');
     }
 }
