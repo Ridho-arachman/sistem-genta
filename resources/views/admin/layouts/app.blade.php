@@ -50,6 +50,7 @@
 <div>
     <x-navbar-web
         :profile-route="$profileRoute ?? 'admin.settings.profile'"
+        :profile-modal="$user->isAdmin()"
         :show-hamburger="true"
         :show-mode-badge="false"
         brand-logo="logo.png"
@@ -119,4 +120,37 @@
     </main>
 </div>
 </div>
+
+@if($user->isAdmin() && !request()->routeIs('admin.settings.profile'))
+    <div x-data="{ show: false }"
+         x-on:open-profile-modal.window="show = true"
+         x-show="show"
+         x-cloak
+         class="modal z-[1001]"
+         :class="show ? 'modal-open' : ''"
+         @keydown.escape.window="show = false">
+        <div class="modal-box max-w-md"
+             x-show="show"
+             x-transition:enter="transition ease-out duration-150"
+             x-transition:enter-start="opacity-0 scale-95"
+             x-transition:enter-end="opacity-100 scale-100"
+             x-transition:leave="transition ease-in duration-150"
+             x-transition:leave-start="opacity-100 scale-100"
+             x-transition:leave-end="opacity-0 scale-95">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-full bg-blue-100 grid place-items-center">
+                    <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                </div>
+                <h3 class="text-lg font-semibold text-gray-900">Pengaturan Profil</h3>
+            </div>
+            <div class="py-5">
+                @include('admin.settings.profile-form', ['user' => $user])
+            </div>
+            <div class="modal-action">
+                <button type="button" class="btn" x-on:click="show = false">Tutup</button>
+            </div>
+        </div>
+    </div>
+@endif
+
 @endsection
