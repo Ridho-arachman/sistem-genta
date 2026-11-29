@@ -72,6 +72,15 @@ class CctvController extends Controller
 
         $cctvs = $cctvQuery->orderBy('dapur_id')->orderBy('camera_number')->paginate(10);
 
+        // Kepala dapur: tampilan read-only dedicated, hanya CCTV dapur sendiri.
+        if (auth()->user()->isKepalaDapur()) {
+            $dapurIds = auth()->user()->getAccessibleDapurIds();
+            $cctvs = Cctv::with('dapur')->whereIn('dapur_id', $dapurIds)
+                ->orderBy('dapur_id')->orderBy('camera_number')->get();
+
+            return view('kepala-dapur.cctvs.index', compact('cctvs', 'dapurIds'));
+        }
+
         // Manajerial & kepala dapur memakai tampilan yang sama; tombol tulis
         // disembunyikan lewat @if di view (mereka tidak punya route tulis).
         return view('admin.cctvs.index', compact('cctvs', 'kabupatenKotas', 'kecamatans', 'filteredDapurs', 'provinsi', 'kabupatenKota', 'kecamatan', 'dapurId'));
@@ -134,6 +143,11 @@ class CctvController extends Controller
         }
 
         $cctv->load(['dapur', 'anomalyReports.admin']);
+
+        // Kepala dapur: tampilan read-only dedicated.
+        if (auth()->user()->isKepalaDapur()) {
+            return view('kepala-dapur.cctvs.show', compact('cctv'));
+        }
 
         return view('admin.cctvs.show', compact('cctv'));
     }

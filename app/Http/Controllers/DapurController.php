@@ -142,7 +142,12 @@ class DapurController extends Controller
             return view('pengawas.dapurs.show', compact('dapur'));
         }
 
-        // Manajerial & kepala dapur: tampilan admin read-only (tombol tulis disembunyikan di view).
+        // Kepala dapur: tampilan read-only dedicated.
+        if ($user->isKepalaDapur()) {
+            return view('kepala-dapur.dapurs.show', compact('dapur'));
+        }
+
+        // Manajerial: tampilan admin read-only (tombol tulis disembunyikan di view).
         return view('admin.dapurs.show', compact('dapur'));
     }
 

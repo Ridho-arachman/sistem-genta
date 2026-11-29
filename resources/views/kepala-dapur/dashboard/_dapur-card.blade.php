@@ -1,4 +1,4 @@
-<!-- Kartu satu dapur dengan status CCTV (digunakan di _dapur-list.blade.php) -->
+<!-- 1 kartu dapur + ringkasan + daftar CCTV -->
 @php
     $cctvs = $dapur->cctvs;
     $total = $cctvs->count();
@@ -7,7 +7,6 @@
     $maintenance = $cctvs->where('status', 'maintenance')->count();
 @endphp
 
-<!-- Ringkasan Dapur -->
 <article class="bg-white border border-[var(--color-border)] rounded-[14px] p-[18px] flex flex-col min-h-[320px]">
     <div class="flex items-start justify-between gap-4 mb-3">
         <div class="min-w-0">

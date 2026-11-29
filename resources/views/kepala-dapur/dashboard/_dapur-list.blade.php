@@ -1,5 +1,5 @@
 <!-- Panel daftar dapur yang ditugaskan dengan status CCTV per dapur -->
-<x-admin::panel title="Dapur Terpantau" subtitle="Status CCTV dapur yang Anda kelola" icon="home">
+<x-kepala-dapur::panel title="Dapur Terpantau" subtitle="Status CCTV dapur yang Anda kelola" icon="home">
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         @forelse ($dapurs as $dapur)
             @include('kepala-dapur.dashboard._dapur-card', ['dapur' => $dapur])
@@ -10,4 +10,4 @@
             </div>
         @endforelse
     </div>
-</x-admin::panel>
+</x-kepala-dapur::panel>
