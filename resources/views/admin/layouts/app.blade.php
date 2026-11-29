@@ -7,7 +7,8 @@
     $navSection = 'menu-title';
 
     $user = auth()->user();
-    $isApp = request()->cookie('capacitor_app') === '1';
+    $isApp = str_contains(request()->header('User-Agent'), 'GentaCapacitor')
+        || request()->cookie('capacitor_app') === '1';
     $brandSubText = $isApp && $user->isKepalaDapur() ? 'KEPALA DAPUR' : 'ADMIN PANEL';
     $adminMenuItems = [
         ['label' => 'Dashboard', 'route' => 'admin.dashboard', 'icon' => 'squares-2x2', 'match' => 'admin.dashboard'],
@@ -118,7 +119,7 @@
 </div>
 
 @if ($isApp)
-<nav class="dock dock-sm fixed bottom-0 left-0 right-0 z-40 bg-base-100 shadow-[0_-2px_10px_rgba(0,0,0,0.05)] sm:hidden">
+<nav class="dock dock-sm fixed bottom-0 left-0 right-0 z-40 bg-base-100 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
     @php $appItems = array_merge($menuItems, $systemItems); @endphp
     @foreach ($appItems as $item)
         @php $isActive = request()->routeIs($item['match']); @endphp
