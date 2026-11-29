@@ -6,6 +6,7 @@ use App\Enums\HasilIndikator;
 use App\Enums\LaporanStatus;
 use App\Models\Dapur;
 use App\Models\Laporan;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -112,18 +113,27 @@ class LaporanController extends Controller
         $status = Laporan::statusFromHasil($hasil);
 
         return DB::transaction(function () use ($user, $validated, $hasil, $status, $photoPath) {
-            // Idempotensi: cegah duplikasi laporan yang sama per pengawas + dapur +
-            // hari ini + status (double-click / retry di form pengawasan).
-            $existing = Laporan::where('created_by', $user->id)
-                ->where('dapur_id', $validated['dapur_id'])
-                ->whereDate('created_at', today())
-                ->where('status', $status)
-                ->lockForUpdate()
-                ->first();
+            Dapur::whereKey($validated['dapur_id'])->lockForUpdate()->first();
+            User::whereKey($user->id)->lockForUpdate()->first();
 
-            if ($existing) {
+            // shortcut: baris check-in geofence tidak punya indikator, jadi tidak dihitung
+            // sebagai laporan; upgrade ke tabel absensi bila kehadiran perlu diaudit.
+            $laporanHariIni = Laporan::whereDate('created_at', today())
+                ->whereNotNull('kebersihan_sanitasi');
+
+            if ((clone $laporanHariIni)->where('dapur_id', $validated['dapur_id'])->exists()) {
                 return redirect()->route('pengawas.laporan.index')
-                    ->with('status', 'Laporan untuk dapur dan status ini sudah tersimpan hari ini.');
+                    ->with('status', 'Dapur ini sudah dilaporkan hari ini.');
+            }
+
+            $dapurDilaporkan = (clone $laporanHariIni)
+                ->where('created_by', $user->id)
+                ->distinct()
+                ->count('dapur_id');
+
+            if ($dapurDilaporkan >= 5) {
+                return redirect()->route('pengawas.laporan.index')
+                    ->with('status', 'Maksimal 5 dapur per hari per pengawas.');
             }
 
             // Create laporan first (need ID for folder)

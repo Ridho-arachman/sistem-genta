@@ -55,9 +55,10 @@ test('pengawas can create laporan with single photo and GPS via mobile app', fun
 });
 
 test('status dihitung otomatis dari hasil indikator', function () {
-    $dapur = Dapur::factory()->create();
+    $dapurKritis = Dapur::factory()->create();
+    $dapurPerbaikan = Dapur::factory()->create();
 
-    $this->pengawas->dapurs()->attach($dapur->id);
+    $this->pengawas->dapurs()->attach([$dapurKritis->id, $dapurPerbaikan->id]);
 
     $photoBase64 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
@@ -66,7 +67,7 @@ test('status dihitung otomatis dari hasil indikator', function () {
     $this->actingAs($this->pengawas)
         ->withCookie('capacitor_app', '1')
         ->post(route('pengawas.laporan.store'), [
-            'dapur_id' => $dapur->id,
+            'dapur_id' => $dapurKritis->id,
             'catatan' => 'Ada kritis.',
             'selfie_photo' => $photoBase64,
             'latitude' => -6.208800,
@@ -88,7 +89,7 @@ test('status dihitung otomatis dari hasil indikator', function () {
     $this->actingAs($this->pengawas)
         ->withCookie('capacitor_app', '1')
         ->post(route('pengawas.laporan.store'), [
-            'dapur_id' => $dapur->id,
+            'dapur_id' => $dapurPerbaikan->id,
             'catatan' => 'Perlu perbaikan.',
             'selfie_photo' => $photoBase64,
             'latitude' => -6.208800,
@@ -170,7 +171,7 @@ test('pengawas cannot create laporan with incomplete hasil', function () {
         ->assertSessionHasErrors(['hasil']);
 });
 
-test('pengawas cannot create duplicate laporan same dapur+status same day (idempoten)', function () {
+test('pengawas cannot create duplicate laporan for the same dapur on the same day', function () {
     $dapur = Dapur::factory()->create();
 
     $this->pengawas->dapurs()->attach($dapur->id);
@@ -200,7 +201,7 @@ test('pengawas cannot create duplicate laporan same dapur+status same day (idemp
         ->withCookie('capacitor_app', '1')
         ->post(route('pengawas.laporan.store'), $payload)
         ->assertRedirect(route('pengawas.laporan.index'))
-        ->assertSessionHas('status', 'Laporan untuk dapur dan status ini sudah tersimpan hari ini.');
+        ->assertSessionHas('status', 'Dapur ini sudah dilaporkan hari ini.');
 
     expect(Laporan::where('created_by', $this->pengawas->id)
         ->where('dapur_id', $dapur->id)
@@ -302,6 +303,87 @@ test('selfie with a non-image extension is still saved as jpg', function () {
         ->assertRedirect(route('pengawas.laporan.index'));
 
     expect(Laporan::latest()->first()->selfie_photo)->toEndWith('.jpg');
+});
+
+test('dapur yang sudah dilaporkan pengawas lain hari ini ditolak', function () {
+    $dapur = Dapur::factory()->create();
+    $pengawasLain = User::factory()->create(['role' => 'pengawas']);
+
+    $this->pengawas->dapurs()->attach($dapur->id);
+    $pengawasLain->dapurs()->attach($dapur->id);
+
+    $photoBase64 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+    $this->withoutMiddleware();
+    $this->actingAs($pengawasLain)
+        ->withCookie('capacitor_app', '1')
+        ->post(route('pengawas.laporan.store'), [
+            'dapur_id' => $dapur->id,
+            'catatan' => 'Sudah dilaporkan.',
+            'selfie_photo' => $photoBase64,
+            'latitude' => -6.208800,
+            'longitude' => 106.845600,
+            'address' => 'Jl. A',
+            'hasil' => [HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value],
+        ])
+        ->assertRedirect(route('pengawas.laporan.index'))
+        ->assertSessionHas('status', 'Laporan berhasil dikirim.');
+
+    $this->actingAs($this->pengawas)
+        ->withCookie('capacitor_app', '1')
+        ->post(route('pengawas.laporan.store'), [
+            'dapur_id' => $dapur->id,
+            'catatan' => 'Duplikat oleh pengawas lain.',
+            'selfie_photo' => $photoBase64,
+            'latitude' => -6.208800,
+            'longitude' => 106.845600,
+            'address' => 'Jl. A',
+            'hasil' => [HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value],
+        ])
+        ->assertRedirect(route('pengawas.laporan.index'))
+        ->assertSessionHas('status', 'Dapur ini sudah dilaporkan hari ini.');
+
+    expect(Laporan::where('dapur_id', $dapur->id)->whereDate('created_at', today())->count())->toBe(1);
+});
+
+test('pengawas maksimal 5 dapur per hari', function () {
+    $dapurs = Dapur::factory()->count(6)->create();
+    $this->pengawas->dapurs()->attach($dapurs->pluck('id'));
+
+    $photoBase64 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+    foreach ($dapurs->take(5) as $dapur) {
+        Laporan::factory()->create([
+            'dapur_id' => $dapur->id,
+            'created_by' => $this->pengawas->id,
+            'updated_by' => $this->pengawas->id,
+            'status' => LaporanStatus::Diperiksa->value,
+            'kebersihan_sanitasi' => HasilIndikator::SesuaiStandar->value,
+            'penyimpanan_bahan' => HasilIndikator::SesuaiStandar->value,
+            'proses_pengolahan' => HasilIndikator::SesuaiStandar->value,
+            'distribusi_makanan' => HasilIndikator::SesuaiStandar->value,
+            'peralatan_fasilitas' => HasilIndikator::SesuaiStandar->value,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    $this->withoutMiddleware();
+    $this->actingAs($this->pengawas)
+        ->withCookie('capacitor_app', '1')
+        ->post(route('pengawas.laporan.store'), [
+            'dapur_id' => $dapurs->last()->id,
+            'catatan' => 'Dapur ke-6.',
+            'selfie_photo' => $photoBase64,
+            'latitude' => -6.208800,
+            'longitude' => 106.845600,
+            'address' => 'Jl. A',
+            'hasil' => [HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value],
+        ])
+        ->assertRedirect(route('pengawas.laporan.index'))
+        ->assertSessionHas('status', 'Maksimal 5 dapur per hari per pengawas.');
+
+    expect(Laporan::where('created_by', $this->pengawas->id)->whereDate('created_at', today())->count())->toBe(5);
 });
 
 test('admin can view laporan show with single photo', function () {
