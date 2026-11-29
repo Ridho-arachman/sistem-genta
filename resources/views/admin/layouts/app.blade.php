@@ -106,13 +106,6 @@
             @endforeach
         </ul>
 
-        <div class="card border border-[var(--color-border)] mt-6 bg-base-200 p-3.5">
-            <div class="mb-1.5 flex items-center gap-2">
-                <x-heroicon name="info" class="h-4 w-4 shrink-0 text-[var(--color-primary)]" />
-                <span class="text-[11px] font-bold uppercase tracking-wide text-[var(--color-secondary)]">Mode Produksi</span>
-            </div>
-            <p class="text-[11px] leading-relaxed text-[var(--color-text-muted)]">Data dapur, laporan, dan CCTV terhubung ke sistem produksi.</p>
-        </div>
     </aside>
 
     <main class="flex-1 min-w-0 pt-[64px] px-[28px] pb-0 lg:ml-[230px]" id="view">
