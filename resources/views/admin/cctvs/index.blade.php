@@ -111,9 +111,9 @@
                     <div class="text-xs text-[var(--color-text-muted)] mt-1">{{ $cctv->section ?? '-' }}</div>
                 </div>
                 <div class="p-3 flex items-center justify-between gap-2">
-                    <a href="{{ route($prefix.'.cctvs.show', $cctv) }}" class="text-[var(--color-primary)] hover:underline text-sm font-medium">Lihat detail</a>
+                    <a href="{{ route($prefix.'.cctvs.show', $cctv) }}" class="@if(auth()->user()->isAdmin()) btn btn-sm btn-outline @else text-[var(--color-primary)] hover:underline text-sm font-medium @endif">Lihat detail</a>
                     @if (auth()->user()->isAdmin())
-                    <a href="{{ route($prefix.'.cctv-anomalies.create') }}?cctv_id={{ $cctv->id }}" class="flex items-center gap-1 text-red-600 hover:underline text-sm font-medium ml-1">
+                    <a href="{{ route($prefix.'.cctv-anomalies.create') }}?cctv_id={{ $cctv->id }}" class="btn btn-sm btn-error gap-1">
                         <span>!</span>
                         <span>Laporkan anomali</span>
                     </a>

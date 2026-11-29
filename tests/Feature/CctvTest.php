@@ -27,6 +27,17 @@ test('authenticated user can view cctv index', function () {
         ->assertSee('Daftar Monitor Kamera');
 });
 
+test('admin cctv index menampilkan tombol lihat detail dan laporan anomali', function () {
+    Cctv::factory()->count(3)->create(['dapur_id' => $this->dapur->id]);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.cctvs.index'))
+        ->assertOk()
+        ->assertSee('btn btn-sm btn-outline')
+        ->assertSee('btn btn-sm btn-error')
+        ->assertSee('Laporkan anomali');
+});
+
 test('admin can create cctv', function () {
     Queue::fake();
 
