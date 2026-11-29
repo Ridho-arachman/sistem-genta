@@ -144,18 +144,17 @@ class LaporanController extends Controller
                 'updated_by' => $user->id,
             ]);
 
-            // Saat laporan baru semua sesuai standar (Diperiksa), tutup semua
-            // laporan lama yang masih terbuka di dapur yang sama.
-            if ($status === LaporanStatus::Diperiksa) {
-                Laporan::withoutGlobalScopes()
-                    ->where('dapur_id', $validated['dapur_id'])
-                    ->whereIn('status', [LaporanStatus::Temuan->value, LaporanStatus::TindakLanjut->value])
-                    ->update([
-                        'status' => LaporanStatus::Selesai->value,
-                        'updated_by' => $user->id,
-                        'updated_at' => now(),
-                    ]);
-            }
+            // Tutup hanya laporan diperiksa lama di dapur yang sama. Temuan dan
+            // tindak lanjut dipertahankan sebagai riwayat yang bisa diaudit.
+            Laporan::withoutGlobalScopes()
+                ->where('dapur_id', $validated['dapur_id'])
+                ->where('id', '!=', $laporan->id)
+                ->where('status', LaporanStatus::Diperiksa->value)
+                ->update([
+                    'status' => LaporanStatus::Selesai->value,
+                    'updated_by' => $user->id,
+                    'updated_at' => now(),
+                ]);
 
             return redirect()->route('pengawas.laporan.index')
                 ->with('status', 'Laporan berhasil dikirim.');

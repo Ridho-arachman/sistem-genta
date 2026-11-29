@@ -209,32 +209,43 @@ test('pengawas cannot create duplicate laporan same dapur+status same day (idemp
         ->count())->toBe(1);
 });
 
-test('laporan baru dengan semua standar menutup laporan lama yang masih terbuka', function () {
+test('laporan baru menutup hanya laporan diperiksa lama', function () {
     $dapur = Dapur::factory()->create();
 
     $this->pengawas->dapurs()->attach($dapur->id);
 
     $photoBase64 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
-    // Laporan lama dengan temuan
+    Laporan::factory()->create([
+        'dapur_id' => $dapur->id,
+        'status' => LaporanStatus::Diperiksa->value,
+        'catatan' => 'Diperiksa kemarin.',
+        'created_by' => $this->pengawas->id,
+        'updated_by' => $this->pengawas->id,
+        'created_at' => now()->subDay(),
+        'updated_at' => now()->subDay(),
+    ]);
+
     Laporan::factory()->create([
         'dapur_id' => $dapur->id,
         'status' => LaporanStatus::Temuan->value,
-        'catatan' => 'Laporan lama temuan.',
-        'latitude' => -6.208800,
-        'longitude' => 106.845600,
-        'address' => 'Jl. A',
-        'selfie_photo' => $photoBase64,
-        'kebersihan_sanitasi' => HasilIndikator::SesuaiStandar->value,
-        'penyimpanan_bahan' => HasilIndikator::SesuaiStandar->value,
-        'proses_pengolahan' => HasilIndikator::SesuaiStandar->value,
-        'distribusi_makanan' => HasilIndikator::SesuaiStandar->value,
-        'peralatan_fasilitas' => HasilIndikator::TemuanKritis->value,
+        'catatan' => 'Temuan kemarin.',
         'created_by' => $this->pengawas->id,
         'updated_by' => $this->pengawas->id,
+        'created_at' => now()->subDay(),
+        'updated_at' => now()->subDay(),
     ]);
 
-    // Laporan baru semua standar -> laporan lama jadi selesai
+    Laporan::factory()->create([
+        'dapur_id' => $dapur->id,
+        'status' => LaporanStatus::TindakLanjut->value,
+        'catatan' => 'Tindak lanjut kemarin.',
+        'created_by' => $this->pengawas->id,
+        'updated_by' => $this->pengawas->id,
+        'created_at' => now()->subDay(),
+        'updated_at' => now()->subDay(),
+    ]);
+
     $this->withoutMiddleware();
     $this->actingAs($this->pengawas)
         ->withCookie('capacitor_app', '1')
@@ -247,15 +258,24 @@ test('laporan baru dengan semua standar menutup laporan lama yang masih terbuka'
             'address' => 'Jl. A',
             'hasil' => [HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value, HasilIndikator::SesuaiStandar->value],
         ])
-        ->assertRedirect(route('pengawas.laporan.index'));
+        ->assertRedirect(route('pengawas.laporan.index'))
+        ->assertSessionHas('status', 'Laporan berhasil dikirim.');
 
     expect(Laporan::withoutGlobalScopes()
         ->where('dapur_id', $dapur->id)
-        ->where('status', LaporanStatus::Temuan->value)
-        ->count())->toBe(0);
+        ->where('status', LaporanStatus::Selesai->value)
+        ->count())->toBe(1);
     expect(Laporan::withoutGlobalScopes()
         ->where('dapur_id', $dapur->id)
-        ->where('status', LaporanStatus::Selesai->value)
+        ->where('status', LaporanStatus::Temuan->value)
+        ->count())->toBe(1);
+    expect(Laporan::withoutGlobalScopes()
+        ->where('dapur_id', $dapur->id)
+        ->where('status', LaporanStatus::TindakLanjut->value)
+        ->count())->toBe(1);
+    expect(Laporan::withoutGlobalScopes()
+        ->where('dapur_id', $dapur->id)
+        ->where('status', LaporanStatus::Diperiksa->value)
         ->count())->toBe(1);
 });
 
