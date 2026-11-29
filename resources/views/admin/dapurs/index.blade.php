@@ -72,7 +72,7 @@
     @if ($dapurs->count() > 0)
         <div id="dapurList" class="space-y-3">
             <template x-for="dapur in filteredDapurs" :key="dapur.id">
-                <article class="relative group bg-white focus-within:outline-2 focus-within:outline-[var(--color-primary)] focus-within:outline-offset-2 bg-white border border-[var(--color-border)] rounded-2xl p-[18px] hover:border-[var(--color-primary)]/50 hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+                <article class="relative group bg-white focus-within:outline-2 focus-within:outline-[var(--color-primary)] focus-within:outline-offset-2 bg-white border border-[var(--color-border)] rounded-2xl p-[18px] {{ auth()->user()->isAdmin() ? 'pr-10' : '' }} hover:border-[var(--color-primary)]/50 hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
                          @click="goToDetail(dapur.id)">
                     <div class="flex-1 min-w-0">
                         <h3 class="text-[13px] font-extrabold text-[var(--color-secondary)] truncate" x-text="dapur.nama"></h3>
@@ -87,15 +87,15 @@
                     </div>
                     <div class="flex-shrink-0 sm:ml-4">
                         <span class="badge" :class="{ 'badge-success': dapur.statusClass === 'ok', 'badge-warning': dapur.statusClass === 'warn', 'badge-error': dapur.statusClass === 'off' }" x-text="dapur.status"></span>
-                        @if (auth()->user()->isAdmin())
-                        <button type="button"
-                                x-on:click.stop="$dispatch('open-delete-modal', { url: '/admin/dapurs/' + dapur.id, name: dapur.nama })"
-                                class="w-8 h-8 grid place-items-center rounded-lg bg-[#FEF2F2] text-[#EF4444] hover:bg-[#EF4444] hover:text-white transition-colors"
-                                title="Arsipkan Dapur">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                        </button>
-                        @endif
                     </div>
+                    @if (auth()->user()->isAdmin())
+                    <button type="button"
+                            x-on:click.stop="$dispatch('open-delete-modal', { url: '/admin/dapurs/' + dapur.id, name: dapur.nama })"
+                            class="absolute top-2 right-2 z-10 w-8 h-8 grid place-items-center rounded-lg text-[var(--color-text-muted)] hover:bg-[#FEF2F2] hover:text-[#EF4444] transition-all duration-200 invisible opacity-0 group-hover:visible group-hover:opacity-100 focus-visible:visible focus-visible:opacity-100"
+                            title="Arsipkan Dapur" :aria-label="'Arsipkan ' + dapur.nama">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    </button>
+                    @endif
                 </article>
             </template>
 
