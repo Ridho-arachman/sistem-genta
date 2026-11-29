@@ -91,7 +91,7 @@
                     @if (auth()->user()->isAdmin())
                     <button type="button"
                             x-on:click.stop="$dispatch('open-delete-modal', { url: '/admin/dapurs/' + dapur.id, name: dapur.nama })"
-                            class="absolute top-2 right-2 z-10 w-8 h-8 grid place-items-center rounded-lg text-[var(--color-text-muted)] hover:bg-[#FEF2F2] hover:text-[#EF4444] transition-all duration-200 invisible opacity-0 group-hover:visible group-hover:opacity-100 focus-visible:visible focus-visible:opacity-100"
+                            class="absolute top-2 right-2 z-10 w-8 h-8 grid place-items-center rounded-lg text-[var(--color-text-muted)] hover:bg-[#FEF2F2] hover:text-[#EF4444] transition-colors duration-200"
                             title="Arsipkan Dapur" :aria-label="'Arsipkan ' + dapur.nama">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                     </button>
