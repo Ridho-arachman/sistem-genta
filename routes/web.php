@@ -147,7 +147,7 @@ Route::middleware(['auth', 'restrict.platform', 'throttle:web'])->group(function
         // CCTV Anomaly History (read only)
         // Settings (read only)
         Route::get('settings', function () {
-            return view('kepala-dapur.settings');
+            return view('kepala-dapur.settings.index');
         })->name('settings');
     });
 });

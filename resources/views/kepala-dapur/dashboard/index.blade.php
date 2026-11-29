@@ -1,0 +1,8 @@
+@extends('admin.layouts.app', ['pageTitle' => 'Dashboard Kepala Dapur'])
+
+@section('page_content')
+<x-admin::page-heading title="Dashboard Kepala Dapur" subtitle="Monitoring CCTV dapur Anda · {{ now()->translatedFormat('l, d F Y') }}" />
+
+@include('kepala-dapur.dashboard._stats')
+@include('kepala-dapur.dashboard._dapur-list', ['dapurs' => $dapurs])
+@endsection

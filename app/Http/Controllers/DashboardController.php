@@ -80,6 +80,6 @@ class DashboardController extends Controller
             'cctv_maintenance' => $dapurs->sum(fn ($dapur) => $dapur->cctvs->where('status', 'maintenance')->count()),
         ];
 
-        return view('kepala-dapur.dashboard', compact('dapurs', 'stats'));
+        return view('kepala-dapur.dashboard.index', compact('dapurs', 'stats'));
     }
 }
