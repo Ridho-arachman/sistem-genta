@@ -19,6 +19,7 @@ import './components/dapur-form.js';
 import './components/hls-player.js';
 import './components/confirm-submit.js';
 import './components/photo-preview.js';
+import './components/password-visibility.js';
 
 // Satu file per halaman
 import './pages/home.js';
