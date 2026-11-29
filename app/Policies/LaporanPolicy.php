@@ -23,7 +23,7 @@ class LaporanPolicy
 
     public function create(User $user): bool
     {
-        return $user->hasRole(['admin', 'manajerial', 'pengawas']);
+        return $user->hasRole(['admin', 'pengawas']);
     }
 
     public function update(User $user, Laporan $laporan): bool

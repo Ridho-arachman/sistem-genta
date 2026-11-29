@@ -122,9 +122,8 @@ Route::middleware(['auth', 'restrict.pengawas', 'throttle:web'])->group(function
         Route::get('cctv-anomalies', [CctvAnomalyReportController::class, 'index'])->name('cctv-anomalies.index');
         Route::get('cctv-anomalies/{anomaly}', [CctvAnomalyReportController::class, 'show'])->name('cctv-anomalies.show');
 
-        // Inspeksi (read + export)
+        // Inspeksi (read + export only)
         Route::get('inspeksi', [InspeksiController::class, 'index'])->name('inspeksi.index');
-        Route::get('inspeksi/create', [InspeksiController::class, 'create'])->name('inspeksi.create');
         Route::get('inspeksi/export', [InspeksiController::class, 'export'])->name('inspeksi.export');
 
         // Settings (read only)
