@@ -120,7 +120,16 @@
 
 @if ($isApp)
 <nav class="dock dock-sm fixed bottom-0 left-0 right-0 z-40 bg-base-100 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
-    @php $appItems = array_merge($menuItems, $systemItems); @endphp
+    @if ($user->isKepalaDapur())
+        @php $appItems = [
+            ['label' => 'Beranda', 'route' => 'kepala-dapur.dashboard', 'icon' => 'squares-2x2', 'match' => 'kepala-dapur.dashboard'],
+            ['label' => 'Monitoring CCTV', 'route' => 'kepala-dapur.cctvs.index', 'icon' => 'video', 'match' => 'kepala-dapur.cctvs*'],
+            ['label' => 'Dapur', 'route' => 'kepala-dapur.dapurs.index', 'icon' => 'home', 'match' => 'kepala-dapur.dapurs*'],
+            ['label' => 'Profil', 'route' => 'kepala-dapur.settings', 'icon' => 'user', 'match' => 'kepala-dapur.settings'],
+        ]; @endphp
+    @else
+        @php $appItems = array_merge($menuItems, $systemItems); @endphp
+    @endif
     @foreach ($appItems as $item)
         @php $isActive = request()->routeIs($item['match']); @endphp
         <a href="{{ route($item['route']) }}"
@@ -130,13 +139,6 @@
             <span class="dock-label">{{ $item['label'] }}</span>
         </a>
     @endforeach
-    <a href="{{ $profileRoute }}"
-       class="{{ request()->routeIs($profileRoute) ? 'dock-active text-primary' : 'text-[var(--color-text-muted)]' }}"
-       data-page="profile">
-        <x-heroicon name="user" class="w-5 h-5 shrink-0" />
-        <span class="dock-label">Profil</span>
-    </a>
-</nav>
 @endif
 
 @if($user->isAdmin() && !request()->routeIs('admin.settings.profile'))

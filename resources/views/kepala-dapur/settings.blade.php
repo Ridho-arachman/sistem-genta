@@ -1,4 +1,4 @@
-@extends('kepala-dapur.layouts.app', ['pageTitle' => 'Pengaturan Kepala Dapur'])
+@extends('admin.layouts.app', ['pageTitle' => 'Pengaturan Kepala Dapur'])
 
 @section('page_content')
 <x-admin::page-heading title="Pengaturan" subtitle="Akun kepala dapur bersifat read-only" />
