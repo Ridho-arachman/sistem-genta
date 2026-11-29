@@ -124,12 +124,14 @@
 @if($user->isAdmin() && !request()->routeIs('admin.settings.profile'))
     <div x-data="{ show: false }"
          x-on:open-profile-modal.window="show = true"
+         x-on:close-profile-modal.window="show = false"
          x-show="show"
          x-cloak
          class="modal z-[1001]"
          :class="show ? 'modal-open' : ''"
-         @keydown.escape.window="show = false">
-        <div class="modal-box max-w-md"
+         @keydown.escape.window="show = false"
+         @click.outside="show = false">
+        <div class="modal-box max-w-md max-h-[90vh] overflow-y-auto relative border border-[var(--color-border)] rounded-[14px] bg-base-100 shadow-lg"
              x-show="show"
              x-transition:enter="transition ease-out duration-150"
              x-transition:enter-start="opacity-0 scale-95"
@@ -137,17 +139,17 @@
              x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="opacity-100 scale-100"
              x-transition:leave-end="opacity-0 scale-95">
-            <div class="flex items-center gap-3 mb-4">
-                <div class="w-10 h-10 rounded-full bg-blue-100 grid place-items-center">
-                    <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+            <div class="flex items-center justify-between gap-3 mb-4 relative z-10">
+                <div class="w-10 h-10 rounded-full bg-[var(--color-primary)]/10 grid place-items-center">
+                    <svg class="w-5 h-5 text-[var(--color-primary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
                 </div>
-                <h3 class="text-lg font-semibold text-gray-900">Pengaturan Profil</h3>
+                <h3 class="text-lg font-semibold text-[var(--color-secondary)]">Pengaturan Profil</h3>
+                <button type="button" class="absolute right-2 top-2 w-7 h-7 rounded-lg text-[var(--color-text-muted)] hover:bg-[var(--color-surface)] hover:text-[var(--color-secondary)]" x-on:click="show = false" aria-label="Tutup">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
             </div>
             <div class="py-5">
-                @include('admin.settings.profile-form', ['user' => $user])
-            </div>
-            <div class="modal-action">
-                <button type="button" class="btn" x-on:click="show = false">Tutup</button>
+                @include('admin.settings.profile-form', ['user' => $user, 'modal' => true])
             </div>
         </div>
     </div>
