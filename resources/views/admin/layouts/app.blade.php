@@ -25,7 +25,7 @@
     ];
     $kepalaDapurMenuItems = [
         ['label' => 'Dashboard', 'route' => 'kepala-dapur.dashboard', 'icon' => 'squares-2x2', 'match' => 'kepala-dapur.dashboard'],
-        ['label' => 'Data Dapur', 'route' => 'kepala-dapur.dapurs.index', 'icon' => 'home', 'match' => 'kepala-dapur.dapurs*'],
+        ['label' => 'Data Dapur', 'route' => $user->dapur_id ? 'kepala-dapur.dapurs.show' : 'kepala-dapur.dapurs.index', 'icon' => 'home', 'params' => $user->dapur_id ? ['dapur' => $user->dapur_id] : [], 'match' => 'kepala-dapur.dapurs*'],
         ['label' => 'Monitoring CCTV', 'route' => 'kepala-dapur.cctvs.index', 'icon' => 'video', 'match' => 'kepala-dapur.cctvs*'],
     ];
     $menuItems = match (true) {
@@ -78,7 +78,7 @@
             @foreach ($menuItems as $item)
                 @php $isActive = request()->routeIs($item['match']); @endphp
                 <li>
-                    <a href="{{ route($item['route']) }}"
+                    <a href="{{ route($item['route'], $item['params'] ?? []) }}"
                        class="{{ $navBase }} {{ $isActive ? $navActive : $navIdle }}"
                        @if($isActive) aria-current="page" @endif>
                         @if($isActive)
@@ -96,7 +96,7 @@
             @foreach ($systemItems as $item)
                 @php $isActive = request()->routeIs($item['match']); @endphp
                 <li>
-                    <a href="{{ route($item['route']) }}"
+                    <a href="{{ route($item['route'], $item['params'] ?? []) }}"
                        class="{{ $navBase }} {{ $isActive ? $navActive : $navIdle }}"
                        @if($isActive) aria-current="page" @endif>
                         @if($isActive)
@@ -124,7 +124,7 @@
         @php $appItems = [
             ['label' => 'Beranda', 'route' => 'kepala-dapur.dashboard', 'icon' => 'squares-2x2', 'match' => 'kepala-dapur.dashboard'],
             ['label' => 'Monitoring CCTV', 'route' => 'kepala-dapur.cctvs.index', 'icon' => 'video', 'match' => 'kepala-dapur.cctvs*'],
-            ['label' => 'Dapur', 'route' => 'kepala-dapur.dapurs.index', 'icon' => 'home', 'match' => 'kepala-dapur.dapurs*'],
+            ['label' => 'Dapur', 'route' => $user->dapur_id ? 'kepala-dapur.dapurs.show' : 'kepala-dapur.dapurs.index', 'icon' => 'home', 'params' => $user->dapur_id ? ['dapur' => $user->dapur_id] : [], 'match' => 'kepala-dapur.dapurs*'],
             ['label' => 'Profil', 'route' => 'kepala-dapur.settings', 'icon' => 'user', 'match' => 'kepala-dapur.settings'],
         ]; @endphp
     @else
@@ -132,7 +132,7 @@
     @endif
     @foreach ($appItems as $item)
         @php $isActive = request()->routeIs($item['match']); @endphp
-        <a href="{{ route($item['route']) }}"
+        <a href="{{ route($item['route'], $item['params'] ?? []) }}"
            class="{{ $isActive ? 'dock-active text-primary' : 'text-[var(--color-text-muted)]' }}"
            data-page="{{ str_replace('.', '-', $item['route']) }}">
             <x-heroicon :name="$item['icon']" class="w-5 h-5 shrink-0" />
