@@ -29,20 +29,36 @@ class LaporanController extends Controller
         ];
 
         $laporanRows = $laporans->map(function ($l) use ($badgeMap) {
+            $dapur = $l->dapur;
+
             return [
                 'id' => $l->id,
                 'tanggal' => $l->created_at->format('d M Y'),
-                'lokasi' => $l->dapur->nama ?? '-',
+                'lokasi' => $dapur->nama ?? '-',
                 'pengawas' => $l->createdBy->name ?? '-',
                 'status' => ucfirst(str_replace('_', ' ', $l->status->value)),
                 'badgeClass' => $badgeMap[$l->status->value] ?? 'badge-info',
                 'date' => $l->created_at->format('Y-m-d'),
+                'provinsi' => $dapur->provinsi ?? '-',
+                'kabupaten_kota' => $dapur->kabupaten_kota ?? '-',
+                'kecamatan' => $dapur->kecamatan ?? '-',
             ];
         })->toArray();
 
+        // Opsi kabupaten/kota dan kecamatan dari satu sumber: config('banten.*')
+        $allKecamatanMap = collect(config('banten.kabupaten_kota'))->mapWithKeys(fn ($kab) => [
+            $kab => collect(config('banten.kecamatan')[$kab] ?? [])->values(),
+        ]);
+
+        $filterOptions = [
+            'provinsi' => collect([config('banten.provinsi')]),
+            'kabupaten_kota' => collect(config('banten.kabupaten_kota'))->sort()->values(),
+            'kecamatan' => $allKecamatanMap->flatten()->unique()->sort()->values(),
+        ];
+
         $prefix = $user->isPimpinan() ? 'pimpinan' : 'admin';
 
-        return view('admin.laporan.index', compact('laporans', 'laporanRows'))
+        return view('admin.laporan.index', compact('laporans', 'laporanRows', 'allKecamatanMap', 'filterOptions'))
             ->with('indexRoute', "{$prefix}.laporan.index")
             ->with('showRoute', "{$prefix}.laporan.show")
             ->with('exportRoute', "{$prefix}.laporan.export");

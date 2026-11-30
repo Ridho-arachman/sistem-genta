@@ -1,12 +1,16 @@
 // Halaman daftar laporan: filter pencarian, status, lokasi, dan tanggal
 document.addEventListener('alpine:init', () => {
-    Alpine.data('laporanFilter', (allRows = []) => ({
+    Alpine.data('laporanFilter', (allRows = [], allKecamatan = {}) => ({
         search: '',
         statusFilter: '',
-        lokasiFilter: '',
+        filter: {
+            kabupaten_kota: '',
+            kecamatan: '',
+        },
         dateFrom: '',
         dateTo: '',
         allRows,
+        allKecamatan,
         filteredRows: [],
 
         init() {
@@ -17,12 +21,28 @@ document.addEventListener('alpine:init', () => {
             return [...new Set(this.allRows.map((r) => r.status))];
         },
 
-        get uniqueLokasi() {
-            return [...new Set(this.allRows.map((r) => r.lokasi))];
+        get kecamatanOptions() {
+            const kab = this.filter.kabupaten_kota;
+            return kab ? this.allKecamatan[kab] || [] : [];
+        },
+
+        getKecamatanOptionsHtml() {
+            let html = '<option value="">-- Pilih Kecamatan --</option>';
+            for (const kec of this.kecamatanOptions) {
+                const selected = this.filter.kecamatan === kec ? 'selected' : '';
+                html += `<option value="${kec}" ${selected}>${kec}</option>`;
+            }
+            return html;
+        },
+
+        onKabupatenChange(kab) {
+            this.filter.kabupaten_kota = kab;
+            this.filter.kecamatan = '';
+            this.filterRows();
         },
 
         get hasActiveFilters() {
-            return this.search || this.statusFilter || this.lokasiFilter || this.dateFrom || this.dateTo;
+            return this.search || this.statusFilter || this.filter.kabupaten_kota || this.filter.kecamatan || this.dateFrom || this.dateTo;
         },
 
         filterRows() {
@@ -39,8 +59,11 @@ document.addEventListener('alpine:init', () => {
                 rows = rows.filter((r) => r.status === this.statusFilter);
             }
 
-            if (this.lokasiFilter) {
-                rows = rows.filter((r) => r.lokasi === this.lokasiFilter);
+            if (this.filter.kabupaten_kota) {
+                rows = rows.filter((r) => r.kabupaten_kota === this.filter.kabupaten_kota);
+            }
+            if (this.filter.kecamatan) {
+                rows = rows.filter((r) => r.kecamatan === this.filter.kecamatan);
             }
 
             if (this.dateFrom) {
@@ -56,10 +79,16 @@ document.addEventListener('alpine:init', () => {
         resetFilters() {
             this.search = '';
             this.statusFilter = '';
-            this.lokasiFilter = '';
+            this.filter.kabupaten_kota = '';
+            this.filter.kecamatan = '';
             this.dateFrom = '';
             this.dateTo = '';
             this.filteredRows = [...this.allRows];
+        },
+
+        // Filter reaktif lewat getter; dipanggil dari @change view.
+        applyFilters() {
+            this.filterRows();
         },
     }));
 });

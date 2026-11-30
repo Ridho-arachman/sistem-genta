@@ -415,3 +415,21 @@ test('admin can view laporan show with single photo', function () {
     $this->assertEquals(-6.2088, $laporan->latitude);
     $this->assertEquals(106.8456, $laporan->longitude);
 });
+
+test('admin laporan index filter berupa provinsi, kabupaten/kota, dan kecamatan', function () {
+    $dapur = Dapur::factory()->create([
+        'provinsi' => config('banten.provinsi'),
+        'kabupaten_kota' => 'Kota Tangerang Selatan',
+        'kecamatan' => 'Pamulang',
+    ]);
+    Laporan::factory()->create(['dapur_id' => $dapur->id]);
+
+    $response = $this->actingAs($this->admin)
+        ->get(route('admin.laporan.index'))
+        ->assertOk();
+
+    $response->assertSee('Kabupaten / Kota')
+        ->assertSee('Kecamatan')
+        ->assertSee('Kota Tangerang Selatan')
+        ->assertDontSee('Semua Lokasi');
+});

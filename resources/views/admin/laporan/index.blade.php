@@ -15,12 +15,47 @@
     </x-slot:actions>
 </x-admin::page-heading>
 
-<div x-data="laporanFilter(@js($laporanRows))">
+<div x-data="laporanFilter(@js($laporanRows), @js($allKecamatanMap ?? []))">
 <x-admin::panel>
     <x-slot:head>
         <div class="flex flex-wrap items-center justify-between gap-4 mb-5 pb-4 border-b border-[var(--color-border)]">
             <h2 class="text-sm font-bold text-[var(--color-secondary)]">Daftar Laporan</h2>
         
+            <!-- Wilayah Filter (admin only) -->
+            @if (auth()->user()->isAdmin())
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4 pb-4 border-b border-[var(--color-border)]">
+                <div class="flex flex-col gap-1.5">
+                    <label class="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--color-secondary)]">Provinsi</label>
+                    <input type="text" value="{{ config('banten.provinsi') }}" class="input input-bordered" readonly>
+                    <input type="hidden" name="provinsi" value="{{ config('banten.provinsi') }}">
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                    <label class="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--color-secondary)]" for="filterKabupaten">
+                        Kabupaten / Kota <span class="text-xs text-[var(--color-primary)]">*</span>
+                    </label>
+                    <select id="filterKabupaten" x-model="filter.kabupaten_kota" @change="onKabupatenChange($event.target.value)"
+                            class="select select-bordered text-sm">
+                        <option value="">-- Pilih Kabupaten/Kota --</option>
+                        @foreach ($filterOptions['kabupaten_kota'] as $kab)
+                            <option value="{{ $kab }}">{{ $kab }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                    <label class="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--color-secondary)]" for="filterKecamatan">
+                        Kecamatan
+                    </label>
+                    <select id="filterKecamatan" x-model="filter.kecamatan" @change="applyFilters()"
+                            class="select select-bordered text-sm"
+                            :disabled="kecamatanOptions.length === 0"
+                            x-html="getKecamatanOptionsHtml()">
+                    </select>
+                </div>
+            </div>
+            @endif
+
         <div class="flex flex-wrap gap-3 w-full sm:w-auto">
             <!-- Search -->
             <div class="flex-1 min-w-[200px]">
@@ -53,24 +88,6 @@
                         <option value="">Semua Status</option>
                         <template x-for="s in uniqueStatuses" :key="s">
                             <option :value="s" x-text="s"></option>
-                        </template>
-                    </select>
-                </div>
-            </div>
-
-            <!-- Lokasi Filter -->
-            <div class="min-w-[160px]">
-                <label class="sr-only" for="filterLokasi">Filter lokasi</label>
-                <div class="relative">
-                    <select
-                        id="filterLokasi"
-                        class="select select-bordered w-full"
-                        x-model="lokasiFilter"
-                        @change="filterRows()"
-                    >
-                        <option value="">Semua Lokasi</option>
-                        <template x-for="l in uniqueLokasi" :key="l">
-                            <option :value="l" x-text="l"></option>
                         </template>
                     </select>
                 </div>
