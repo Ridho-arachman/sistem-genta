@@ -23,74 +23,31 @@ class CctvController extends Controller
             abort(403);
         }
 
-        // Get filter values from query string
         $provinsi = $request->query('provinsi', 'Banten');
-        $kabupatenKota = $request->query('kabupaten_kota');
-        $kecamatan = $request->query('kecamatan');
-        $dapurId = $request->query('dapur_id');
-        $status = $request->query('status');
 
         // Get accessible dapur IDs for the user
         $dapurIds = $user->getAccessibleDapurIds();
 
-        // Build dapur query with role-based access
-        $dapurQuery = Dapur::whereIn('id', $dapurIds)
-            ->where('provinsi', $provinsi);
+        // Get distinct options for dropdowns (semua kabupaten/kota dari config; kecamatan yang punya dapur)
+        $kabupatenKotas = config('banten.kabupaten_kota');
 
-        // Get distinct options for dropdowns
-        // Kabupaten: show ALL kabupaten_kota in provinsi (don't filter by kabupaten_kota)
-        $kabupatenKotas = Dapur::whereIn('id', $dapurIds)
+        $kecamatans = Dapur::whereIn('id', $dapurIds)
             ->where('provinsi', $provinsi)
+            ->whereNotNull('kecamatan')
             ->distinct()
-            ->pluck('kabupaten_kota', 'kabupaten_kota')
+            ->pluck('kecamatan', 'kecamatan')
             ->sort();
 
-        // Kecamatan: filter by kabupaten_kota only if kabupaten_kota is selected
-        $kecamatanQuery = Dapur::whereIn('id', $dapurIds)
-            ->where('provinsi', $provinsi);
-        if ($kabupatenKota) {
-            $kecamatanQuery->where('kabupaten_kota', $kabupatenKota);
-        }
-        $kecamatans = $kecamatanQuery->distinct()->pluck('kecamatan', 'kecamatan')->sort();
-
-        // Get filtered dapurs for actual CCTV results
-        $filteredDapurs = Dapur::whereIn('id', $dapurIds)
-            ->where('provinsi', $provinsi);
-        if ($kabupatenKota) {
-            $filteredDapurs = $filteredDapurs->where('kabupaten_kota', $kabupatenKota);
-        }
-        if ($kecamatan) {
-            $filteredDapurs = $filteredDapurs->where('kecamatan', $kecamatan);
-        }
-        $filteredDapurs = $filteredDapurs->get();
-
-        // Build CCTV query
-        $cctvQuery = Cctv::with('dapur')->whereIn('dapur_id', $filteredDapurs->pluck('id'));
-
-        // If specific dapur selected, filter by it
-        if ($dapurId) {
-            $cctvQuery->where('dapur_id', $dapurId);
-        }
-
-        // If specific status selected, filter by it
-        if (in_array($status, ['online', 'offline', 'maintenance'], true)) {
-            $cctvQuery->where('status', $status);
-        }
-
-        $cctvs = $cctvQuery->orderBy('dapur_id')->orderBy('camera_number')->paginate(10);
+        // Load semua CCTV accessible (filtering dilakukan di sisi client via Alpine)
+        $cctvs = Cctv::with('dapur')->whereIn('dapur_id', $dapurIds)
+            ->orderBy('dapur_id')->orderBy('camera_number')->get();
 
         // Kepala dapur: tampilan read-only dedicated, hanya CCTV dapur sendiri.
         if (auth()->user()->isKepalaDapur()) {
-            $dapurIds = auth()->user()->getAccessibleDapurIds();
-            $cctvs = Cctv::with('dapur')->whereIn('dapur_id', $dapurIds)
-                ->orderBy('dapur_id')->orderBy('camera_number')->get();
-
             return view('kepala-dapur.cctvs.index', compact('cctvs', 'dapurIds'));
         }
 
-        // Pimpinan & kepala dapur memakai tampilan yang sama; tombol tulis
-        // disembunyikan lewat @if di view (mereka tidak punya route tulis).
-        return view('admin.cctvs.index', compact('cctvs', 'kabupatenKotas', 'kecamatans', 'filteredDapurs', 'provinsi', 'kabupatenKota', 'kecamatan', 'dapurId'));
+        return view('admin.cctvs.index', compact('cctvs', 'kabupatenKotas', 'kecamatans', 'provinsi'));
     }
 
     public function create()
@@ -100,8 +57,9 @@ class CctvController extends Controller
         }
 
         $dapurs = Dapur::all();
+        $kabupatenKota = config('banten.kabupaten_kota');
 
-        return view('admin.cctvs.create', compact('dapurs'));
+        return view('admin.cctvs.create', compact('dapurs', 'kabupatenKota'));
     }
 
     public function store(Request $request)
@@ -166,8 +124,9 @@ class CctvController extends Controller
         }
 
         $dapurs = Dapur::all();
+        $kabupatenKota = config('banten.kabupaten_kota');
 
-        return view('admin.cctvs.edit', compact('cctv', 'dapurs'));
+        return view('admin.cctvs.edit', compact('cctv', 'dapurs', 'kabupatenKota'));
     }
 
     public function update(Request $request, Cctv $cctv)
@@ -268,7 +227,27 @@ class CctvController extends Controller
         ]);
 
         if ($format === 'pdf') {
-            return view('admin.cctvs.print', compact('cctvs', 'filename'));
+            // Group CCTV by Kabupaten/Kota -> Kecamatan -> Dapur for PDF report
+            $grouped = [];
+            foreach ($cctvs as $cctv) {
+                $dapur = $cctv->dapur;
+                $kab = $dapur->kabupaten_kota ?? '-';
+                $kec = $dapur->kecamatan ?? '-';
+                $dapurNama = $dapur->nama ?? '-';
+
+                if (! isset($grouped[$kab])) {
+                    $grouped[$kab] = [];
+                }
+                if (! isset($grouped[$kab][$kec])) {
+                    $grouped[$kab][$kec] = [];
+                }
+                if (! isset($grouped[$kab][$kec][$dapurNama])) {
+                    $grouped[$kab][$kec][$dapurNama] = [];
+                }
+                $grouped[$kab][$kec][$dapurNama][] = $cctv;
+            }
+
+            return view('admin.cctvs.print', compact('grouped', 'filename'));
         }
 
         $xlsx = SimpleXlsxExport::generate($header, $rows, 'Data CCTV');

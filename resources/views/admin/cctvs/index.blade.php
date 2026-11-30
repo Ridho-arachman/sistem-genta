@@ -6,14 +6,26 @@
     <x-slot:actions>
         @php $exportPrefix = auth()->user()->isAdmin() ? 'admin' : (auth()->user()->isPimpinan() ? 'pimpinan' : null); @endphp
         @if ($exportPrefix)
-            <a href="{{ route($exportPrefix.'.cctvs.export', array_merge(request()->query(), ['format' => 'xlsx'])) }}" class="btn {{ auth()->user()->isPimpinan() ? 'btn-primary' : 'btn-secondary' }}">
+        <div class="dropdown">
+            <button class="btn {{ auth()->user()->isPimpinan() ? 'btn-primary' : 'btn-secondary' }} dropdown-toggle">
                 <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                <span>Excel</span>
-            </a>
-            <a href="{{ route($exportPrefix.'.cctvs.export', array_merge(request()->query(), ['format' => 'pdf'])) }}" class="btn btn-secondary">
-                <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
-                <span>PDF</span>
-            </a>
+                <span>Export</span>
+            </button>
+            <ul class="dropdown-content z-[50] mt-2 w-52 rounded-box border border-[var(--color-border)] bg-base-100 py-2 shadow-lg">
+                <li>
+                    <a href="{{ route($exportPrefix.'.cctvs.export', array_merge(request()->query(), ['format' => 'xlsx'])) }}" class="flex items-center gap-2 px-3 py-2 text-sm hover:bg-[var(--color-base-200)]">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        <span>Excel</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ route($exportPrefix.'.cctvs.export', array_merge(request()->query(), ['format' => 'pdf'])) }}" class="flex items-center gap-2 px-3 py-2 text-sm hover:bg-[var(--color-base-200)]">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 002 2v14a2 2 0 002 2z"></path></svg>
+                        <span>PDF</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
         @endif
         @if (auth()->user()->isAdmin())
             <a href="{{ route('admin.cctvs.create') }}" class="btn btn-primary">
@@ -33,174 +45,152 @@
     </x-slot:actions>
 </x-admin::page-heading>
 
-<x-admin::panel>
+<div x-data="cctvFilter(@js($cctvs), @js($kabupatenKotas), @js($kecamatans), '{{ $prefix }}', {{ auth()->user()->isAdmin() ? 'true' : 'false' }})">
+    <x-admin::panel>
+
     <x-slot:head>
         <div class="flex flex-wrap items-end gap-4">
             <h2 class="text-lg font-semibold text-[var(--color-secondary)]">Daftar Monitor Kamera</h2>
-            <span class="text-sm text-[var(--color-text-muted)]">{{ $cctvs->total() }} kamera terdaftar</span>
+            <span class="text-sm text-[var(--color-text-muted)]">{{ $cctvs->count() }} kamera terdaftar</span>
         </div>
-    </x-slot:head>
 
-    <!-- Filter Lokasi (disembunyikan untuk kepala dapur: hanya memantau satu dapur) -->
-    @if (! auth()->user()->isKepalaDapur())
-    <form method="GET" action="{{ route($prefix.'.cctvs.index') }}" class="px-4 py-3 border-b border-[var(--color-border)] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
-        <div class="flex flex-col gap-1.5">
-            <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase">Provinsi</label>
-            <select name="provinsi" id="provinsiFilter" class="select select-bordered text-sm w-full" disabled>
-                <option value="Banten" {{ request('provinsi') === 'Banten' ? 'selected' : '' }}>Banten</option>
-            </select>
-        </div>
-        <div class="flex flex-col gap-1.5">
-            <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase">Kabupaten / Kota</label>
-            <select name="kabupaten_kota" id="kabupatenKotaFilter" class="select select-bordered text-sm w-full" @change="$event.target.form.submit()">
-                <option value="">Semua Kabupaten/Kota</option>
-                @foreach ($kabupatenKotas as $value => $label)
-                    <option value="{{ $value }}" {{ request('kabupaten_kota') === $value ? 'selected' : '' }}>{{ $label }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div class="flex flex-col gap-1.5">
-            <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase">Kecamatan</label>
-            <select name="kecamatan" id="kecamatanFilter" class="select select-bordered text-sm w-full" @change="$event.target.form.submit()">
-                <option value="">Semua Kecamatan</option>
-                @foreach ($kecamatans as $value => $label)
-                    <option value="{{ $value }}" {{ request('kecamatan') === $value ? 'selected' : '' }}>{{ $label }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div class="flex flex-col gap-1.5">
-            <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase">Dapur</label>
-            <div x-data="() => ({
-                dapurQuery: '',
-                dapurs: @js($filteredDapurs->map(fn ($d) => ['id' => $d->id, 'label' => $d->nama, 'wilayah' => ($d->kecamatan ?: '') . ', ' . $d->kabupaten_kota])->values()->all()),
-                requestDapurId: @js(request('dapur_id')),
-                get matchedDapurs() {
-                    const q = this.dapurQuery.toLowerCase();
-                    if (!q) return this.dapurs;
-                    return this.dapurs.filter(
-                        (d) =>
-                            d.label.toLowerCase().includes(q) ||
-                            (d.wilayah || '').toLowerCase().includes(q),
-                    );
-                },
-            })">
-                <input type="text"
-                       id="dapurSearch"
-                       x-model="dapurQuery"
-                       placeholder="Cari nama dapur..."
-                       class="input input-bordered w-full text-sm"
-                       autocomplete="off">
-
-                <select name="dapur_id" id="dapurFilter" class="select select-bordered text-sm w-full mt-2" @change="$event.target.form.submit()">
-                    <option value="">Semua Dapur</option>
-                    <template x-for="dapur in matchedDapurs" :key="dapur.id">
-                        <option :value="dapur.id"
-                                :selected="requestDapurId !== null && String(dapur.id) === String(requestDapurId)"
-                                x-text="dapur.label"></option>
+        <!-- Filter Lokasi (disembunyikan untuk kepala dapur: hanya memantau satu dapur) -->
+        @if (! auth()->user()->isKepalaDapur())
+        <form class="px-4 py-3 border-b border-[var(--color-border)] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" @submit.prevent="resetPage">
+            <div class="flex flex-col gap-1">
+                <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase">Kabupaten / Kota</label>
+                <select x-model="filter.kabupaten_kota" @change="resetPage" class="select select-bordered text-sm w-full">
+                    <option value="">Semua Kabupaten/Kota</option>
+                    <template x-for="kab in kabupatenOptions" :key="kab">
+                        <option :value="kab" x-text="kab"></option>
                     </template>
                 </select>
             </div>
-        </div>
-        <div class="flex flex-col gap-1.5">
-            <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase" for="statusFilter">Status</label>
-            <select name="status" id="statusFilter" class="select select-bordered text-sm w-full" @change="$event.target.form.submit()">
-                <option value="">Semua Status</option>
-                <option value="online" {{ request('status') === 'online' ? 'selected' : '' }}>Online</option>
-                <option value="offline" {{ request('status') === 'offline' ? 'selected' : '' }}>Offline</option>
-                <option value="maintenance" {{ request('status') === 'maintenance' ? 'selected' : '' }}>Maintenance</option>
-            </select>
-        </div>
-        <div class="col-span-full flex gap-3">
-            <a href="{{ route($prefix.'.cctvs.index') }}" class="btn btn-secondary whitespace-nowrap">Reset</a>
-        </div>
-    </form>
-    @endif
+            <div class="flex flex-col gap-1">
+                <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase">Kecamatan</label>
+                <select x-model="filter.kecamatan" @change="resetPage" class="select select-bordered text-sm w-full" :disabled="!filter.kabupaten_kota" :class="{ 'opacity-50 cursor-not-allowed': !filter.kabupaten_kota }">
+                    <option value="">Semua Kecamatan</option>
+                    <template x-for="kec in kecamatanOptions" :key="kec">
+                        <option :value="kec" x-text="kec"></option>
+                    </template>
+                </select>
+            </div>
+            <div class="flex flex-col gap-1">
+                <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase">Dapur</label>
+                <select x-model="filter.dapur_id" @change="resetPage" class="select select-bordered text-sm w-full mt-1">
+                    <option value="">Semua Dapur</option>
+                    <template x-for="dapur in dapurOptions" :key="dapur.id">
+                        <option :value="dapur.id" x-text="dapur.nama"></option>
+                    </template>
+                </select>
+            </div>
+            <div class="flex flex-col gap-1">
+                <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase" for="statusFilter">Status</label>
+                <select x-model="filter.status" @change="resetPage" class="select select-bordered text-sm w-full">
+                    <option value="">Semua Status</option>
+                    <option value="online">Online</option>
+                    <option value="offline">Offline</option>
+                    <option value="maintenance">Maintenance</option>
+                </select>
+            </div>
+            <div class="col-span-full flex justify-end gap-2 pt-2">
+                <button type="button" @click="resetFilters" class="btn btn-secondary whitespace-nowrap">Reset</button>
+            </div>
+        </form>
+        @endif
+    </x-slot:head>
 
-    @if ($cctvs->count() > 0)
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
-            @foreach ($cctvs as $cctv)
-            <div class="card overflow-hidden min-w-0 w-full min-h-[400px]" x-data="cctvPlayer(@js($cctv->stream_url), true, @js($cctv->status), @js($cctv->web_rtc_url))">
-                <div class="p-3 flex items-center justify-between">
-                    <span class="bg-black/70 text-white text-xs font-mono px-2 py-1 rounded shrink-0">
-                        CAM-{{ str_pad($cctv->camera_number ?? 1, 2, '0', STR_PAD_LEFT) }}
-                    </span>
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-tightest whitespace-nowrap"
-                        :class="status === 'online' ? 'bg-green-50 text-green-700' : (status === 'offline' ? 'bg-red-50 text-red-700' : 'bg-yellow-50 text-yellow-700')"
-                        x-text="status.charAt(0).toUpperCase() + status.slice(1)">{{ ucfirst($cctv->status) }}</span>
-                </div>
-                <div class="aspect-video bg-black relative pb-2">
-                    @if ($cctv->stream_url)
-                        <div class="absolute inset-0 flex flex-col items-center justify-center">
-                            <video class="absolute inset-0 w-full h-full object-cover" controls autoplay muted playsinline crossorigin="anonymous" preload="none"></video>
-                            <div class="absolute inset-0 z-10 flex-col items-center justify-center bg-black/80" id="video-error-{{ $cctv->id }}" x-show="error" x-cloak>
-                                <svg class="w-16 h-16 mb-2 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
-                                <p class="text-xs text-white text-center">Feed tidak tersedia</p>
-                                <p class="text-[10px] text-white/40">Gagal memuat stream</p>
+    <div class="px-4 py-4">
+        <template x-if="filteredCctvs.length > 0">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
+                <template x-for="cctv in paginatedCctvs" :key="cctv.id">
+                    <div class="card overflow-hidden min-w-0 w-full min-h-[400px]" x-data="cctvPlayer(cctv.stream_url ?? '', true, cctv.status, cctv.web_rtc_url ?? '')">
+                        <div class="p-3 flex items-center justify-between">
+                            <span class="bg-black/70 text-white text-xs font-mono px-2 py-1 rounded shrink-0" x-text="'CAM-' + String(cctv.camera_number ?? 1).padStart(2, '0')"></span>
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-tightest whitespace-nowrap"
+                                :class="cctv.status === 'online' ? 'bg-green-50 text-green-700' : (cctv.status === 'offline' ? 'bg-red-50 text-red-700' : 'bg-yellow-50 text-yellow-700')"
+                                x-text="cctv.status.charAt(0).toUpperCase() + cctv.status.slice(1)"></span>
+                        </div>
+                        <div class="aspect-video bg-black relative pb-2" x-show="cctv.stream_url">
+                            <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                <video class="absolute inset-0 w-full h-full object-cover" controls autoplay muted playsinline crossorigin="anonymous" preload="none"></video>
+                                <div class="absolute inset-0 z-10 flex-col items-center justify-center bg-black/80" :id="'video-error-' + cctv.id" x-show="error" x-cloak>
+                                    <svg class="w-16 h-16 mb-2 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                                    <p class="text-xs text-white text-center">Feed tidak tersedia</p>
+                                    <p class="text-[10px] text-white/40">Gagal memuat stream</p>
+                                </div>
                             </div>
                         </div>
-                    @else
-                        <div class="absolute inset-0 flex flex-col items-center justify-center text-white">
-                            <svg class="w-16 h-16 mb-2 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
-                            <p class="text-sm">Feed belum terhubung</p>
-                            <p class="text-[10px] text-white/40">
-                                @if ($cctv->status === 'online')
-                                    Stream belum dikonfigurasi
-                                @elseif ($cctv->last_checked_at)
-                                    Terakhir dicek {{ $cctv->last_checked_at->diffForHumans() }}
-                                @else
-                                    Belum pernah dicek
-                                @endif
-                            </p>
+                        <div class="aspect-video bg-black relative pb-2" x-show="!cctv.stream_url">
+                            <div class="absolute inset-0 flex flex-col items-center justify-center text-white">
+                                <svg class="w-16 h-16 mb-2 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                                <p class="text-sm">Feed belum terhubung</p>
+                                <p class="text-[10px] text-white/40" x-text="cctv.status === 'online' ? 'Stream belum dikonfigurasi' : (cctv.last_checked_at ? 'Terakhir dicek ' + new Date(cctv.last_checked_at).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Belum pernah dicek')"></p>
+                            </div>
                         </div>
-                    @endif
-                </div>
-                <div class="p-3 bg-[var(--color-surface)]">
-                    <div class="font-semibold text-[var(--color-secondary)]">{{ $cctv->nama }}</div>
-                    <div class="text-xs text-[var(--color-text-muted)]">{{ $cctv->dapur->nama }}</div>
-                    <div class="text-xs text-[var(--color-text-muted)] mt-1">{{ $cctv->section ?? '-' }}</div>
-                </div>
-                <div class="p-3 flex items-center justify-between gap-2">
-                    <a href="{{ route($prefix.'.cctvs.show', $cctv) }}" class="@if(auth()->user()->isAdmin()) btn btn-sm btn-outline @else text-[var(--color-primary)] hover:underline text-sm font-medium @endif">Lihat detail</a>
-                    @if (auth()->user()->isAdmin())
-                    <a href="{{ route($prefix.'.cctv-anomalies.create') }}?cctv_id={{ $cctv->id }}" class="btn btn-sm btn-error gap-1">
-                        <span>!</span>
-                        <span>Laporkan anomali</span>
-                    </a>
-                    <button type="button"
-                            x-on:click="$dispatch('open-delete-modal', { url: '{{ route('admin.cctvs.destroy', $cctv) }}', name: @js($cctv->nama) })"
-                            class="w-8 h-8 grid place-items-center rounded-lg bg-[#FEF2F2] text-[#EF4444] hover:bg-[#EF4444] hover:text-white transition-colors ml-1"
-                            title="Arsipkan CCTV">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                    </button>
-                    @endif
-                </div>
+                        <div class="p-3 bg-[var(--color-surface)]">
+                            <div class="font-semibold text-[var(--color-secondary)]" x-text="cctv.nama"></div>
+                            <div class="text-xs text-[var(--color-text-muted)]" x-text="cctv.dapur?.nama || '-'"></div>
+                            <div class="text-xs text-[var(--color-text-muted)] mt-1" x-text="cctv.section != null ? cctv.section : '-'"></div>
+                        </div>
+                        <div class="p-3 flex items-center justify-between gap-2">
+                            <a :href="prefix + '.cctvs.show/' + cctv.id" :class="isAdmin ? 'btn btn-sm btn-outline' : 'text-[var(--color-primary)] hover:underline text-sm font-medium'">Lihat detail</a>
+                            <template x-if="isAdmin">
+                                <a :href="prefix + '.cctv-anomalies.create' + '?cctv_id=' + cctv.id" class="btn btn-sm btn-error gap-1">
+                                    <span>!</span>
+                                    <span>Laporkan anomali</span>
+                                </a>
+                                <button type="button"
+                                        @click="$dispatch('open-delete-modal', { url: prefix + '.cctvs.destroy/' + cctv.id, name: cctv.nama })"
+                                        class="w-8 h-8 grid place-items-center rounded-lg bg-[#FEF2F2] text-[#EF4444] hover:bg-[#EF4444] hover:text-white transition-colors ml-1"
+                                        title="Arsipkan CCTV">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1-1v3M4 7h16"></path></svg>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+                </template>
             </div>
-            @endforeach
-        </div>
-    @else
-        <x-admin::empty-state title="Belum Ada CCTV" message="Mulai dengan menambahkan CCTV pertama">
-            <x-slot:icon>
-                <div class="w-16 h-16 mx-auto rounded-full bg-[var(--color-surface)] flex items-center justify-center mb-4">
-                    <svg class="w-8 h-8 text-[var(--color-text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
-                </div>
-            </x-slot:icon>
-            @if (auth()->user()->isAdmin())
-            <x-slot:action>
-                <a href="{{ route('admin.cctvs.create') }}" class="btn btn-primary inline-flex items-center gap-2">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
-                    Tambah CCTV
-                </a>
-            </x-slot:action>
-            @endif
-        </x-admin::empty-state>
-    @endif
-
-    <div class="px-4 py-4 border-t border-[var(--color-border)]">
-        {{ $cctvs->links() }}
+        </template>
+        <template x-if="filteredCctvs.length === 0">
+            <x-admin::empty-state title="Belum Ada CCTV" message="Coba ubah kata kunci pencarian atau filter lokasi">
+                <x-slot:icon>
+                    <div class="w-16 h-16 mx-auto rounded-full bg-[var(--color-surface)] flex items-center justify-center mb-4">
+                        <svg class="w-8 h-8 text-[var(--color-text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                    </div>
+                </x-slot:icon>
+                @if (auth()->user()->isAdmin())
+                <x-slot:action>
+                    <a href="{{ route('admin.cctvs.create') }}" class="btn btn-primary inline-flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                        Tambah CCTV
+                    </a>
+                </x-slot:action>
+                @endif
+            </x-admin::empty-state>
+        </template>
     </div>
+
+    <template x-if="filteredCctvs.length > 0">
+        <div class="px-4 py-4 border-t border-[var(--color-border)] flex items-center justify-between gap-2">
+            <span class="text-[11px] text-[var(--color-text-muted)]" x-text="rangeText"></span>
+            <div class="flex items-center gap-1">
+                <button type="button" :disabled="page === 1" @click="page--"
+                        class="px-2 py-1 border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
+                    Sebelumnya
+                </button>
+                <span class="text-[11px] text-[var(--color-text-muted)]" x-text="page + ' / ' + totalPages"></span>
+                <button type="button" :disabled="page >= totalPages" @click="page++"
+                        class="px-2 py-1 border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
+                    Berikutnya
+                </button>
+            </div>
+        </div>
+    </template>
 </x-admin::panel>
+</div>
 
 <!-- Alpine Delete Modal -->
 <x-admin::confirm-modal event="open-delete-modal" title="Arsipkan CCTV" confirm-label="Arsipkan" confirm-class="btn btn-primary" method="DELETE">

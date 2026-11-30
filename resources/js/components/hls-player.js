@@ -4,6 +4,7 @@ document.addEventListener('alpine:init', () => {
     Alpine.data('cctvPlayer', (src, autoplay = false, initialStatus = 'offline', webRtcSrc = '') => ({
         error: false,
         playing: false,
+        src,
         autoplay,
         initialStatus,
         webRtcSrc,
@@ -113,6 +114,10 @@ document.addEventListener('alpine:init', () => {
             }
 
             if (Hls?.isSupported()) {
+                if (! this.src) {
+                    this.showError();
+                    return;
+                }
                 const hls = new Hls();
                 let networkRetries = 0;
                 hls.loadSource(this.src);
