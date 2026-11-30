@@ -110,6 +110,11 @@ class MultiSheetXlsxExport
             }
 
             $sheetIndex++;
+
+            // Auto-fit column width for all columns
+            foreach (range('A', 'G') as $col) {
+                $sheet->getColumnDimension($col)->setAutoSize(true);
+            }
         }
 
         // Save to temp file
