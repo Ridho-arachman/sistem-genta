@@ -48,6 +48,7 @@ class AdminController extends Controller
             'kabupaten_kota' => $d->kabupaten_kota,
             'kecamatan' => $d->kecamatan,
             'kepala_dapur_name' => $d->kepalaDapur ? $d->kepalaDapur->name : null,
+            'kepala_dapur_id' => $d->kepalaDapur ? $d->kepalaDapur->id : null,
         ])->toArray();
 
         return view('admin.users.create', compact('dapurs', 'dapurData'))
@@ -81,7 +82,7 @@ class AdminController extends Controller
                 ->first();
             if ($existingKepala) {
                 return back()->withErrors([
-                    'dapur_id' => 'Dapur ini sudah memiliki Kepala Dapur: '.$existingKepala->name.'. Menimpa akan mengubah assignment.',
+                    'dapur_id' => 'Dapur ini sudah memiliki Kepala Dapur: '.$existingKepala->name.'. Ubah atau hapus Kepala Dapur lama terlebih dahulu sebelum menetapkan Kepala Dapur baru.',
                 ])->withInput();
             }
         }
@@ -136,6 +137,7 @@ class AdminController extends Controller
             'kabupaten_kota' => $d->kabupaten_kota,
             'kecamatan' => $d->kecamatan,
             'kepala_dapur_name' => $d->kepalaDapur ? $d->kepalaDapur->name : null,
+            'kepala_dapur_id' => $d->kepalaDapur ? $d->kepalaDapur->id : null,
         ])->toArray();
 
         return view('admin.users.edit', compact('user', 'dapurs', 'dapurData'))
@@ -181,7 +183,7 @@ class AdminController extends Controller
                 ->first();
             if ($existingKepala) {
                 return back()->withErrors([
-                    'dapur_id' => 'Dapur ini sudah memiliki Kepala Dapur: '.$existingKepala->name.'. Menimpa akan mengubah assignment.',
+                    'dapur_id' => 'Dapur ini sudah memiliki Kepala Dapur: '.$existingKepala->name.'. Ubah atau hapus Kepala Dapur lama terlebih dahulu sebelum menetapkan Kepala Dapur baru.',
                 ])->withInput();
             }
         }

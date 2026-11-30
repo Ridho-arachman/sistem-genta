@@ -4,7 +4,7 @@
 <div class="max-w-5xl mx-auto">
     <x-admin::page-heading title="Edit User: {{ $user->name }}" subtitle="Perbarui data pengguna" />
 
-    <form method="POST" action="{{ route('admin.users.update', $user) }}" class="space-y-6" id="user-form" x-data="userForm(@js($dapurData), @js($user->role), @js($user->dapurs->pluck('id')->values()), @js($user->dapur_id), @js($user->kabupaten_kota))">
+    <form method="POST" action="{{ route('admin.users.update', $user) }}" class="space-y-6" id="user-form" x-data="userForm(@js($dapurData), @js($user->role), @js($user->dapurs->pluck('id')->values()), @js($user->dapur_id), @js($user->kabupaten_kota), @js($user->id))">
         @csrf
         @method('PUT')
 
@@ -148,7 +148,7 @@
                             <div x-show="selectedKepalaDapur" class="mt-2 p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-sm" x-transition>
                                 <span class="font-medium">Perhatian: </span>
                                 <span x-text="'Dapur ini sudah memiliki Kepala Dapur: ' + selectedKepalaDapur"></span>
-                                <br><span class="font-medium">Menimpah akan mengubah assignment kepala dapur.</span>
+                                <br><span class="font-medium">Dapur ini tidak bisa ditimpa. Ubah atau hapus Kepala Dapur lama terlebih dahulu.</span>
                             </div>
                             @error('dapur_id')
                                 <p class="flex items-center gap-1 text-xs text-[#EF4444] mt-1">{{ $message }}</p>

@@ -148,7 +148,7 @@
                             <div x-show="selectedKepalaDapur" class="mt-2 p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-sm" x-transition>
                                 <span class="font-medium">Perhatian: </span>
                                 <span x-text="'Dapur ini sudah memiliki Kepala Dapur: ' + selectedKepalaDapur"></span>
-                                <br><span class="font-medium">Menimpah akan mengubah assignment kepala dapur.</span>
+                                <br><span class="font-medium">Dapur ini tidak bisa ditimpa. Ubah atau hapus Kepala Dapur lama terlebih dahulu.</span>
                             </div>
                             @error('dapur_id')
                                 <p class="flex items-center gap-1 text-xs text-[#EF4444] mt-1">{{ $message }}</p>

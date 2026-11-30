@@ -1,6 +1,6 @@
 // Form user create & edit — data dapur dikirim dari view
 document.addEventListener('alpine:init', () => {
-    Alpine.data('userForm', (dapurs = [], role = '', dapurIds = [], kepalaDapurId = '', kabupatenKota = '') => ({
+    Alpine.data('userForm', (dapurs = [], role = '', dapurIds = [], kepalaDapurId = '', kabupatenKota = '', currentUserId = '') => ({
         selectedRole: role,
         selectedDapurIds: dapurIds,
         kepalaDapurId,
@@ -18,6 +18,9 @@ document.addEventListener('alpine:init', () => {
 
         get selectedKepalaDapur() {
             const selected = this.dapurs.find((d) => d.id == this.kepalaDapurId);
+            if (!selected) return '';
+            // Jika kepala dapur yang ada adalah user yang sedang diedit, tidak perlu peringatan.
+            if (currentUserId && selected.kepala_dapur_id && selected.kepala_dapur_id == currentUserId) return '';
             return selected?.kepala_dapur_name || '';
         },
 
