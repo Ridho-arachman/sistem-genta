@@ -166,8 +166,8 @@
                                                 <div class="w-6 h-6 shrink-0"></div>
                                             </div>
                                         </div>
-                                        <div class="absolute right-4 top-4 flex items-center justify-center w-6 h-6 rounded-full transition-all duration-200 peer-checked:bg-[var(--color-primary)] peer-checked:text-white">
-                                            <svg class="w-5 h-5 text-[var(--color-primary)] opacity-0 stroke-[2.5] transition-opacity duration-200 group-hover:opacity-20 peer-checked:opacity-100 peer-checked:group-hover:opacity-100" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
+                                        <div class="absolute right-4 top-4 flex items-center justify-center w-6 h-6 transition-all duration-200">
+                                            <svg class="w-5 h-5 text-[var(--color-secondary)] opacity-0 stroke-[2.5] transition-opacity duration-200 peer-checked:opacity-100" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
                                         </div>
                                     </label>
                                 </template>
