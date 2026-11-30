@@ -122,6 +122,14 @@
                                     @endforeach
                                 </select>
                                 <p class="text-[11px] text-[var(--color-text-muted)]">Maksimal 5 dapur dalam satu kabupaten/kota yang dipilih.</p>
+                                <label class="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--color-secondary)]" for="filterKecamatan">Kecamatan</label>
+                                <select id="filterKecamatan" name="filterKecamatan" x-model="filterKecamatan" @change="resetPage()"
+                                        class="select select-bordered text-sm w-full">
+                                    <option value="">-- Semua Kecamatan --</option>
+                                    <template x-for="kec in kecamatanOptions" :key="kec">
+                                        <option :value="kec" x-text="kec"></option>
+                                    </template>
+                                </select>
                             </div>
 
                             <!-- Search input -->
@@ -146,9 +154,9 @@
                                 </template>
                             </div>
 
-                            <!-- Checkbox list with filter -->
+                            <!-- Checkbox list with filter + pagination -->
                             <div class="mt-2 max-h-60 overflow-y-auto border border-[var(--color-border)] rounded-lg p-3 bg-[var(--color-surface)]/50">
-                                <template x-for="dapur in filteredDapurs" :key="dapur.id">
+                                <template x-for="dapur in paginatedDapurs" :key="dapur.id">
                                     <label class="flex items-center gap-3 p-2 hover:bg-[var(--color-surface)] rounded cursor-pointer">
                                         <input type="checkbox" 
                                                :value="dapur.id" 
@@ -163,9 +171,30 @@
                                         Tidak ada dapur yang cocok dengan "<span x-text="searchQuery"></span>"
                                     </div>
                                 </template>
-                                <template x-if="!searchQuery && selectedDapurIds.length === dapurs.length">
+                                <template x-if="!searchQuery && filteredDapurs.length > 0 && paginatedDapurs.length === 0">
                                     <div class="text-center text-[var(--color-text-muted)] text-sm py-4">
-                                        Semua dapur sudah dipilih
+                                        Halaman kosong, gunakan tombol navigasi di bawah.
+                                    </div>
+                                </template>
+                                <template x-if="!searchQuery && filteredDapurs.length === 0 && selectedDapurIds.length > 0">
+                                    <div class="text-center text-[var(--color-text-muted)] text-sm py-4">
+                                        Pilih kecamatan untuk melihat dapur yang tersedia.
+                                    </div>
+                                </template>
+                                <template x-if="filteredDapurs.length > 0">
+                                    <div class="mt-2 flex items-center justify-between gap-2 text-[11px] text-[var(--color-text-muted)]">
+                                        <span x-text="rangeText"></span>
+                                        <div class="flex items-center gap-1">
+                                            <button type="button" :disabled="page === 1" @click="page--"
+                                                    class="px-2 py-1 border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
+                                                Sebelumnya
+                                            </button>
+                                            <span x-text="page + ' / ' + totalPages"></span>
+                                            <button type="button" :disabled="page >= totalPages" @click="page++"
+                                                    class="px-2 py-1 border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
+                                                Berikutnya
+                                            </button>
+                                        </div>
                                     </div>
                                 </template>
                             </div>

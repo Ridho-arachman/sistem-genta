@@ -121,6 +121,14 @@
                                     @endforeach
                                 </select>
                                 <p class="text-[11px] text-[var(--color-text-muted)]">Maksimal 5 dapur dalam satu kabupaten/kota yang dipilih.</p>
+                                <label class="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--color-secondary)]" for="filterKecamatan">Kecamatan</label>
+                                <select id="filterKecamatan" name="filterKecamatan" x-model="filterKecamatan" @change="resetPage()"
+                                        class="select select-bordered text-sm w-full">
+                                    <option value="">-- Semua Kecamatan --</option>
+                                    <template x-for="kec in kecamatanOptions" :key="kec">
+                                        <option :value="kec" x-text="kec"></option>
+                                    </template>
+                                </select>
                             </div>
 
                             <!-- Search input -->
@@ -145,9 +153,9 @@
                                 </template>
                             </div>
 
-                            <!-- Dapur list (card-based) -->
+                            <!-- Dapur list (card-based) + pagination -->
                             <div class="mt-2 max-h-60 overflow-y-auto border border-[var(--color-border)] rounded-lg bg-white">
-                                <template x-for="dapur in filteredDapurs" :key="dapur.id">
+                                <template x-for="dapur in paginatedDapurs" :key="dapur.id">
                                     <label class="group relative block cursor-pointer">
                                         <input type="checkbox"
                                                :value="dapur.id"
@@ -171,7 +179,32 @@
                                         </div>
                                     </label>
                                 </template>
-                                <div x-show="filteredDapurs.length === 0" class="text-center text-[var(--color-text-muted)] text-sm py-8">Tidak ada dapur yang cocok</div>
+                                <template x-if="filteredDapurs.length === 0 && searchQuery">
+                                    <div class="text-center text-[var(--color-text-muted)] text-sm py-8">
+                                        Tidak ada dapur yang cocok dengan "<span x-text="searchQuery"></span>"
+                                    </div>
+                                </template>
+                                <template x-if="filteredDapurs.length === 0 && !searchQuery && selectedKabupatenKota">
+                                    <div class="text-center text-[var(--color-text-muted)] text-sm py-8">
+                                        Pilih kecamatan untuk melihat dapur yang tersedia.
+                                    </div>
+                                </template>
+                                <template x-if="filteredDapurs.length > 0">
+                                    <div class="mt-2 flex items-center justify-between gap-2 text-[11px] text-[var(--color-text-muted)]">
+                                        <span x-text="rangeText"></span>
+                                        <div class="flex items-center gap-1">
+                                            <button type="button" :disabled="page === 1" @click="page--"
+                                                    class="px-2 py-1 border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
+                                                Sebelumnya
+                                            </button>
+                                            <span x-text="page + ' / ' + totalPages"></span>
+                                            <button type="button" :disabled="page >= totalPages" @click="page++"
+                                                    class="px-2 py-1 border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
+                                                Berikutnya
+                                            </button>
+                                        </div>
+                                    </div>
+                                </template>
                             </div>
 
                             <!-- Hidden inputs for form submission -->
