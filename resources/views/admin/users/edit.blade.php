@@ -167,7 +167,7 @@
                                             </div>
                                         </div>
                                         <div class="absolute right-4 top-4 flex items-center justify-center w-6 h-6 opacity-0 transition-opacity duration-200 peer-checked:opacity-100">
-                                            <svg class="w-5 h-5 text-[var(--color-secondary)] stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
+                                            <svg class="w-5 h-5 text-[var(--color-primary)] stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
                                         </div>
                                     </label>
                                 </template>
