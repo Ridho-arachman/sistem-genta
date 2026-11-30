@@ -91,7 +91,7 @@
                        class="input input-bordered w-full text-sm"
                        autocomplete="off">
 
-                <select name="dapur_id" id="dapurFilter" class="select select-bordered text-sm w-full mt-2">
+                <select name="dapur_id" id="dapurFilter" class="select select-bordered text-sm w-full mt-2" @change="$event.target.form.submit()">
                     <option value="">Semua Dapur</option>
                     <template x-for="dapur in matchedDapurs" :key="dapur.id">
                         <option :value="dapur.id"
