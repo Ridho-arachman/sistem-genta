@@ -57,40 +57,40 @@ class MultiSheetXlsxExport
             $row = 1;
 
             // Column headers (first row)
-            $columns = ['Nama', 'Dapur', 'Area', 'No. Kamera', 'Status', 'Stream Key', 'Terakhir Dicek'];
+            $columns = ['Area', 'No. Kamera', 'Status', 'Stream Key', 'Terakhir Dicek'];
             foreach ($columns as $colIndex => $colName) {
                 $colLetter = self::columnLetter($colIndex + 1);
                 $sheet->setCellValue($colLetter . $row, $colName);
             }
             // Style header row: black background, white bold text, border
-            $sheet->getStyle('A' . $row . ':' . self::columnLetter(7) . $row)
+            $sheet->getStyle('A' . $row . ':' . self::columnLetter(5) . $row)
                 ->getFont()->setBold(true)->setColor(new \PhpOffice\PhpSpreadsheet\Style\Color('FFFFFFFF'));
-            $sheet->getStyle('A' . $row . ':' . self::columnLetter(7) . $row)
+            $sheet->getStyle('A' . $row . ':' . self::columnLetter(5) . $row)
                 ->getFill()->setFillType(Fill::FILL_SOLID)
                 ->getStartColor()->setRGB('FF1A1A1A');
-            $sheet->getStyle('A' . $row . ':' . self::columnLetter(7) . $row)
+            $sheet->getStyle('A' . $row . ':' . self::columnLetter(5) . $row)
                 ->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
             $row++;
 
             foreach ($sheetGroup['groups'] as $kecamatanGroup) {
                 // Kecamatan header row
-                $sheet->mergeCells('A' . $row . ':' . self::columnLetter(7) . $row);
+                $sheet->mergeCells('A' . $row . ':' . self::columnLetter(5) . $row);
                 $sheet->setCellValue('A' . $row, $kecamatanGroup['name']);
                 $sheet->getStyle('A' . $row)->getFont()->setBold(true)->setColor(new \PhpOffice\PhpSpreadsheet\Style\Color('FFFFFFFF'));
                 $sheet->getStyle('A' . $row)->getFill()->setFillType(Fill::FILL_SOLID);
                 $sheet->getStyle('A' . $row)->getFill()->getStartColor()->setRGB('FFE50000');
-                $sheet->getStyle('A' . $row . ':' . self::columnLetter(7) . $row)
+                $sheet->getStyle('A' . $row . ':' . self::columnLetter(5) . $row)
                     ->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
                 $row++;
 
                 foreach ($kecamatanGroup['groups'] as $dapurGroup) {
                     // Dapur header row
-                    $sheet->mergeCells('A' . $row . ':' . self::columnLetter(7) . $row);
+                    $sheet->mergeCells('A' . $row . ':' . self::columnLetter(5) . $row);
                     $sheet->setCellValue('A' . $row, $dapurGroup['name']);
                     $sheet->getStyle('A' . $row)->getFont()->setBold(true)->setColor(new \PhpOffice\PhpSpreadsheet\Style\Color('FF000000'));
                     $sheet->getStyle('A' . $row)->getFill()->setFillType(Fill::FILL_SOLID);
                     $sheet->getStyle('A' . $row)->getFill()->getStartColor()->setRGB('FFF8F8F8');
-                    $sheet->getStyle('A' . $row . ':' . self::columnLetter(7) . $row)
+                    $sheet->getStyle('A' . $row . ':' . self::columnLetter(5) . $row)
                         ->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
                     $row++;
 
@@ -125,7 +125,7 @@ class MultiSheetXlsxExport
             $sheetIndex++;
 
             // Auto-fit column width for all columns
-            foreach (range('A', 'G') as $col) {
+            foreach (range('A', 'E') as $col) {
                 $sheet->getColumnDimension($col)->setAutoSize(true);
             }
 

@@ -270,7 +270,6 @@ class CctvController extends Controller
 
             $sheetGroups[$kab]['groups'][$kec]['groups'][$dapurNama]['rows'][] = [
                 'values' => [
-                    $cctv->nama,
                     $cctv->section ?? '-',
                     (string) ($cctv->camera_number ?? '-'),
                     $cctv->status,
