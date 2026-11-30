@@ -77,7 +77,9 @@ class MultiSheetXlsxExport
 
         $workbook = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
-            . '<sheets>' . $workbookSheets . '</sheets>'
+            . '<workbookPr showObjects="all"/>'
+            . '<sheets count="' . count($sheetGroups) . '">' . $workbookSheets . '</sheets>'
+            . '<calcPr calcId="124519" fullCalcOnLoad="1"/>'
             . '</workbook>';
 
         $zip = new ZipArchive;
