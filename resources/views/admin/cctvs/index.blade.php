@@ -43,7 +43,7 @@
 
     <!-- Filter Lokasi (disembunyikan untuk kepala dapur: hanya memantau satu dapur) -->
     @if (! auth()->user()->isKepalaDapur())
-    <form method="GET" action="{{ route($prefix.'.cctvs.index') }}" class="px-4 py-3 border-b border-[var(--color-border)] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3" x-data="{ filterOpen: false }">
+    <form method="GET" action="{{ route($prefix.'.cctvs.index') }}" class="px-4 py-3 border-b border-[var(--color-border)] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
         <div class="flex flex-col gap-1.5">
             <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase">Provinsi</label>
             <select name="provinsi" id="provinsiFilter" class="select select-bordered text-sm w-full" disabled>
@@ -70,12 +70,46 @@
         </div>
         <div class="flex flex-col gap-1.5">
             <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase">Dapur</label>
-            <select name="dapur_id" id="dapurFilter" class="select select-bordered text-sm w-full" @change="$event.target.form.submit()">
-                <option value="">Semua Dapur</option>
-                @foreach ($filteredDapurs as $dapur)
-                    <option value="{{ $dapur->id }}" {{ request('dapur_id') === $dapur->id ? 'selected' : '' }}>{{ $dapur->nama }}</option>
-                @endforeach
-            </select>
+            <div class="relative" x-data="dapurAutocomplete(@js($filteredDapurs->map(fn ($d) => ['id' => $d->id, 'label' => $d->nama, 'wilayah' => ($d->kecamatan ?: '') . ', ' . $d->kabupaten_kota])->values()->all()), @js(request('dapur_id')))">
+                <input type="text"
+                       id="dapur_search"
+                       x-model="searchQuery"
+                       @focus="showDropdown = true"
+                       @keydown.down.prevent="focusFirstOption()"
+                       @keydown.up.prevent="focusLastOption()"
+                       @keydown.enter.prevent="selectHighlighted()"
+                       @keydown.escape="showDropdown = false"
+                       placeholder="Cari nama dapur..."
+                       class="input input-bordered w-full text-sm"
+                       autocomplete="off"
+                       role="combobox"
+                       :aria-expanded="showDropdown"
+                       aria-controls="dapur_options"
+                       aria-label="Dapur">
+                <input type="hidden" id="dapur_id" name="dapur_id" x-bind:value="selectedId">
+
+                <div x-show="showDropdown && filteredDapurs.length > 0"
+                     id="dapur_options"
+                     role="listbox"
+                     class="absolute z-10 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-[var(--color-border)] bg-white shadow-lg"
+                     x-transition
+                     @click.outside="showDropdown = false">
+                    <template x-for="(dapur, index) in filteredDapurs" :key="dapur.id">
+                        <button type="button"
+                                role="option"
+                                :aria-selected="highlightedIndex === index"
+                                @click="selectDapur(dapur)"
+                                @mouseover="highlightedIndex = index"
+                                :class="['flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-[var(--color-primary)]/10', highlightedIndex === index ? 'bg-[var(--color-primary)]/10 text-[var(--color-primary)]' : '']">
+                            <span class="font-medium" x-text="dapur.label"></span>
+                            <span class="ml-auto text-xs text-[var(--color-text-muted)]" x-text="dapur.wilayah"></span>
+                        </button>
+                    </template>
+                </div>
+            </div>
+        </div>
+        <div class="flex flex-col gap-1.5">
+            <a href="{{ route($prefix.'.cctvs.index') }}" class="btn btn-secondary whitespace-nowrap w-full">Reset</a>
         </div>
     </form>
     @endif
