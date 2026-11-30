@@ -4,8 +4,17 @@ document.addEventListener('alpine:init', () => {
         selectedRole: role,
         selectedDapurIds: dapurIds,
         kepalaDapurId,
-        kabupatenKota,
+        selectedKabupatenKota: kabupatenKota,
+        dapurIdsByKabupaten: {},
         dapurs,
+
+        init() {
+            // Simpan pilihan awal per wilayah supaya pindah wilayah bolak-balik
+            // tidak menghapus chip yang sudah dipilih.
+            if (this.selectedKabupatenKota) {
+                this.dapurIdsByKabupaten[this.selectedKabupatenKota] = [...this.selectedDapurIds];
+            }
+        },
 
         get selectedKepalaDapur() {
             const selected = this.dapurs.find((d) => d.id == this.kepalaDapurId);
@@ -15,13 +24,19 @@ document.addEventListener('alpine:init', () => {
         handleRoleChange() {
             this.selectedDapurIds = [];
             this.kepalaDapurId = '';
-            this.kabupatenKota = '';
+            this.selectedKabupatenKota = '';
+            this.dapurIdsByKabupaten = {};
         },
 
-        handleKabupatenChange() {
-            // Pindah kabupaten/kota me-reset pilihan dapur lama agar
-            // penugasan selalu satu wilayah kabupaten/kota yang sama.
-            this.selectedDapurIds = [];
+        handleKabupatenChange(newKabupaten) {
+            const oldKabupaten = this.selectedKabupatenKota;
+            // Simpan chip wilayah lama (jika ada) sebelum pindah.
+            if (oldKabupaten) {
+                this.dapurIdsByKabupaten[oldKabupaten] = [...this.selectedDapurIds];
+            }
+            this.selectedKabupatenKota = newKabupaten;
+            // Restore chip wilayah baru jika pernah dipilih sebelumnya.
+            this.selectedDapurIds = this.dapurIdsByKabupaten[newKabupaten] ? [...this.dapurIdsByKabupaten[newKabupaten]] : [];
         },
 
         toggleDapur(id) {

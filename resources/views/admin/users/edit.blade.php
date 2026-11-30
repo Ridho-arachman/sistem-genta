@@ -113,7 +113,7 @@
 
                             <div class="flex flex-col gap-1.5">
                                 <label class="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--color-secondary)]" for="kabupaten_kota">Kabupaten / Kota <span class="text-xs text-[var(--color-primary)]">*</span></label>
-                                <select id="kabupaten_kota" name="kabupaten_kota" x-model="selectedKabupatenKota" @change="handleKabupatenChange()"
+                                <select id="kabupaten_kota" name="kabupaten_kota" :value="selectedKabupatenKota" @change="handleKabupatenChange($event.target.value)"
                                         class="select select-bordered text-sm w-full">
                                     <option value="">-- Pilih Kabupaten/Kota --</option>
                                     @foreach ($kabupatenKota as $kab)
