@@ -45,7 +45,7 @@
     </x-slot:actions>
 </x-admin::page-heading>
 
-<div x-data="cctvFilter(@js($cctvs), @js($kabupatenKotas), @js($kecamatans), '{{ $prefix }}', {{ auth()->user()->isAdmin() ? 'true' : 'false' }})">
+<div x-data="cctvFilter(@js($cctvs), @js($kabupatenKotas), @js($kecamatans), '{{ $prefix }}', {{ auth()->user()->isAdmin() ? true : false }})">
     <x-admin::panel>
 
     <x-slot:head>
