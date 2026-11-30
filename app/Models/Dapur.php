@@ -69,7 +69,7 @@ class Dapur extends Model
     // Scope for user-based dapur filtering
     public function scopeForUser(Builder $query, User $user): Builder
     {
-        if ($user->isAdmin() || $user->isManajerial()) {
+        if ($user->isAdmin() || $user->isPimpinan()) {
             return $query;
         }
 

@@ -18,7 +18,7 @@
                     <span>Laporkan Anomali</span>
                 </a>
                 @endif
-                @php $backRoute = auth()->user()->isAdmin() ? 'admin.cctvs.index' : (auth()->user()->isManajerial() ? 'manajerial.cctvs.index' : 'kepala-dapur.cctvs.index'); @endphp
+                @php $backRoute = auth()->user()->isAdmin() ? 'admin.cctvs.index' : (auth()->user()->isPimpinan() ? 'pimpinan.cctvs.index' : 'kepala-dapur.cctvs.index'); @endphp
                 <a href="{{ route($backRoute) }}" class="btn btn-secondary">Kembali</a>
             </div>
         </div>

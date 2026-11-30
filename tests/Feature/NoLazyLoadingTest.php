@@ -12,7 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 /**
- * @return array{admin: User, manajerial: User, kepala: User, pengawas: User, dapur: Dapur}
+ * @return array{admin: User, pimpinan: User, kepala: User, pengawas: User, dapur: Dapur}
  */
 function auditUsersAndDapur(): array
 {
@@ -23,7 +23,7 @@ function auditUsersAndDapur(): array
 
     return [
         'admin' => User::factory()->create(['role' => 'admin']),
-        'manajerial' => User::factory()->create(['role' => 'manajerial']),
+        'pimpinan' => User::factory()->create(['role' => 'pimpinan']),
         'kepala' => User::factory()->create(['role' => 'kepala_dapur', 'dapur_id' => (string) $dapur->id]),
         'pengawas' => $pengawas,
         'dapur' => $dapur,
@@ -42,7 +42,7 @@ function seedAuditRows(Dapur $dapur, User $pengawas): array
 }
 
 test('halaman daftar & dashboard tidak memicu lazy loading', function () {
-    ['admin' => $admin, 'manajerial' => $manajerial, 'kepala' => $kepala, 'pengawas' => $pengawas, 'dapur' => $dapur]
+    ['admin' => $admin, 'pimpinan' => $pimpinan, 'kepala' => $kepala, 'pengawas' => $pengawas, 'dapur' => $dapur]
         = auditUsersAndDapur();
     $seed = seedAuditRows($dapur, $pengawas);
     $cctv = $seed['cctv'];
@@ -81,14 +81,14 @@ test('halaman daftar & dashboard tidak memicu lazy loading', function () {
     $visit(route('admin.laporan.index'), $admin);
     $visit(route('admin.laporan.show', $laporan), $admin);
     $visit(route('admin.inspeksi.index'), $admin);
-    $visit(route('manajerial.dashboard'), $manajerial);
-    $visit(route('manajerial.cctvs.index'), $manajerial);
-    $visit(route('manajerial.cctvs.show', $cctv), $manajerial);
-    $visit(route('manajerial.cctv-anomalies.index'), $manajerial);
-    $visit(route('manajerial.cctv-anomalies.show', $anomaly), $manajerial);
-    $visit(route('manajerial.dapurs.index'), $manajerial);
-    $visit(route('manajerial.dapurs.show', $dapur), $manajerial);
-    $visit(route('manajerial.inspeksi.index'), $manajerial);
+    $visit(route('pimpinan.dashboard'), $pimpinan);
+    $visit(route('pimpinan.cctvs.index'), $pimpinan);
+    $visit(route('pimpinan.cctvs.show', $cctv), $pimpinan);
+    $visit(route('pimpinan.cctv-anomalies.index'), $pimpinan);
+    $visit(route('pimpinan.cctv-anomalies.show', $anomaly), $pimpinan);
+    $visit(route('pimpinan.dapurs.index'), $pimpinan);
+    $visit(route('pimpinan.dapurs.show', $dapur), $pimpinan);
+    $visit(route('pimpinan.inspeksi.index'), $pimpinan);
     $visit(route('kepala-dapur.dashboard'), $kepala, 'GentaCapacitor');
     $visit(route('kepala-dapur.cctvs.index'), $kepala, 'GentaCapacitor');
     $visit(route('kepala-dapur.cctvs.show', $cctv), $kepala, 'GentaCapacitor');

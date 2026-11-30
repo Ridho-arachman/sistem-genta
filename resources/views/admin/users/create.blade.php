@@ -2,7 +2,7 @@
 
 @section('page_content')
 <div class="max-w-5xl mx-auto">
-    <x-admin::page-heading title="Tambah User Baru" subtitle="Hanya bisa mendaftarkan role: Pengawas, Manajerial, Kepala Dapur" />
+    <x-admin::page-heading title="Tambah User Baru" subtitle="Hanya bisa mendaftarkan role: Pengawas, Pimpinan, Kepala Dapur" />
 
     <form method="POST" action="{{ route('admin.users.store') }}" class="space-y-6" x-data="userForm(@js($dapurData))" x-cloak>
         @csrf
@@ -34,7 +34,7 @@
                     <select id="role" name="role" required class="select select-bordered" x-model="selectedRole" @change="handleRoleChange()">
                         <option value="">Pilih role</option>
                         <option value="pengawas">Pengawas</option>
-                        <option value="manajerial">Manajerial</option>
+                        <option value="pimpinan">Pimpinan</option>
                         <option value="kepala_dapur">Kepala Dapur</option>
                     </select>
                 </x-admin::form-field>
@@ -170,14 +170,14 @@
                         </div>
                     </template>
 
-                    <!-- Manajerial - no dapur assignment -->
-                    <template x-if="selectedRole === 'manajerial'">
+                    <!-- Pimpinan - no dapur assignment -->
+                    <template x-if="selectedRole === 'pimpinan'">
                         <div class="p-4 bg-blue-50 border border-blue-200 rounded-lg">
                             <div class="flex items-center gap-3">
                                 <svg class="w-5 h-5 text-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                                 <div>
-                                    <p class="font-medium text-blue-800">Role Manajerial tidak memerlukan assignment dapur</p>
-                                    <p class="text-sm text-blue-700">Manajerial memiliki akses read-only ke semua dapur dan laporan.</p>
+                                    <p class="font-medium text-blue-800">Role Pimpinan tidak memerlukan assignment dapur</p>
+                                    <p class="text-sm text-blue-700">Pimpinan memiliki akses read-only ke semua dapur dan laporan.</p>
                                 </div>
                             </div>
                         </div>

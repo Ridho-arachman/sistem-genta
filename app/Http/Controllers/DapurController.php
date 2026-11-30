@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Cctv;
 use App\Models\Dapur;
+use App\Services\SimpleXlsxExport;
 use Illuminate\Http\Request;
 
 class DapurController extends Controller
@@ -12,7 +13,7 @@ class DapurController extends Controller
     {
         $user = auth()->user();
 
-        if (! $user->hasRole(['admin', 'manajerial', 'pengawas', 'kepala_dapur'])) {
+        if (! $user->hasRole(['admin', 'pimpinan', 'pengawas', 'kepala_dapur'])) {
             abort(403);
         }
 
@@ -82,7 +83,7 @@ class DapurController extends Controller
             ];
         }
 
-        // Manajerial & kepala dapur memakai tampilan admin (read-only via guard tombol di view).
+        // Pimpinan & kepala dapur memakai tampilan admin (read-only via guard tombol di view).
         return view('admin.dapurs.index', compact('dapurs', 'dapurData', 'filterOptions', 'allKecamatanMap'));
     }
 
@@ -127,7 +128,7 @@ class DapurController extends Controller
     {
         $user = auth()->user();
 
-        if (! $user->hasRole(['admin', 'manajerial', 'pengawas', 'kepala_dapur'])) {
+        if (! $user->hasRole(['admin', 'pimpinan', 'pengawas', 'kepala_dapur'])) {
             abort(403);
         }
 
@@ -147,7 +148,7 @@ class DapurController extends Controller
             return view('kepala-dapur.dapurs.show', compact('dapur'));
         }
 
-        // Manajerial: tampilan admin read-only (tombol tulis disembunyikan di view).
+        // Pimpinan: tampilan admin read-only (tombol tulis disembunyikan di view).
         return view('admin.dapurs.show', compact('dapur'));
     }
 
@@ -224,6 +225,41 @@ class DapurController extends Controller
         $dapurs = $query->latest()->paginate(15)->withQueryString();
 
         return view('admin.dapurs.archive', compact('dapurs'));
+    }
+
+    public function export(Request $request)
+    {
+        $user = auth()->user();
+        if (! $user || ! $user->hasRole(['admin', 'pimpinan'])) {
+            abort(403);
+        }
+
+        $query = Dapur::forUser($user)->with(['pengawas', 'kepalaDapur'])->withCount('cctvs');
+        $dapurs = $query->latest()->get();
+        $filename = 'data-dapur-'.now()->format('Ymd_His');
+        $format = $request->get('format', 'xlsx');
+        $header = ['Nama', 'Provinsi', 'Kabupaten/Kota', 'Kecamatan', 'Kelurahan', 'Alamat', 'Kepala Dapur', 'Jumlah Pengawas', 'Jumlah CCTV'];
+        $rows = $dapurs->map(fn ($d) => [
+            $d->nama,
+            $d->provinsi ?? '-',
+            $d->kabupaten_kota ?? '-',
+            $d->kecamatan ?? '-',
+            $d->kelurahan ?? '-',
+            $d->alamat ?? '-',
+            $d->kepalaDapur->name ?? '-',
+            (string) $d->pengawas->count(),
+            (string) $d->cctvs_count,
+        ]);
+
+        if ($format === 'pdf') {
+            return view('admin.dapurs.print', compact('dapurs', 'filename'));
+        }
+
+        $xlsx = SimpleXlsxExport::generate($header, $rows, 'Data Dapur');
+
+        return response($xlsx)
+            ->header('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+            ->header('Content-Disposition', "attachment; filename=\"{$filename}.xlsx\"");
     }
 
     public function restore(Request $request, $id)

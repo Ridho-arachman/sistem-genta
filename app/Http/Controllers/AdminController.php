@@ -56,7 +56,7 @@ class AdminController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password' => ['required', 'confirmed', Password::defaults()],
-            'role' => ['required', 'in:pengawas,manajerial,kepala_dapur'],
+            'role' => ['required', 'in:pengawas,pimpinan,kepala_dapur'],
             'dapur_id' => ['nullable', 'exists:dapurs,id'],
             'dapur_ids' => ['nullable', 'array'],
             'dapur_ids.*' => ['exists:dapurs,id'],
@@ -140,7 +140,7 @@ class AdminController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,'.$user->id],
-            'role' => ['required', 'in:pengawas,manajerial,kepala_dapur'],
+            'role' => ['required', 'in:pengawas,pimpinan,kepala_dapur'],
             'dapur_id' => ['nullable', 'exists:dapurs,id'],
             'dapur_ids' => ['nullable', 'array'],
             'dapur_ids.*' => ['exists:dapurs,id'],
@@ -286,7 +286,7 @@ class AdminController extends Controller
             'laporan_hari_ini' => $laporanHariIni,
             'laporan_hari_ini_selesai' => $laporanHariIniSelesai,
             'total_pengawas' => User::where('role', 'pengawas')->active()->count(),
-            'total_manajerial' => User::where('role', 'manajerial')->active()->count(),
+            'total_pimpinan' => User::where('role', 'pimpinan')->active()->count(),
             'total_kepala_dapur' => User::where('role', 'kepala_dapur')->active()->count(),
             'pengawas_without_dapur' => User::where('role', 'pengawas')
                 ->active()

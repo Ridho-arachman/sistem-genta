@@ -53,11 +53,13 @@ Route::middleware(['auth', 'restrict.platform', 'throttle:web'])->group(function
         Route::resource('cctv-anomalies', CctvAnomalyReportController::class)->names('cctv-anomalies')->except(['edit', 'destroy']);
 
         // Dapur (full CRUD + arsip)
+        Route::get('dapurs/export', [DapurController::class, 'export'])->name('dapurs.export');
         Route::get('dapurs/archive', [DapurController::class, 'archive'])->name('dapurs.archive');
         Route::post('dapurs/{id}/restore', [DapurController::class, 'restore'])->name('dapurs.restore');
         Route::resource('dapurs', DapurController::class)->names('dapurs');
 
         // CCTV (full CRUD + arsip)
+        Route::get('cctvs/export', [CctvController::class, 'export'])->name('cctvs.export');
         Route::get('cctvs/archive', [CctvController::class, 'archive'])->name('cctvs.archive');
         Route::post('cctvs/{id}/restore', [CctvController::class, 'restore'])->name('cctvs.restore');
         Route::get('cctvs/monitoring', function () {
@@ -66,6 +68,7 @@ Route::middleware(['auth', 'restrict.platform', 'throttle:web'])->group(function
         Route::resource('cctvs', CctvController::class)->names('cctvs');
 
         // Laporan Pengawasan
+        Route::get('laporan/export', [LaporanController::class, 'export'])->name('laporan.export');
         Route::get('laporan', [LaporanController::class, 'index'])->name('laporan.index');
         Route::get('laporan/{laporan}', [LaporanController::class, 'show'])->name('laporan.show');
 
@@ -104,15 +107,17 @@ Route::middleware(['auth', 'restrict.platform', 'throttle:web'])->group(function
         Route::put('settings/profile', [AuthController::class, 'updatePassword'])->name('settings.profile.update')->middleware('throttle:auth');
     });
 
-    // ==================== MANAJERIAL (READ ONLY) ====================
-    Route::middleware(['role:manajerial'])->prefix('manajerial')->name('manajerial.')->group(function () {
-        Route::get('dashboard', [DashboardController::class, 'manajerial'])->name('dashboard');
+    // ==================== PIMPINAN (READ ONLY) ====================
+    Route::middleware(['role:pimpinan'])->prefix('pimpinan')->name('pimpinan.')->group(function () {
+        Route::get('dashboard', [DashboardController::class, 'pimpinan'])->name('dashboard');
 
-        // Dapur (read only)
+        // Dapur (read only + export)
+        Route::get('dapurs/export', [DapurController::class, 'export'])->name('dapurs.export');
         Route::get('dapurs', [DapurController::class, 'index'])->name('dapurs.index');
         Route::get('dapurs/{dapur}', [DapurController::class, 'show'])->name('dapurs.show');
 
-        // CCTV (read only)
+        // CCTV (read only + export)
+        Route::get('cctvs/export', [CctvController::class, 'export'])->name('cctvs.export');
         Route::get('cctvs', [CctvController::class, 'index'])->name('cctvs.index');
         Route::get('cctvs/{cctv}', [CctvController::class, 'show'])->name('cctvs.show');
 
@@ -122,14 +127,14 @@ Route::middleware(['auth', 'restrict.platform', 'throttle:web'])->group(function
         Route::get('cctv-anomalies', [CctvAnomalyReportController::class, 'index'])->name('cctv-anomalies.index');
         Route::get('cctv-anomalies/{anomaly}', [CctvAnomalyReportController::class, 'show'])->name('cctv-anomalies.show');
 
-        // Inspeksi (read + export only)
-        Route::get('inspeksi', [InspeksiController::class, 'index'])->name('inspeksi.index');
-        Route::get('inspeksi/export', [InspeksiController::class, 'export'])->name('inspeksi.export');
+        // Laporan Pengawasan (read only + export)
+        Route::get('laporan/export', [LaporanController::class, 'export'])->name('laporan.export');
+        Route::get('laporan', [LaporanController::class, 'index'])->name('laporan.index');
+        Route::get('laporan/{laporan}', [LaporanController::class, 'show'])->name('laporan.show');
 
-        // Settings (read only)
-        Route::get('settings', function () {
-            return view('manajerial.settings');
-        })->name('settings');
+        // Inspeksi (read + export only)
+        Route::get('inspeksi/export', [InspeksiController::class, 'export'])->name('inspeksi.export');
+        Route::get('inspeksi', [InspeksiController::class, 'index'])->name('inspeksi.index');
     });
 
     // ==================== KEPALA DAPUR ====================

@@ -24,7 +24,7 @@ class CctvFactory extends Factory
             'rtsp_url' => 'rtsp://admin:genta123@192.168.1.'.fake()->numberBetween(10, 250).':554/Streaming/Channels/101',
             'status' => 'online',
             'section' => fake()->randomElement($sections),
-            'camera_number' => fake()->numberBetween(1, 5),
+            'camera_number' => fake()->numberBetween(1, 8),
         ];
     }
 }

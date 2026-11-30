@@ -28,9 +28,9 @@ test('admin create anomaly report form without query string does not preselect',
 });
 
 test('non-admin cannot open anomaly report create form', function () {
-    $manajerial = User::factory()->create(['role' => 'manajerial']);
+    $pimpinan = User::factory()->create(['role' => 'pimpinan']);
 
-    $this->actingAs($manajerial)
+    $this->actingAs($pimpinan)
         ->get(route('admin.cctv-anomalies.create'))
         ->assertForbidden();
 });

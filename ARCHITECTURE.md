@@ -31,9 +31,9 @@ Tidak ada rekaman; tidak ada broadcasting/WebSocket; tidak ada `routes/api.php` 
 | Command | `app/Console/Commands/*` | CctvHealthCheck (tiap menit) |
 
 ## Boundary peran
-Middleware `role:<nama>` (`App\Http\Middleware\RoleMiddleware`) dan `restrict.platform` (`App\Http\Middleware\RestrictPlatformAccess`): `pengawas` & `kepala_dapur` hanya lewat aplikasi mobile Capacitor, `admin` & `manajerial` hanya lewat web/desktop. Dashboard peran:
+Middleware `role:<nama>` (`App\Http\Middleware\RoleMiddleware`) dan `restrict.platform` (`App\Http\Middleware\RestrictPlatformAccess`): `pengawas` & `kepala_dapur` hanya lewat aplikasi mobile Capacitor, `admin` & `pimpinan` hanya lewat web/desktop. Dashboard peran:
 - `admin` → `admin.dashboard` (penuh)
-- `manajerial` → `manajerial.dashboard` (read-only, ringkasan seluruh sistem)
+- `pimpinan` → `pimpinan.dashboard` (read-only, ringkasan seluruh sistem)
 - `kepala-dapur` → `kepala-dapur.dashboard` (dapur yang ditugaskan)
 - `pengawas` → mobile/web terbatas
 

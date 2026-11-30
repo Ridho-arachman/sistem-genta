@@ -7,6 +7,7 @@ use App\Jobs\CctvHealthCheckJob;
 use App\Models\Cctv;
 use App\Models\Dapur;
 use App\Services\MediaMtxClient;
+use App\Services\SimpleXlsxExport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -18,7 +19,7 @@ class CctvController extends Controller
     {
         $user = auth()->user();
 
-        if (! $user->hasRole(['admin', 'manajerial', 'kepala_dapur', 'pengawas'])) {
+        if (! $user->hasRole(['admin', 'pimpinan', 'kepala_dapur', 'pengawas'])) {
             abort(403);
         }
 
@@ -81,7 +82,7 @@ class CctvController extends Controller
             return view('kepala-dapur.cctvs.index', compact('cctvs', 'dapurIds'));
         }
 
-        // Manajerial & kepala dapur memakai tampilan yang sama; tombol tulis
+        // Pimpinan & kepala dapur memakai tampilan yang sama; tombol tulis
         // disembunyikan lewat @if di view (mereka tidak punya route tulis).
         return view('admin.cctvs.index', compact('cctvs', 'kabupatenKotas', 'kecamatans', 'filteredDapurs', 'provinsi', 'kabupatenKota', 'kecamatan', 'dapurId'));
     }
@@ -134,7 +135,7 @@ class CctvController extends Controller
     {
         $user = auth()->user();
 
-        if (! $user->hasRole(['admin', 'manajerial', 'kepala_dapur', 'pengawas'])) {
+        if (! $user->hasRole(['admin', 'pimpinan', 'kepala_dapur', 'pengawas'])) {
             abort(403);
         }
 
@@ -236,6 +237,39 @@ class CctvController extends Controller
         $cctvs = $query->latest()->paginate(15)->withQueryString();
 
         return view('admin.cctvs.archive', compact('cctvs'));
+    }
+
+    public function export(Request $request)
+    {
+        $user = auth()->user();
+        if (! $user || ! $user->hasRole(['admin', 'pimpinan'])) {
+            abort(403);
+        }
+
+        $query = Cctv::whereIn('dapur_id', $user->getAccessibleDapurIds())->with('dapur');
+        $cctvs = $query->latest()->get();
+        $filename = 'data-cctv-'.now()->format('Ymd_His');
+        $format = $request->get('format', 'xlsx');
+        $header = ['Nama', 'Dapur', 'Area', 'Nomor Kamera', 'Status', 'Stream Key', 'Terakhir Dicek'];
+        $rows = $cctvs->map(fn ($c) => [
+            $c->nama,
+            $c->dapur->nama ?? '-',
+            $c->section ?? '-',
+            (string) ($c->camera_number ?? '-'),
+            $c->status,
+            $c->stream_key ?? '-',
+            optional($c->last_checked_at)->format('Y-m-d H:i:s') ?? '-',
+        ]);
+
+        if ($format === 'pdf') {
+            return view('admin.cctvs.print', compact('cctvs', 'filename'));
+        }
+
+        $xlsx = SimpleXlsxExport::generate($header, $rows, 'Data CCTV');
+
+        return response($xlsx)
+            ->header('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+            ->header('Content-Disposition', "attachment; filename=\"{$filename}.xlsx\"");
     }
 
     public function restore(Request $request, $id)

@@ -1,7 +1,7 @@
-@extends('admin.layouts.app', ['pageTitle' => 'Dashboard Manajerial'])
+@extends('admin.layouts.app', ['pageTitle' => 'Dashboard Pimpinan'])
 
 @section('page_content')
-<x-admin::page-heading title="Dashboard Manajerial" subtitle="Ringkasan kondisi seluruh dapur pangan · {{ now()->translatedFormat('l, d F Y') }}" />
+<x-admin::page-heading title="Dashboard Pimpinan" subtitle="Ringkasan kondisi seluruh dapur pangan · {{ now()->translatedFormat('l, d F Y') }}" />
 
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
     <x-admin::stat-card label="Total Dapur" :value="$stats['total_dapur']" note="Lokasi terdaftar dalam sistem" icon="⌂" />
@@ -13,7 +13,7 @@
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
     <x-admin::stat-card label="Temuan Terbuka" :value="$stats['anomaly_reports_open']" note="Anomali CCTV belum selesai" icon="!" value-class="text-red-800" icon-class="bg-red-100 text-red-800" />
     <x-admin::stat-card label="Kepala Dapur" :value="$stats['total_kepala_dapur']" note="Kepala dapur terdaftar" icon="⌂" />
-    <x-admin::stat-card label="Manajerial" :value="$stats['total_manajerial']" note="Pimpinan" icon="☺" icon-class="bg-blue-100 text-blue-800" />
+    <x-admin::stat-card label="Pimpinan" :value="$stats['total_pimpinan']" note="Akun pimpinan aktif" icon="☺" icon-class="bg-blue-100 text-blue-800" />
 </div>
 
 <x-admin::panel title="Dapur Terpantau" subtitle="Status kamera per dapur" class="mb-4">

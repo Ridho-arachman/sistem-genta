@@ -7,6 +7,8 @@ use App\Enums\LaporanStatus;
 use App\Models\Dapur;
 use App\Models\Laporan;
 use App\Models\User;
+use App\Services\CsvExport;
+use App\Services\SimpleXlsxExport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -16,6 +18,7 @@ class LaporanController extends Controller
 {
     public function index()
     {
+        $user = auth()->user();
         $laporans = Laporan::with(['dapur', 'createdBy'])->latest()->paginate(15);
 
         $badgeMap = [
@@ -37,7 +40,12 @@ class LaporanController extends Controller
             ];
         })->toArray();
 
-        return view('admin.laporan.index', compact('laporans', 'laporanRows'));
+        $prefix = $user->isPimpinan() ? 'pimpinan' : 'admin';
+
+        return view('admin.laporan.index', compact('laporans', 'laporanRows'))
+            ->with('indexRoute', "{$prefix}.laporan.index")
+            ->with('showRoute', "{$prefix}.laporan.show")
+            ->with('exportRoute', "{$prefix}.laporan.export");
     }
 
     public function indexPengawas(Request $request)
@@ -204,6 +212,72 @@ class LaporanController extends Controller
             return view('pengawas.laporan.show', compact('laporan'));
         }
 
-        return view('admin.laporan.show', compact('laporan'));
+        $prefix = $user->isPimpinan() ? 'pimpinan' : 'admin';
+
+        return view('admin.laporan.show', compact('laporan'))
+            ->with('indexRoute', "{$prefix}.laporan.index");
+    }
+
+    public function export(Request $request)
+    {
+        $user = $request->user();
+        if (! $user || ! $user->hasRole(['admin', 'pimpinan'])) {
+            abort(403);
+        }
+
+        $query = Laporan::with('createdBy', 'dapur')->latest();
+
+        if ($request->filled('dapur_id')) {
+            $query->where('dapur_id', $request->dapur_id);
+        }
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+        if ($request->filled('start_date')) {
+            $query->whereDate('created_at', '>=', $request->start_date);
+        }
+        if ($request->filled('end_date')) {
+            $query->whereDate('created_at', '<=', $request->end_date);
+        }
+
+        $laporans = $query->get();
+        $filename = 'laporan-pengawasan-'.now()->format('Ymd_His');
+        $format = $request->get('format', 'xlsx');
+        $header = ['Tanggal', 'Dapur', 'Pengawas', 'Status', 'Catatan', 'Kebersihan', 'Penyimpanan', 'Pengolahan', 'Distribusi', 'Peralatan', 'Latitude', 'Longitude'];
+        $rows = $laporans->map(fn ($l) => [
+            $l->created_at->format('Y-m-d H:i:s'),
+            $l->dapur->nama ?? '-',
+            $l->createdBy->name ?? '-',
+            $l->status->value ?? '-',
+            $l->catatan ?? '-',
+            $l->kebersihan_sanitasi?->value ?? '-',
+            $l->penyimpanan_bahan?->value ?? '-',
+            $l->proses_pengolahan?->value ?? '-',
+            $l->distribusi_makanan?->value ?? '-',
+            $l->peralatan_fasilitas?->value ?? '-',
+            (string) ($l->latitude ?? '-'),
+            (string) ($l->longitude ?? '-'),
+        ]);
+
+        if ($format === 'pdf') {
+            return view('admin.laporan.print', [
+                'laporans' => $laporans,
+                'filename' => $filename,
+            ]);
+        }
+
+        if ($format === 'csv') {
+            $csv = CsvExport::csv($header, $rows);
+
+            return response($csv)
+                ->header('Content-Type', 'text/csv')
+                ->header('Content-Disposition', "attachment; filename=\"{$filename}.csv\"");
+        }
+
+        $xlsx = SimpleXlsxExport::generate($header, $rows, 'Laporan Pengawasan');
+
+        return response($xlsx)
+            ->header('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+            ->header('Content-Disposition', "attachment; filename=\"{$filename}.xlsx\"");
     }
 }

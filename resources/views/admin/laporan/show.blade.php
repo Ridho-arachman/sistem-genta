@@ -99,7 +99,7 @@
     </div>
 
     <div class="mt-6 flex items-center justify-end gap-2">
-        <a href="{{ route('admin.laporan.index') }}" class="btn btn-secondary">Kembali</a>
+        <a href="{{ route($indexRoute ?? 'admin.laporan.index') }}" class="btn btn-secondary">Kembali</a>
     </div>
 
     <!-- Foto Preview Modal (full screen) -->

@@ -31,6 +31,8 @@ class CctvAnomalyReportSeeder extends Seeder
             ['description' => 'Area gudang tertutup keranjang sehingga tidak terpantau.', 'severity' => 'sedang', 'status' => 'diproses'],
             ['description' => 'Video kamera pintu masuk buram saat malam hari.', 'severity' => 'sedang', 'status' => 'selesai'],
             ['description' => 'Kamera terputus setelah pemeliharaan jaringan.', 'severity' => 'rendah', 'status' => 'baru'],
+            ['description' => 'Area distribusi terhalang tumpukan karung sehingga pandangan tertutup.', 'severity' => 'sedang', 'status' => 'diproses'],
+            ['description' => 'Kamera gudang mendeteksi pergerakan di luar jam operasional.', 'severity' => 'tinggi', 'status' => 'baru'],
         ];
 
         foreach ($reports as $index => $report) {

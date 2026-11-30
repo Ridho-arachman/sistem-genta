@@ -20,7 +20,7 @@ class CctvAnomalyReportFactory extends Factory
     {
         return [
             'cctv_id' => Cctv::factory(),
-            'admin_id' => User::factory()->state(['role' => 'admin']),
+            'admin_id' => User::factory()->admin(),
             'description' => fake()->randomElement([
                 'Gambar kamera area masak berkedip dan sinyal sering terputus.',
                 'Area gudang tertutup keranjang sehingga tidak terpantau.',

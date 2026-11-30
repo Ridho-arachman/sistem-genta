@@ -7,6 +7,7 @@ use App\Models\CctvAnomalyReport;
 use App\Models\User;
 use App\Services\CsvExport;
 use App\Services\FcmService;
+use App\Services\SimpleXlsxExport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -65,14 +66,14 @@ class CctvAnomalyReportController extends Controller
                 'status' => 'baru',
             ]);
 
-            // Notify manajerial
-            $this->notifyManajerial($anomaly);
+            // Notify pimpinan
+            $this->notifyPimpinan($anomaly);
 
             return redirect()->route('admin.cctv-anomalies.index')->with('status', 'Laporan anomali CCTV berhasil dibuat.');
         });
     }
 
-    // All roles (read-only for manajerial/kepala_dapur)
+    // All roles (read-only for pimpinan/kepala_dapur)
     public function index(Request $request)
     {
         $this->authorize('viewAny', CctvAnomalyReport::class);
@@ -128,7 +129,7 @@ class CctvAnomalyReportController extends Controller
         return redirect()->back()->with('status', 'Status anomali diperbarui.');
     }
 
-    // Export for admin/manajerial
+    // Export for admin/pimpinan
     public function export(Request $request)
     {
         $this->authorize('export', CctvAnomalyReport::class);
@@ -168,32 +169,39 @@ class CctvAnomalyReportController extends Controller
             ]);
         }
 
-        // CSV
-        $csv = CsvExport::csv(
-            ['Tanggal', 'CCTV', 'Dapur', 'Area/Kamera', 'Deskripsi', 'Severity', 'Status', 'Dilaporkan Oleh'],
-            $anomalies->map(fn ($a) => [
-                $a->created_at->format('Y-m-d H:i:s'),
-                $a->cctv->nama,
-                $a->cctv->dapur->nama,
-                $a->cctv->section ?? '-',
-                $a->description,
-                ucfirst($a->severity),
-                ucfirst($a->status),
-                $a->admin->name,
-            ])
-        );
+        $rows = $anomalies->map(fn ($a) => [
+            $a->created_at->format('Y-m-d H:i:s'),
+            $a->cctv->nama,
+            $a->cctv->dapur->nama,
+            $a->cctv->section ?? '-',
+            $a->description,
+            ucfirst($a->severity),
+            ucfirst($a->status),
+            $a->admin->name,
+        ]);
+        $header = ['Tanggal', 'CCTV', 'Dapur', 'Area/Kamera', 'Deskripsi', 'Severity', 'Status', 'Dilaporkan Oleh'];
+
+        if ($format === 'xlsx') {
+            $xlsx = SimpleXlsxExport::generate($header, $rows, 'Anomali CCTV');
+
+            return response($xlsx)
+                ->header('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+                ->header('Content-Disposition', "attachment; filename=\"{$filename}.xlsx\"");
+        }
+
+        $csv = CsvExport::csv($header, $rows);
 
         return response($csv)
             ->header('Content-Type', 'text/csv')
             ->header('Content-Disposition', "attachment; filename=\"{$filename}.csv\"");
     }
 
-    private function notifyManajerial(CctvAnomalyReport $anomaly)
+    private function notifyPimpinan(CctvAnomalyReport $anomaly)
     {
-        $manajerials = User::where('role', 'manajerial')->get();
+        $pimpinans = User::where('role', 'pimpinan')->get();
 
-        foreach ($manajerials as $m) {
-            $this->fcm->sendToUser($m->id, [
+        foreach ($pimpinans as $pimpinan) {
+            $this->fcm->sendToUser($pimpinan->id, [
                 'title' => '🚨 Anomali CCTV Terdeteksi',
                 'body' => "CCTV {$anomaly->cctv->display_name} di {$anomaly->cctv->dapur->nama}: {$anomaly->description}",
                 'icon' => 'ic_stat_icon_config_sample',

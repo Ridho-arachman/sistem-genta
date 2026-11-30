@@ -9,7 +9,11 @@
     $user = auth()->user();
     $isApp = str_contains(request()->header('User-Agent'), 'GentaCapacitor')
         || request()->cookie('capacitor_app') === '1';
-    $brandSubText = $isApp && $user->isKepalaDapur() ? 'KEPALA DAPUR' : 'ADMIN PANEL';
+    $brandSubText = match (true) {
+        $isApp && $user->isKepalaDapur() => 'KEPALA DAPUR',
+        $user->isPimpinan() => 'PIMPINAN',
+        default => 'ADMIN PANEL',
+    };
     $adminMenuItems = [
         ['label' => 'Dashboard', 'route' => 'admin.dashboard', 'icon' => 'squares-2x2', 'match' => 'admin.dashboard'],
         ['label' => 'Data Dapur', 'route' => 'admin.dapurs.index', 'icon' => 'home', 'match' => 'admin.dapurs*'],
@@ -17,11 +21,12 @@
         ['label' => 'Laporan Pengawasan', 'route' => 'admin.laporan.index', 'icon' => 'document-text', 'match' => 'admin.laporan*'],
         ['label' => 'Manajemen Pengguna', 'route' => 'admin.users', 'icon' => 'users', 'match' => 'admin.users*'],
     ];
-    $managerMenuItems = [
-        ['label' => 'Dashboard', 'route' => 'manajerial.dashboard', 'icon' => 'squares-2x2', 'match' => 'manajerial.dashboard'],
-        ['label' => 'Data Dapur', 'route' => 'manajerial.dapurs.index', 'icon' => 'home', 'match' => 'manajerial.dapurs*'],
-        ['label' => 'Monitoring CCTV', 'route' => 'manajerial.cctvs.index', 'icon' => 'video', 'match' => ['manajerial.cctvs.*', 'manajerial.cctv-anomalies.*']],
-        ['label' => 'Inspeksi', 'route' => 'manajerial.inspeksi.index', 'icon' => 'document-text', 'match' => 'manajerial.inspeksi*'],
+    $pimpinanMenuItems = [
+        ['label' => 'Dashboard', 'route' => 'pimpinan.dashboard', 'icon' => 'squares-2x2', 'match' => 'pimpinan.dashboard'],
+        ['label' => 'Data Dapur', 'route' => 'pimpinan.dapurs.index', 'icon' => 'home', 'match' => 'pimpinan.dapurs*'],
+        ['label' => 'Monitoring CCTV', 'route' => 'pimpinan.cctvs.index', 'icon' => 'video', 'match' => ['pimpinan.cctvs.*', 'pimpinan.cctv-anomalies.*']],
+        ['label' => 'Inspeksi', 'route' => 'pimpinan.inspeksi.index', 'icon' => 'document-text', 'match' => 'pimpinan.inspeksi*'],
+        ['label' => 'Laporan Pengawasan', 'route' => 'pimpinan.laporan.index', 'icon' => 'clipboard', 'match' => 'pimpinan.laporan*'],
     ];
     $kepalaDapurMenuItems = [
         ['label' => 'Dashboard', 'route' => 'kepala-dapur.dashboard', 'icon' => 'squares-2x2', 'match' => 'kepala-dapur.dashboard'],
@@ -30,19 +35,17 @@
     ];
     $menuItems = match (true) {
         $user->isAdmin() => $adminMenuItems,
-        $user->isManajerial() => $managerMenuItems,
+        $user->isPimpinan() => $pimpinanMenuItems,
         $user->isKepalaDapur() => $kepalaDapurMenuItems,
         default => [],
     };
     $profileRoute = match (true) {
         $user->isAdmin() => 'admin.settings.profile',
-        $user->isManajerial() => 'manajerial.settings',
         $user->isKepalaDapur() => 'kepala-dapur.settings',
         default => null,
     };
     $systemItems = match (true) {
         $user->isAdmin() => [['label' => 'Pengaturan', 'route' => 'admin.settings', 'icon' => 'cog', 'match' => 'admin.settings']],
-        $user->isManajerial() => [['label' => 'Pengaturan', 'route' => 'manajerial.settings', 'icon' => 'cog', 'match' => 'manajerial.settings']],
         $user->isKepalaDapur() => [['label' => 'Pengaturan', 'route' => 'kepala-dapur.settings', 'icon' => 'cog', 'match' => 'kepala-dapur.settings']],
         default => [],
     };

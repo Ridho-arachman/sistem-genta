@@ -11,7 +11,7 @@ class RestrictPlatformAccess
     /**
      * Aturan akses platform per role:
      * - pengawas & kepala_dapur: hanya aplikasi mobile (Capacitor)
-     * - admin & manajerial: hanya web/desktop browser
+     * - admin & pimpinan: hanya web/desktop browser
      * - api/* (Sanctum mobile) dilewati.
      */
     public function handle(Request $request, Closure $next): Response
@@ -33,7 +33,7 @@ class RestrictPlatformAccess
             'pengawas' => 'pengawas',
             'kepala_dapur' => 'kepala dapur',
             'admin' => 'admin',
-            'manajerial' => 'manajerial',
+            'pimpinan' => 'pimpinan',
             default => $user->role,
         };
 
@@ -51,8 +51,8 @@ class RestrictPlatformAccess
                 ->withErrors(['email' => 'Akun '.$roleLabel.' hanya dapat diakses melalui aplikasi mobile.']);
         }
 
-        // admin & manajerial: web/desktop-only
-        if ($user->isAdmin() || $user->isManajerial()) {
+        // admin & pimpinan: web/desktop-only
+        if ($user->isAdmin() || $user->isPimpinan()) {
             if (! $isMobileApp) {
                 return $next($request);
             }

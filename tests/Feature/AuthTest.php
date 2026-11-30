@@ -66,11 +66,11 @@ test('pengawas cannot access pengawas dashboard via web', function () {
         ->assertSessionHasErrors('email');
 });
 
-test('manajerial can access manajerial dashboard', function () {
-    $manajerial = User::factory()->create(['role' => 'manajerial', 'password' => bcrypt('password123')]);
+test('pimpinan can access pimpinan dashboard', function () {
+    $pimpinan = User::factory()->create(['role' => 'pimpinan', 'password' => bcrypt('password123')]);
 
-    $this->actingAs($manajerial)
-        ->get(route('manajerial.dashboard'))
+    $this->actingAs($pimpinan)
+        ->get(route('pimpinan.dashboard'))
         ->assertOk();
 });
 
@@ -129,12 +129,12 @@ test('admin cannot access admin dashboard via app', function () {
         ->assertSessionHasErrors('email');
 });
 
-test('manajerial cannot access manajerial dashboard via app', function () {
-    $manajerial = User::factory()->create(['role' => 'manajerial', 'password' => bcrypt('password123')]);
+test('pimpinan cannot access pimpinan dashboard via app', function () {
+    $pimpinan = User::factory()->create(['role' => 'pimpinan', 'password' => bcrypt('password123')]);
 
     $this->withHeaders(['User-Agent' => 'GentaCapacitor'])
-        ->actingAs($manajerial)
-        ->get(route('manajerial.dashboard'))
+        ->actingAs($pimpinan)
+        ->get(route('pimpinan.dashboard'))
         ->assertRedirect(route('login'))
         ->assertSessionHasErrors('email');
 });

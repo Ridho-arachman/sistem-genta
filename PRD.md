@@ -5,13 +5,13 @@
 ## Ringkasan
 Aplikasi web + mobile untuk pengawasan operasional dapur Pangan Banten (Program MBG).
 ~**400 dapur**, @ 3–5 kamera CCTV (**±1.600 kamera**), 1 pengawas untuk tiap **5 dapur**,
-pimpinan (manajerial) melihat dashboard read-only.
+pimpinan (pimpinan) melihat dashboard read-only.
 
 ## Pengguna & peran
 | Peran | Akses | Catatan |
 |---|---|---|
 | `admin` | penuh (users, dapur, CCTV, laporan, anomaly, pengaturan) | 1–beberapa orang |
-| `manajerial` | read-only (dashboard, dapur, CCTV, anomaly, inspeksi, ekspor) | pimpinan |
+| `pimpinan` | read-only (dashboard, dapur, CCTV, anomaly, inspeksi, ekspor) | pimpinan |
 | `pengawas` | mobile app-only (web diblokir), inspeksi, laporan | 1 per 5 dapur |
 | `kepala_dapur` | mobile app-only (web diblokir), read-only dashboard/dapur/CCTV | per dapur |
 
@@ -21,7 +21,7 @@ pimpinan (manajerial) melihat dashboard read-only.
 3. Laporan pengawasan harian (`laporans` + `laporan_hasil` + selfie disimpan sebagai file, kolom hanya berisi path).
 4. Inspeksi (check-in/check-out + export).
 5. Anomaly CCTV, FCM push notification, mobile API (Sanctum).
-6. Dashboard pimpinan: ringkas (manajerial, `kepala-dapur`), masih read-only sederhana.
+6. Dashboard pimpinan: ringkas (pimpinan, `kepala-dapur`), masih read-only sederhana.
 
 ## Non-goals
 - **Rekaman video** tidak dipegang sistem ini. NVR hardware milik tim hardware.

@@ -62,10 +62,10 @@ class UserFactory extends Factory
         ]);
     }
 
-    public function manajerial(): static
+    public function pimpinan(): static
     {
         return $this->state(fn (array $attributes) => [
-            'role' => 'manajerial',
+            'role' => 'pimpinan',
         ]);
     }
 

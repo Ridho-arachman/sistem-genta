@@ -28,11 +28,11 @@ test('halaman profil standalone tetap tampil batal ke dashboard', function () {
         ->assertDontSee('close-profile-modal');
 });
 
-test('manajerial dashboard tetap pakai tautan profil, bukan modal', function () {
-    $manajerial = User::factory()->manajerial()->create();
+test('pimpinan dashboard tetap pakai tautan profil, bukan modal', function () {
+    $pimpinan = User::factory()->pimpinan()->create();
 
-    $response = $this->actingAs($manajerial)
-        ->get(route('manajerial.dashboard'))
+    $response = $this->actingAs($pimpinan)
+        ->get(route('pimpinan.dashboard'))
         ->assertOk();
 
     $response->assertDontSee('open-profile-modal');

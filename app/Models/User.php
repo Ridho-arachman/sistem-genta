@@ -112,7 +112,7 @@ class User extends Authenticatable
     // Helper to get all dapur IDs user can access
     public function getAccessibleDapurIds(): array
     {
-        if ($this->isAdmin() || $this->isManajerial()) {
+        if ($this->isAdmin() || $this->isPimpinan()) {
             return Dapur::pluck('id')->toArray();
         }
 
@@ -130,7 +130,7 @@ class User extends Authenticatable
     // Check if user can access specific dapur
     public function canAccessDapur(string $dapurId): bool
     {
-        if ($this->isAdmin() || $this->isManajerial()) {
+        if ($this->isAdmin() || $this->isPimpinan()) {
             return true;
         }
 
@@ -147,9 +147,9 @@ class User extends Authenticatable
         return $this->role === 'pengawas';
     }
 
-    public function isManajerial(): bool
+    public function isPimpinan(): bool
     {
-        return $this->role === 'manajerial';
+        return $this->role === 'pimpinan';
     }
 
     public function isKepalaDapur(): bool
@@ -197,7 +197,7 @@ class User extends Authenticatable
                 ? $this->dapurs->pluck('nama')->implode(', ')
                 : '-',
             'kepala_dapur' => $this->dapur_id ? 'Dapur sendiri' : '-',
-            'manajerial' => 'Dashboard & laporan',
+            'pimpinan' => 'Dashboard & laporan',
             default => '-',
         };
     }
@@ -208,7 +208,7 @@ class User extends Authenticatable
             'admin' => 'Admin',
             'pengawas' => 'Pengawas',
             'kepala_dapur' => 'Kepala Dapur',
-            'manajerial' => 'Pimpinan',
+            'pimpinan' => 'Pimpinan',
             default => ucfirst($this->role),
         };
     }

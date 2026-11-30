@@ -16,7 +16,9 @@ class CctvSeeder extends Seeder
         return [
             ['nama' => 'Area Masak', 'section' => 'Dapur', 'status' => 'online'],
             ['nama' => 'Gudang Bahan', 'section' => 'Gudang', 'status' => 'online'],
-            ['nama' => 'Pintu Masuk', 'section' => 'Pintu Masuk', 'status' => $dapurIndex % 4 === 0 ? 'maintenance' : 'offline'],
+            ['nama' => 'Pintu Masuk', 'section' => 'Pintu Masuk', 'status' => $dapurIndex % 4 === 0 ? 'maintenance' : 'online'],
+            ['nama' => 'Ruang Penyimpanan', 'section' => 'Gudang', 'status' => $dapurIndex % 3 === 0 ? 'offline' : 'online'],
+            ['nama' => 'Area Distribusi', 'section' => 'Distribusi', 'status' => 'online'],
         ];
     }
 
@@ -33,7 +35,7 @@ class CctvSeeder extends Seeder
             foreach ($this->cameras($dapurIndex) as $cameraNumber => $camera) {
                 Cctv::query()->create([
                     'dapur_id' => $dapur->id,
-                    'nama' => $camera['nama'].' Cam '.($cameraNumber + 1),
+                    'nama' => $camera['nama'],
                     'rtsp_url' => sprintf(
                         'rtsp://admin:genta123@192.168.%d.%d:554/Streaming/Channels/101',
                         10 + $dapurIndex,

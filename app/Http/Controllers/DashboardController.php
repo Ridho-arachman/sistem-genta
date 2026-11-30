@@ -21,7 +21,7 @@ class DashboardController extends Controller
         return match (true) {
             $user->isAdmin() => redirect()->route('admin.dashboard'),
             $user->isPengawas() => redirect()->route('pengawas.dashboard'),
-            $user->isManajerial() => redirect()->route('manajerial.dashboard'),
+            $user->isPimpinan() => redirect()->route('pimpinan.dashboard'),
             $user->isKepalaDapur() => redirect()->route('kepala-dapur.dashboard'),
             default => abort(403),
         };
@@ -46,11 +46,11 @@ class DashboardController extends Controller
         return view('pengawas.dashboard', compact('dapurs', 'stats'));
     }
 
-    public function manajerial()
+    public function pimpinan()
     {
         $stats = [
             'total_pengawas' => User::where('role', 'pengawas')->active()->count(),
-            'total_manajerial' => User::where('role', 'manajerial')->active()->count(),
+            'total_pimpinan' => User::where('role', 'pimpinan')->active()->count(),
             'total_kepala_dapur' => User::where('role', 'kepala_dapur')->active()->count(),
             'total_dapur' => Dapur::count(),
             'total_cctv' => Cctv::count(),
@@ -64,7 +64,7 @@ class DashboardController extends Controller
         $dapurs = Dapur::with('cctvs')->get();
         $recentLaporans = Laporan::with('createdBy', 'dapur')->latest()->limit(10)->get();
 
-        return view('manajerial.dashboard', compact('stats', 'dapurs', 'recentLaporans'));
+        return view('pimpinan.dashboard', compact('stats', 'dapurs', 'recentLaporans'));
     }
 
     public function kepalaDapur(Request $request)

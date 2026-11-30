@@ -1,11 +1,16 @@
 @extends('admin.layouts.app', ['pageTitle' => 'Laporan Pengawasan'])
 
 @section('page_content')
+@php $exportRoute = $exportRoute ?? 'admin.inspeksi.export'; @endphp
 <x-admin::page-heading title="Laporan Pengawasan" subtitle="Rekap inspeksi dan tindak lanjut">
     <x-slot:actions>
-        <a href="{{ route('admin.inspeksi.export', ['format' => 'xlsx']) }}" class="btn btn-primary">
+        <a href="{{ route($exportRoute, array_merge(request()->query(), ['format' => 'xlsx'])) }}" class="btn btn-primary">
             <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
             Excel
+        </a>
+        <a href="{{ route($exportRoute, array_merge(request()->query(), ['format' => 'pdf'])) }}" class="btn btn-secondary">
+            <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+            PDF
         </a>
     </x-slot:actions>
 </x-admin::page-heading>
@@ -123,7 +128,7 @@
                             <span class="badge" :class="row.badgeClass" x-text="row.status"></span>
                         </td>
                         <td>
-                            <a :href="'/admin/laporan/' + row.id" class="text-[var(--color-primary)] hover:underline text-sm font-medium">Lihat</a>
+                            <a :href="`{{ route($showRoute ?? 'admin.laporan.show', ':id') }}`.replace(':id', row.id)" class="text-[var(--color-primary)] hover:underline text-sm font-medium">Lihat</a>
                         </td>
                     </tr>
                 </template>

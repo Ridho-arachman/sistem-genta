@@ -14,7 +14,7 @@
 - [x] Dokumen disinkronkan dengan kode: policy/service yang dihapus, `selfie_photo` sebagai path, angka suite, jadwal health check "tiap menit"
 
 ## Selesai (2026-11-18, lanjutan)
-- [x] Sidebar `admin/layouts/app.blade.php` role-aware (manajerial/kepala-dapur punya menu lengkap; sebelumnya ngarah ke halaman 403)
+- [x] Sidebar `admin/layouts/app.blade.php` role-aware (pimpinan/kepala-dapur punya menu lengkap; sebelumnya ngarah ke halaman 403)
 - [x] Hapus dead-code `FcmService::sendAbsensiReminder()` (Absensi sudah dihapus sejak 2026-11-02)
 
 ## Selesai (2026-11-18)
@@ -55,4 +55,4 @@
 ## Catatan pengguna
 - "Data sekarang masih dev" — perubahan destruktif boleh, tapi backup dulu (`scripts/backup-db.sh`).
 - User menangani workaround ISP/NAT sendiri untuk RTSP port-forward.
-- Dashboard pimpinan (`manajerial`/`kepala-dapur`) sengaja read-only minimal; desain penuh nanti.
+- Dashboard pimpinan (`pimpinan`/`kepala-dapur`) sengaja read-only minimal; desain penuh nanti.

@@ -44,13 +44,13 @@
 
 GENTA Pangan Banten adalah sistem pengawasan operasional program Makan Bergizi Gratis (MBG) di Provinsi Banten. Masalah yang dipecahkan: data dapur, kamera CCTV, laporan pengawas, dan anomali CCTV selama ini terpencar dan tidak bisa dipantau dari satu tempat. GENTA menyatukannya dalam satu aplikasi web internal — pendataan dapur dan CCTV, health check kamera otomatis, alur laporan hingga tindak lanjut anomali, serta API untuk aplikasi mobile pengawas.
 
-Sistem dipakai empat peran: `admin` (kelola seluruh data), `manajerial` (pemantauan dan ekspor), `pengawas` (laporan lapangan), dan `kepala_dapur` (status dapur sendiri).
+Sistem dipakai empat peran: `admin` (kelola seluruh data), `pimpinan` (pemantauan dan ekspor), `pengawas` (laporan lapangan), dan `kepala_dapur` (status dapur sendiri).
 
 Status saat ini: **pengembangan menuju pilot** — belum dipakai penuh di produksi. Urutan rilis dan sisa pekerjaan dilacak di [TASKS.md](TASKS.md) serta [board Kanban](https://github.com/users/Ridho-arachman/projects/17); riwayat perubahan ada di [CHANGELOG.md](CHANGELOG.md).
 
 ## Ringkasan
 
-Aplikasi dibangun di atas Laravel 13 dengan empat panel pengguna yang terpisah sesuai peran: administrator, manajerial, pengawas lapangan, dan kepala dapur.
+Aplikasi dibangun di atas Laravel 13 dengan empat panel pengguna yang terpisah sesuai peran: administrator, pimpinan, pengawas lapangan, dan kepala dapur.
 
 ## Fitur Utama
 
@@ -70,7 +70,7 @@ Aplikasi dibangun di atas Laravel 13 dengan empat panel pengguna yang terpisah s
 
 ## Peran dan Hak Akses
 
-| Modul | `admin` | `manajerial` | `pengawas` | `kepala_dapur` |
+| Modul | `admin` | `pimpinan` | `pengawas` | `kepala_dapur` |
 | --- | :---: | :---: | :---: | :---: |
 | Dashboard | Lihat | Lihat | Lihat | Lihat |
 | Dapur | Kelola | Lihat | Detail saja | Lihat |
@@ -83,7 +83,7 @@ Aplikasi dibangun di atas Laravel 13 dengan empat panel pengguna yang terpisah s
 
 Otorisasi diterapkan melalui `RoleMiddleware` pada level rute, dan `Policy`/`$this->authorize()` di level model (`CctvAnomalyReportPolicy`, `LaporanPolicy`).
 
-> Akses dibatasi per platform lewat `RestrictPlatformAccess` (`restrict.platform`): `pengawas` dan `kepala_dapur` hanya bisa lewat aplikasi mobile Capacitor (`User-Agent` `GentaCapacitor` atau cookie `capacitor_app=1`), sedangkan `admin` dan `manajerial` hanya lewat web/desktop browser. Akses dari platform yang salah akan di-logout dan diarahkan ke login. Karena itu, modul CCTV/Anomali untuk pengawas hanya tersedia via aplikasi mobile.
+> Akses dibatasi per platform lewat `RestrictPlatformAccess` (`restrict.platform`): `pengawas` dan `kepala_dapur` hanya bisa lewat aplikasi mobile Capacitor (`User-Agent` `GentaCapacitor` atau cookie `capacitor_app=1`), sedangkan `admin` dan `pimpinan` hanya lewat web/desktop browser. Akses dari platform yang salah akan di-logout dan diarahkan ke login. Karena itu, modul CCTV/Anomali untuk pengawas hanya tersedia via aplikasi mobile.
 
 ## Arsitektur
 
@@ -122,7 +122,7 @@ app/
 
 resources/views/
 ├── admin/                    # Panel administrator
-├── manajerial/               # Panel manajerial
+├── pimpinan/               # Panel pimpinan
 ├── pengawas/                 # Panel pengawas
 ├── kepala-dapur/             # Panel kepala dapur
 ├── auth/                     # Halaman autentikasi
@@ -299,7 +299,7 @@ Setelah menjalankan `php artisan db:seed` lewat shell container `app` (atau `php
 | Email | Password | Peran |
 | --- | --- | --- |
 | `admin@test.com` | `password` | Administrator |
-| `manajerial@test.com` | `password` | Manajerial |
+| `pimpinan@test.com` | `password` | Pimpinan |
 | `pengawas@test.com` | `password` | Pengawas |
 | `pengawas2@test.com` | `password` | Pengawas |
 | `pengawas3@test.com` | `password` | Pengawas |

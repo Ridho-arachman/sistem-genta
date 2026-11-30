@@ -1,7 +1,7 @@
 @extends('admin.layouts.app', ['pageTitle' => 'Manajemen User'])
 
 @section('page_content')
-<x-admin::page-heading title="Manajemen User" subtitle="Kelola user pengawas, manajerial, dan kepala dapur" title-class="text-2xl font-extrabold text-[var(--color-secondary)]">
+<x-admin::page-heading title="Manajemen User" subtitle="Kelola user pengawas, pimpinan, dan kepala dapur" title-class="text-2xl font-extrabold text-[var(--color-secondary)]">
     <x-slot:actions>
         <a href="{{ route('admin.users.archive') }}"
            class="btn btn-secondary">
@@ -32,7 +32,7 @@
                     <select id="role" name="role" class="select select-bordered w-full pr-10" aria-label="Filter role">
                         <option value="">Semua Role</option>
                         <option value="pengawas" {{ request('role') === 'pengawas' ? 'selected' : '' }}>Pengawas</option>
-                        <option value="manajerial" {{ request('role') === 'manajerial' ? 'selected' : '' }}>Manajerial</option>
+                        <option value="pimpinan" {{ request('role') === 'pimpinan' ? 'selected' : '' }}>Pimpinan</option>
                         <option value="kepala_dapur" {{ request('role') === 'kepala_dapur' ? 'selected' : '' }}>Kepala Dapur</option>
                         <option value="admin" {{ request('role') === 'admin' ? 'selected' : '' }}>Admin</option>
                     </select>
@@ -87,7 +87,7 @@
                             <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold truncate
                                 @if($user->role === 'admin') bg-[var(--color-primary)]/15 text-[var(--color-primary)]
                                 @elseif($user->role === 'pengawas') bg-[#22C55E15] text-[#166534]
-                                @elseif($user->role === 'manajerial') bg-[#F59E0B15] text-[#854D0E]
+                                @elseif($user->role === 'pimpinan') bg-[#F59E0B15] text-[#854D0E]
                                 @else bg-[var(--color-border)] text-[var(--color-text-muted)]
                                 @endif">
                                 {{ $user->role_label }}

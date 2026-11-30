@@ -9,6 +9,9 @@ use Illuminate\Database\Seeder;
 
 class LaporanSeeder extends Seeder
 {
+    /** @var string */
+    private const SELFIE_PLACEHOLDER = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
     /**
      * @return array<int, string>
      */
@@ -52,7 +55,7 @@ class LaporanSeeder extends Seeder
         }
 
         $dapurs = Dapur::query()->orderBy('nama')->get();
-        $pengawas = User::query()->where('role', 'pengawas')->orderBy('nama')->get();
+        $pengawas = User::query()->where('role', 'pengawas')->with('dapurs')->orderBy('nama')->get();
 
         if ($dapurs->isEmpty() || $pengawas->isEmpty()) {
             return;
@@ -62,17 +65,21 @@ class LaporanSeeder extends Seeder
         $catatan = $this->catatan();
         $koordinat = $this->koordinat();
 
-        for ($index = 0; $index < 12; $index++) {
-            $dapur = $dapurs[$index % $dapurs->count()];
-            $creator = $pengawas[$index % $pengawas->count()];
-            $point = $koordinat[$index % count($koordinat)];
-            $createdAt = now()->subDays($index * 3);
+        for ($index = 0; $index < 16; $index++) {
+            $dapurOffset = $index % $dapurs->count();
+            $round = intdiv($index, $dapurs->count());
+            $dapur = $dapurs[$dapurOffset];
+            $creator = $pengawas->first(
+                fn (User $user) => $user->dapurs->contains($dapur->id)
+            ) ?? $pengawas[$index % $pengawas->count()];
+            $point = $koordinat[$dapurOffset];
+            $createdAt = now()->subDays($round * 9 + $dapurOffset);
 
             Laporan::query()->create([
                 'dapur_id' => $dapur->id,
-                'status' => $statuses[$index % count($statuses)],
+                'status' => $statuses[($index + $round) % count($statuses)],
                 'catatan' => $catatan[$index % count($catatan)],
-                'selfie_photo' => null,
+                'selfie_photo' => self::SELFIE_PLACEHOLDER,
                 'latitude' => $point['lat'],
                 'longitude' => $point['lng'],
                 'address' => $dapur->alamat,
