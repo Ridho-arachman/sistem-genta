@@ -7,6 +7,7 @@ use App\Jobs\CctvHealthCheckJob;
 use App\Models\Cctv;
 use App\Models\Dapur;
 use App\Services\MediaMtxClient;
+use App\Services\MultiSheetXlsxExport;
 use App\Services\SimpleXlsxExport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -250,7 +251,41 @@ class CctvController extends Controller
             return view('admin.cctvs.print', compact('grouped', 'filename'));
         }
 
-        $xlsx = SimpleXlsxExport::generate($header, $rows, 'Data CCTV');
+        // Excel: one sheet per Kabupaten/Kota, grouped by Kecamatan -> Dapur
+        $sheetGroups = [];
+        foreach ($cctvs as $cctv) {
+            $dapur = $cctv->dapur;
+            $kab = $dapur->kabupaten_kota ?? '-';
+            $kec = $dapur->kecamatan ?? '-';
+            $dapurNama = $dapur->nama ?? '-';
+
+            if (! isset($sheetGroups[$kab])) {
+                $sheetGroups[$kab] = ['name' => $kab, 'groups' => []];
+            }
+            if (! isset($sheetGroups[$kab]['groups'][$kec])) {
+                $sheetGroups[$kab]['groups'][$kec] = ['name' => $kec, 'groups' => []];
+            }
+            if (! isset($sheetGroups[$kab]['groups'][$kec]['groups'][$dapurNama])) {
+                $sheetGroups[$kab]['groups'][$kec]['groups'][$dapurNama] = ['name' => $dapurNama, 'rows' => []];
+            }
+
+            $sheetGroups[$kab]['groups'][$kec]['groups'][$dapurNama]['rows'][] = [
+                'values' => [
+                    $cctv->nama,
+                    $cctv->section ?? '-',
+                    (string) ($cctv->camera_number ?? '-'),
+                    $cctv->status,
+                    $cctv->stream_key ?? '-',
+                    optional($cctv->last_checked_at)->format('d/m/Y H:i:s') ?? '-',
+                ],
+                'style' => $cctv->status,
+            ];
+        }
+
+        // Flatten sheetGroups to indexed array
+        $sheetList = array_values($sheetGroups);
+
+        $xlsx = MultiSheetXlsxExport::generate($sheetList, $filename . '.xlsx');
 
         return response($xlsx)
             ->header('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
