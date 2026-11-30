@@ -5,12 +5,12 @@ namespace App\Services;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx as XlsxWriter;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
-use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Font;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 
 /**
- * Generate multi-sheet XLSX with simple grouping.
+ * Generate multi-sheet XLSX with simple grouping and styling.
  *
  * Data structure:
  * [
@@ -61,27 +61,37 @@ class MultiSheetXlsxExport
             foreach ($columns as $colIndex => $colName) {
                 $colLetter = self::columnLetter($colIndex + 1);
                 $sheet->setCellValue($colLetter . $row, $colName);
-                $sheet->getStyle($colLetter . $row)->getFont()->setBold(true);
             }
+            // Style header row: black background, white bold text, border
+            $sheet->getStyle('A' . $row . ':' . self::columnLetter(7) . $row)
+                ->getFont()->setBold(true)->setColor(new \PhpOffice\PhpSpreadsheet\Style\Color('FFFFFFFF'));
+            $sheet->getStyle('A' . $row . ':' . self::columnLetter(7) . $row)
+                ->getFill()->setFillType(Fill::FILL_SOLID)
+                ->getStartColor()->setRGB('FF1A1A1A');
+            $sheet->getStyle('A' . $row . ':' . self::columnLetter(7) . $row)
+                ->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
             $row++;
 
             foreach ($sheetGroup['groups'] as $kecamatanGroup) {
                 // Kecamatan header row
                 $sheet->mergeCells('A' . $row . ':' . self::columnLetter(7) . $row);
                 $sheet->setCellValue('A' . $row, $kecamatanGroup['name']);
-                $sheet->getStyle('A' . $row)->getFont()->setBold(true);
+                $sheet->getStyle('A' . $row)->getFont()->setBold(true)->setColor(new \PhpOffice\PhpSpreadsheet\Style\Color('FFFFFFFF'));
                 $sheet->getStyle('A' . $row)->getFill()->setFillType(Fill::FILL_SOLID);
                 $sheet->getStyle('A' . $row)->getFill()->getStartColor()->setRGB('FFE50000');
-                $sheet->getStyle('A' . $row)->getFont()->getColor()->setARGB('FFFFFFFF');
+                $sheet->getStyle('A' . $row . ':' . self::columnLetter(7) . $row)
+                    ->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
                 $row++;
 
                 foreach ($kecamatanGroup['groups'] as $dapurGroup) {
                     // Dapur header row
                     $sheet->mergeCells('A' . $row . ':' . self::columnLetter(7) . $row);
                     $sheet->setCellValue('A' . $row, $dapurGroup['name']);
-                    $sheet->getStyle('A' . $row)->getFont()->setBold(true);
+                    $sheet->getStyle('A' . $row)->getFont()->setBold(true)->setColor(new \PhpOffice\PhpSpreadsheet\Style\Color('FF000000'));
                     $sheet->getStyle('A' . $row)->getFill()->setFillType(Fill::FILL_SOLID);
                     $sheet->getStyle('A' . $row)->getFill()->getStartColor()->setRGB('FFF8F8F8');
+                    $sheet->getStyle('A' . $row . ':' . self::columnLetter(7) . $row)
+                        ->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
                     $row++;
 
                     foreach ($dapurGroup['rows'] as $cctvRow) {
@@ -91,6 +101,9 @@ class MultiSheetXlsxExport
                         foreach ($values as $colIndex => $val) {
                             $colLetter = self::columnLetter($colIndex + 1);
                             $sheet->setCellValue($colLetter . $row, $val);
+                            // Border for data cells
+                            $sheet->getStyle($colLetter . $row)
+                                ->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
                         }
 
                         // Color the status cell
@@ -115,6 +128,9 @@ class MultiSheetXlsxExport
             foreach (range('A', 'G') as $col) {
                 $sheet->getColumnDimension($col)->setAutoSize(true);
             }
+
+            // Freeze top row (header) so it stays visible when scrolling
+            $sheet->freezePane('A2');
         }
 
         // Save to temp file
