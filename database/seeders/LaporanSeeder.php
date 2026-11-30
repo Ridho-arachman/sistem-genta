@@ -55,13 +55,13 @@ class LaporanSeeder extends Seeder
         }
 
         $dapurs = Dapur::query()->orderBy('nama')->get();
-        $pengawas = User::query()->where('role', 'pengawas')->with('dapurs')->orderBy('nama')->get();
+        $pengawas = User::query()->where('role', 'pengawas')->with('dapurs')->orderBy('name')->get();
 
         if ($dapurs->isEmpty() || $pengawas->isEmpty()) {
             return;
         }
 
-        $statuses = ['selesai', 'diperiksa', 'temuan', 'tindak lanjut'];
+        $states = ['selesai', 'diperiksa', 'temuan', 'tindakLanjut'];
         $catatan = $this->catatan();
         $koordinat = $this->koordinat();
 
@@ -75,9 +75,10 @@ class LaporanSeeder extends Seeder
             $point = $koordinat[$dapurOffset];
             $createdAt = now()->subDays($round * 9 + $dapurOffset);
 
-            Laporan::query()->create([
+            $state = $states[($index + $round) % count($states)];
+
+            Laporan::factory()->{$state}()->create([
                 'dapur_id' => $dapur->id,
-                'status' => $statuses[($index + $round) % count($statuses)],
                 'catatan' => $catatan[$index % count($catatan)],
                 'selfie_photo' => self::SELFIE_PLACEHOLDER,
                 'latitude' => $point['lat'],
