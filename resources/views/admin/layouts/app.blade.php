@@ -54,7 +54,7 @@
 @section('header')
 <div>
     <x-navbar-web
-        :profile-route="$profileRoute ?? 'admin.settings.profile'"
+        :profile-route="$profileRoute"
         :profile-modal="$user->isAdmin()"
         :show-hamburger="!$isApp"
         :show-mode-badge="false"
@@ -94,6 +94,7 @@
             @endforeach
         </ul>
 
+        @if ($systemItems !== [])
         <ul class="gap-0.5 mt-5">
             <li class="{{ $navSection }}">Sistem</li>
             @foreach ($systemItems as $item)
@@ -111,6 +112,7 @@
                 </li>
             @endforeach
         </ul>
+        @endif
 
     </aside>
 @endif

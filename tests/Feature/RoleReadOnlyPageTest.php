@@ -156,3 +156,25 @@ test('pimpinan cannot access admin settings or user management', function () {
     $this->actingAs($pimpinan)->get('/admin/users')->assertForbidden();
     $this->actingAs($pimpinan)->get('/admin/settings')->assertForbidden();
 });
+
+test('pimpinan dashboard hides Sistem section and Pengaturan menu', function () {
+    $pimpinan = User::factory()->create(['role' => 'pimpinan']);
+
+    $response = $this->actingAs($pimpinan)->get(route('pimpinan.dashboard'));
+
+    $response->assertOk();
+    expect($response->getContent())
+        ->not->toContain('>Sistem<')
+        ->not->toContain('Pengaturan');
+});
+
+test('admin dashboard still shows Sistem section and Pengaturan menu', function () {
+    $admin = User::factory()->admin()->create();
+
+    $response = $this->actingAs($admin)->get(route('admin.dashboard'));
+
+    $response->assertOk();
+    expect($response->getContent())
+        ->toContain('>Sistem<')
+        ->toContain('Pengaturan');
+});
