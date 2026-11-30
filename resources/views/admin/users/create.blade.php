@@ -14,18 +14,16 @@
                 {{-- Nama Lengkap --}}
                 <x-admin::form-field label="Nama Lengkap" name="name" required class="lg:col-span-1">
                     <div class="relative">
-                        <svg class="pointer-events-none absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[var(--color-text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
                         <input id="name" type="text" name="name" value="{{ old('name') }}" required autocomplete="name"
-                               class="input input-bordered pl-10" placeholder="Masukkan nama lengkap">
+                               class="input input-bordered pl-3" placeholder="Masukkan nama lengkap">
                     </div>
                 </x-admin::form-field>
 
                 {{-- Email --}}
                 <x-admin::form-field label="Email" name="email" required class="lg:col-span-1">
                     <div class="relative">
-                        <svg class="pointer-events-none absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[var(--color-text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
                         <input id="email" type="email" name="email" value="{{ old('email') }}" required autocomplete="email"
-                               class="input input-bordered pl-10" placeholder="Masukkan email">
+                               class="input input-bordered pl-3" placeholder="Masukkan email">
                     </div>
                 </x-admin::form-field>
 
@@ -67,11 +65,10 @@
 
                             <!-- Search input -->
                             <div class="relative mt-2 mb-2">
-                                <svg class="pointer-events-none absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[var(--color-text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                                 <input type="text"
                                        x-model="searchQuery"
                                        placeholder="Cari dapur..."
-                                       class="input input-bordered pl-10"
+                                       class="input input-bordered pl-3"
                                        autocomplete="off">
                             </div>
 
@@ -183,11 +180,10 @@
 
                             <!-- Search input -->
                             <div class="relative mt-2 mb-2">
-                                <svg class="pointer-events-none absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[var(--color-text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                                 <input type="text" 
                                        x-model="searchQuery" 
                                        placeholder="Cari dapur..."
-                                       class="input input-bordered pl-10"
+                                       class="input input-bordered pl-3"
                                        autocomplete="off">
                             </div>
                             
@@ -296,18 +292,16 @@
                 {{-- Password --}}
                 <x-admin::form-field label="Password" name="password" required hint="Minimal 8 karakter" class="lg:col-span-1">
                     <div class="relative">
-                        <svg class="pointer-events-none absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[var(--color-text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
                         <input id="password" type="password" name="password" required autocomplete="new-password"
-                               class="input input-bordered pl-10" placeholder="Minimal 8 karakter">
+                               class="input input-bordered pl-3" placeholder="Minimal 8 karakter">
                     </div>
                 </x-admin::form-field>
 
                 {{-- Konfirmasi Password --}}
                 <x-admin::form-field label="Konfirmasi Password" name="password_confirmation" required class="lg:col-span-1">
                     <div class="relative">
-                        <svg class="pointer-events-none absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[var(--color-text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
                         <input id="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password"
-                               class="input input-bordered pl-10" placeholder="Ulangi password">
+                               class="input input-bordered pl-3" placeholder="Ulangi password">
                     </div>
                 </x-admin::form-field>
             </div>
