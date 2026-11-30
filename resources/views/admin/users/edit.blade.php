@@ -132,7 +132,7 @@
                             </div>
 
                             <!-- Search input -->
-                            <div class="relative mb-2">
+                            <div class="relative mt-2 mb-2">
                                 <svg class="pointer-events-none absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[var(--color-text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                                 <input type="text"
                                        x-model="searchQuery"
@@ -180,17 +180,17 @@
                                     </label>
                                 </template>
                                 <template x-if="filteredDapurs.length === 0 && searchQuery">
-                                    <div class="text-center text-[var(--color-text-muted)] text-sm py-8">
+                                    <div class="text-center px-4 text-[var(--color-text-muted)] text-sm py-8">
                                         Tidak ada dapur yang cocok dengan "<span x-text="searchQuery"></span>"
                                     </div>
                                 </template>
                                 <template x-if="filteredDapurs.length === 0 && !searchQuery && selectedKabupatenKota">
-                                    <div class="text-center text-[var(--color-text-muted)] text-sm py-8">
+                                    <div class="text-center px-4 text-[var(--color-text-muted)] text-sm py-8">
                                         Pilih kecamatan untuk melihat dapur yang tersedia.
                                     </div>
                                 </template>
                                 <template x-if="filteredDapurs.length > 0">
-                                    <div class="mt-2 flex items-center justify-between gap-2 text-[11px] text-[var(--color-text-muted)]">
+                                    <div class="mt-2 flex items-center justify-between gap-2 px-4 pb-3 text-[11px] text-[var(--color-text-muted)]">
                                         <span x-text="rangeText"></span>
                                         <div class="flex items-center gap-1">
                                             <button type="button" :disabled="page === 1" @click="page--"
