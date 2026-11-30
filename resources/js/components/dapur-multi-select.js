@@ -1,8 +1,9 @@
-// Multi-select dapur (pengawas) — dipakai users/create & users/edit.
+// Multi-select dapur (pengawas) & single-select (kepala dapur) — dipakai users/create & users/edit.
 // Komponen ini bersarang di dalam scope form (userForm), jadi data induk
 // diambil dari scope elemen induknya.
 document.addEventListener('alpine:init', () => {
-    Alpine.data('dapurMultiSelect', () => ({
+    Alpine.data('dapurMultiSelect', (mode = 'multi') => ({
+        mode,
         searchQuery: '',
         filterKecamatan: '',
         page: 1,
@@ -10,6 +11,15 @@ document.addEventListener('alpine:init', () => {
 
         get parent() {
             return Alpine.$data(this.$el.parentElement);
+        },
+
+        get isSingle() {
+            return this.mode === 'single';
+        },
+
+        get selectedIds() {
+            if (this.isSingle) return this.parent.kepalaDapurId ? [this.parent.kepalaDapurId] : [];
+            return this.parent.selectedDapurIds || [];
         },
 
         get kecamatanOptions() {
@@ -66,10 +76,18 @@ document.addEventListener('alpine:init', () => {
         },
 
         toggleDapur(id) {
+            if (this.isSingle) {
+                this.parent.kepalaDapurId = id;
+                return;
+            }
             this.parent.toggleDapur(id);
         },
 
         removeDapur(id) {
+            if (this.isSingle) {
+                this.parent.kepalaDapurId = '';
+                return;
+            }
             this.parent.removeDapur(id);
         },
 
@@ -77,6 +95,18 @@ document.addEventListener('alpine:init', () => {
             // Tetap reset halaman + kecamatan saat pindah kabupaten/kota.
             this.page = 1;
             this.filterKecamatan = '';
+            if (this.isSingle) {
+                const oldKabupaten = this.parent.selectedKabupatenKota;
+                if (oldKabupaten) {
+                    this.parent.dapurIdsByKabupaten[oldKabupaten] = this.parent.kepalaDapurId
+                        ? [this.parent.kepalaDapurId]
+                        : [];
+                }
+                this.parent.selectedKabupatenKota = newKabupaten || '';
+                const restored = this.parent.dapurIdsByKabupaten[this.parent.selectedKabupatenKota];
+                this.parent.kepalaDapurId = restored && restored.length > 0 ? restored[0] : '';
+                return;
+            }
             const oldKabupaten = this.parent.selectedKabupatenKota;
             if (oldKabupaten) {
                 this.parent.dapurIdsByKabupaten[oldKabupaten] = [...this.parent.selectedDapurIds];
