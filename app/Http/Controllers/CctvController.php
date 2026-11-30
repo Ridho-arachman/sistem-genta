@@ -278,7 +278,6 @@ class CctvController extends Controller
                     $cctv->stream_key ?? '-',
                     optional($cctv->last_checked_at)->format('d/m/Y H:i:s') ?? '-',
                 ],
-                'style' => $cctv->status,
             ];
         }
 
@@ -289,7 +288,7 @@ class CctvController extends Controller
 
         return response($xlsx)
             ->header('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-            ->header('Content-Disposition', "attachment; filename=\"{$filename}.xlsx\"");
+            ->header("Content-Disposition", "attachment; filename=\"{$filename}.xlsx\"");
     }
 
     public function restore(Request $request, $id)
