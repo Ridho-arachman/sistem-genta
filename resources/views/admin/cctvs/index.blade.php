@@ -43,7 +43,7 @@
 
     <!-- Filter Lokasi (disembunyikan untuk kepala dapur: hanya memantau satu dapur) -->
     @if (! auth()->user()->isKepalaDapur())
-    <form method="GET" action="{{ route($prefix.'.cctvs.index') }}" class="px-4 py-3 border-b border-[var(--color-border)] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+    <form method="GET" action="{{ route($prefix.'.cctvs.index') }}" class="px-4 py-3 border-b border-[var(--color-border)] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
         <div class="flex flex-col gap-1.5">
             <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase">Provinsi</label>
             <select name="provinsi" id="provinsiFilter" class="select select-bordered text-sm w-full" disabled>
@@ -100,6 +100,15 @@
                     </template>
                 </select>
             </div>
+        </div>
+        <div class="flex flex-col gap-1.5">
+            <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase" for="statusFilter">Status</label>
+            <select name="status" id="statusFilter" class="select select-bordered text-sm w-full" @change="$event.target.form.submit()">
+                <option value="">Semua Status</option>
+                <option value="online" {{ request('status') === 'online' ? 'selected' : '' }}>Online</option>
+                <option value="offline" {{ request('status') === 'offline' ? 'selected' : '' }}>Offline</option>
+                <option value="maintenance" {{ request('status') === 'maintenance' ? 'selected' : '' }}>Maintenance</option>
+            </select>
         </div>
         <div class="col-span-full flex gap-3">
             <button type="submit" class="btn btn-primary whitespace-nowrap">Filter</button>

@@ -28,6 +28,7 @@ class CctvController extends Controller
         $kabupatenKota = $request->query('kabupaten_kota');
         $kecamatan = $request->query('kecamatan');
         $dapurId = $request->query('dapur_id');
+        $status = $request->query('status');
 
         // Get accessible dapur IDs for the user
         $dapurIds = $user->getAccessibleDapurIds();
@@ -69,6 +70,11 @@ class CctvController extends Controller
         // If specific dapur selected, filter by it
         if ($dapurId) {
             $cctvQuery->where('dapur_id', $dapurId);
+        }
+
+        // If specific status selected, filter by it
+        if (in_array($status, ['online', 'offline', 'maintenance'], true)) {
+            $cctvQuery->where('status', $status);
         }
 
         $cctvs = $cctvQuery->orderBy('dapur_id')->orderBy('camera_number')->paginate(10);

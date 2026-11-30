@@ -39,6 +39,19 @@ test('admin cctv index menampilkan tombol lihat detail dan laporan anomali', fun
         ->assertSee('Laporkan anomali');
 });
 
+test('admin cctv index filter by status', function () {
+    Cctv::factory()->create(['dapur_id' => $this->dapur->id, 'nama' => 'Kamera Online', 'status' => 'online']);
+    Cctv::factory()->create(['dapur_id' => $this->dapur->id, 'nama' => 'Kamera Offline', 'status' => 'offline']);
+    Cctv::factory()->create(['dapur_id' => $this->dapur->id, 'nama' => 'Kamera Maintenance', 'status' => 'maintenance']);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.cctvs.index', ['status' => 'offline']))
+        ->assertOk()
+        ->assertSee('Kamera Offline')
+        ->assertDontSee('Kamera Online')
+        ->assertDontSee('Kamera Maintenance');
+});
+
 test('admin can create cctv', function () {
     Queue::fake();
 
