@@ -1,9 +1,10 @@
 // Form user create & edit — data dapur dikirim dari view
 document.addEventListener('alpine:init', () => {
-    Alpine.data('userForm', (dapurs = [], role = '', dapurIds = [], kepalaDapurId = '') => ({
+    Alpine.data('userForm', (dapurs = [], role = '', dapurIds = [], kepalaDapurId = '', kabupatenKota = '') => ({
         selectedRole: role,
         selectedDapurIds: dapurIds,
         kepalaDapurId,
+        kabupatenKota,
         dapurs,
 
         get selectedKepalaDapur() {
@@ -14,6 +15,13 @@ document.addEventListener('alpine:init', () => {
         handleRoleChange() {
             this.selectedDapurIds = [];
             this.kepalaDapurId = '';
+            this.kabupatenKota = '';
+        },
+
+        handleKabupatenChange() {
+            // Pindah kabupaten/kota me-reset pilihan dapur lama agar
+            // penugasan selalu satu wilayah kabupaten/kota yang sama.
+            this.selectedDapurIds = [];
         },
 
         toggleDapur(id) {

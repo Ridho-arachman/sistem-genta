@@ -10,6 +10,7 @@ use App\Models\Settings;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 class AdminController extends Controller
@@ -44,10 +45,13 @@ class AdminController extends Controller
             'id' => $d->id,
             'nama' => $d->nama,
             'wilayah' => $d->wilayah,
+            'kabupaten_kota' => $d->kabupaten_kota,
+            'kecamatan' => $d->kecamatan,
             'kepala_dapur_name' => $d->kepalaDapur ? $d->kepalaDapur->name : null,
         ])->toArray();
 
-        return view('admin.users.create', compact('dapurs', 'dapurData'));
+        return view('admin.users.create', compact('dapurs', 'dapurData'))
+            ->with('kabupatenKota', config('banten.kabupaten_kota'));
     }
 
     public function storeUser(Request $request)
@@ -60,6 +64,7 @@ class AdminController extends Controller
             'dapur_id' => ['nullable', 'exists:dapurs,id'],
             'dapur_ids' => ['nullable', 'array'],
             'dapur_ids.*' => ['exists:dapurs,id'],
+            'kabupaten_kota' => ['nullable', 'string', Rule::in(config('banten.kabupaten_kota'))],
         ]); // Pesan khusus dapur_id/dapur_ids ada di blok role-specific di bawah (di sini nullable, jadi tak pernah memicu).
 
         // Role-specific validation
@@ -82,12 +87,17 @@ class AdminController extends Controller
         }
 
         if ($validated['role'] === 'pengawas') {
+            $kabupatenKota = $validated['kabupaten_kota'];
             $request->validate([
-                'dapur_ids' => ['required', 'array', 'min:1'],
-                'dapur_ids.*' => ['exists:dapurs,id'],
+                'kabupaten_kota' => ['required', Rule::in(config('banten.kabupaten_kota'))],
+                'dapur_ids' => ['required', 'array', 'min:1', 'max:5'],
+                'dapur_ids.*' => [Rule::exists('dapurs', 'id')->where('kabupaten_kota', $kabupatenKota)],
             ], [
+                'kabupaten_kota.required' => 'Kabupaten/Kota wajib dipilih untuk Pengawas.',
+                'kabupaten_kota.in' => 'Kabupaten/Kota tidak valid.',
                 'dapur_ids.required' => 'Minimal 1 dapur wajib dipilih untuk Pengawas.',
                 'dapur_ids.min' => 'Minimal 1 dapur wajib dipilih untuk Pengawas.',
+                'dapur_ids.max' => 'Maksimal 5 dapur yang boleh ditugaskan kepada satu Pengawas.',
             ]);
         }
 
@@ -98,11 +108,12 @@ class AdminController extends Controller
             'role' => $validated['role'],
             'registered_by' => auth()->id(),
             'dapur_id' => $validated['dapur_id'] ?? null,
+            'kabupaten_kota' => $validated['role'] === 'pengawas' ? ($validated['kabupaten_kota'] ?? null) : null,
         ]);
 
         // Sync multi-dapur for pengawas
         if ($user->isPengawas() && ! empty($validated['dapur_ids'])) {
-            $user->dapurs()->sync($validated['dapur_ids']);
+            $user->dapurs()->sync(array_map(fn ($id) => (string) $id, $validated['dapur_ids']));
         }
 
         return redirect()->route('admin.users')->with('status', 'User berhasil dibuat.');
@@ -122,10 +133,13 @@ class AdminController extends Controller
             'id' => $d->id,
             'nama' => $d->nama,
             'wilayah' => $d->wilayah,
+            'kabupaten_kota' => $d->kabupaten_kota,
+            'kecamatan' => $d->kecamatan,
             'kepala_dapur_name' => $d->kepalaDapur ? $d->kepalaDapur->name : null,
         ])->toArray();
 
-        return view('admin.users.edit', compact('user', 'dapurs', 'dapurData'));
+        return view('admin.users.edit', compact('user', 'dapurs', 'dapurData'))
+            ->with('kabupatenKota', config('banten.kabupaten_kota'));
     }
 
     public function updateUser(Request $request, User $user)
@@ -144,6 +158,7 @@ class AdminController extends Controller
             'dapur_id' => ['nullable', 'exists:dapurs,id'],
             'dapur_ids' => ['nullable', 'array'],
             'dapur_ids.*' => ['exists:dapurs,id'],
+            'kabupaten_kota' => ['nullable', 'string', Rule::in(config('banten.kabupaten_kota'))],
             'password' => ['nullable', 'confirmed', Password::defaults()],
         ], [
             'dapur_id.required' => 'Dapur wajib dipilih untuk Kepala Dapur.',
@@ -172,12 +187,17 @@ class AdminController extends Controller
         }
 
         if ($validated['role'] === 'pengawas') {
+            $kabupatenKota = $validated['kabupaten_kota'];
             $request->validate([
-                'dapur_ids' => ['required', 'array', 'min:1'],
-                'dapur_ids.*' => ['exists:dapurs,id'],
+                'kabupaten_kota' => ['required', Rule::in(config('banten.kabupaten_kota'))],
+                'dapur_ids' => ['required', 'array', 'min:1', 'max:5'],
+                'dapur_ids.*' => [Rule::exists('dapurs', 'id')->where('kabupaten_kota', $kabupatenKota)],
             ], [
+                'kabupaten_kota.required' => 'Kabupaten/Kota wajib dipilih untuk Pengawas.',
+                'kabupaten_kota.in' => 'Kabupaten/Kota tidak valid.',
                 'dapur_ids.required' => 'Minimal 1 dapur wajib dipilih untuk Pengawas.',
                 'dapur_ids.min' => 'Minimal 1 dapur wajib dipilih untuk Pengawas.',
+                'dapur_ids.max' => 'Maksimal 5 dapur yang boleh ditugaskan kepada satu Pengawas.',
             ]);
         }
 
@@ -186,6 +206,7 @@ class AdminController extends Controller
             'email' => $validated['email'],
             'role' => $validated['role'],
             'dapur_id' => $validated['dapur_id'] ?? null,
+            'kabupaten_kota' => $validated['role'] === 'pengawas' ? ($validated['kabupaten_kota'] ?? null) : null,
         ];
 
         // Password baru dari form edit user.
@@ -197,7 +218,7 @@ class AdminController extends Controller
 
         // Sync multi-dapur for pengawas
         if ($user->isPengawas()) {
-            $user->dapurs()->sync($validated['dapur_ids'] ?? []);
+            $user->dapurs()->sync(array_map(fn ($id) => (string) $id, $validated['dapur_ids'] ?? []));
         } elseif ($user->isKepalaDapur()) {
             // Kepala dapur hanya punya 1 dapur (dapur_id)
             $user->dapurs()->detach();

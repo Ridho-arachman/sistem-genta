@@ -112,6 +112,18 @@
                         <div x-transition x-data="dapurMultiSelect()">
                             <label class="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--color-secondary)]" for="dapur_ids">Dapur yang Diawasi <span class="text-xs text-[var(--color-primary)]">*</span></label>
                             
+                            <div class="flex flex-col gap-1.5">
+                                <label class="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--color-secondary)]" for="kabupaten_kota">Kabupaten / Kota <span class="text-xs text-[var(--color-primary)]">*</span></label>
+                                <select id="kabupaten_kota" name="kabupaten_kota" x-model="selectedKabupatenKota" @change="handleKabupatenChange()"
+                                        class="select select-bordered text-sm w-full">
+                                    <option value="">-- Pilih Kabupaten/Kota --</option>
+                                    @foreach ($kabupatenKota as $kab)
+                                        <option value="{{ $kab }}">{{ $kab }}</option>
+                                    @endforeach
+                                </select>
+                                <p class="text-[11px] text-[var(--color-text-muted)]">Maksimal 5 dapur dalam satu kabupaten/kota yang dipilih.</p>
+                            </div>
+
                             <!-- Search input -->
                             <div class="relative mb-2">
                                 <svg class="pointer-events-none absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[var(--color-text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>

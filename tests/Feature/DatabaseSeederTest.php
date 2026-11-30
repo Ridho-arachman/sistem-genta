@@ -28,6 +28,15 @@ test('database seeder creates linked demo data and can run again', function () {
         ->and($laporan->distribusi_makanan)->not->toBeNull()
         ->and($laporan->peralatan_fasilitas)->not->toBeNull();
 
+    // Setiap pengawas hanya ditugaskan dapur di satu kabupaten/kota yang sama.
+    foreach (User::query()->where('role', 'pengawas')->with('dapurs')->get() as $pengawas) {
+        $kabupaten = $pengawas->kabupaten_kota;
+        expect($kabupaten)->not->toBeNull();
+        foreach ($pengawas->dapurs as $dapur) {
+            expect($dapur->kabupaten_kota)->toBe($kabupaten);
+        }
+    }
+
     $this->seed();
 
     expect(Dapur::query()->count())->toBe(8)

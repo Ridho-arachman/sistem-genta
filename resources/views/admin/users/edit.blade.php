@@ -4,7 +4,7 @@
 <div class="max-w-5xl mx-auto">
     <x-admin::page-heading title="Edit User: {{ $user->name }}" subtitle="Perbarui data pengguna" />
 
-    <form method="POST" action="{{ route('admin.users.update', $user) }}" class="space-y-6" id="user-form" x-data="userForm(@js($dapurData), @js($user->role), @js($user->dapurs->pluck('id')->values()), @js($user->dapur_id))">
+    <form method="POST" action="{{ route('admin.users.update', $user) }}" class="space-y-6" id="user-form" x-data="userForm(@js($dapurData), @js($user->role), @js($user->dapurs->pluck('id')->values()), @js($user->dapur_id), @js($user->kabupaten_kota))">
         @csrf
         @method('PUT')
 
@@ -110,6 +110,18 @@
                     <template x-if="selectedRole === 'pengawas'">
                         <div x-transition x-data="dapurMultiSelect()">
                             <label class="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--color-secondary)]" for="dapur_ids">Dapur yang Diawasi <span class="text-xs text-[var(--color-primary)]">*</span></label>
+
+                            <div class="flex flex-col gap-1.5">
+                                <label class="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--color-secondary)]" for="kabupaten_kota">Kabupaten / Kota <span class="text-xs text-[var(--color-primary)]">*</span></label>
+                                <select id="kabupaten_kota" name="kabupaten_kota" x-model="selectedKabupatenKota" @change="handleKabupatenChange()"
+                                        class="select select-bordered text-sm w-full">
+                                    <option value="">-- Pilih Kabupaten/Kota --</option>
+                                    @foreach ($kabupatenKota as $kab)
+                                        <option value="{{ $kab }}">{{ $kab }}</option>
+                                    @endforeach
+                                </select>
+                                <p class="text-[11px] text-[var(--color-text-muted)]">Maksimal 5 dapur dalam satu kabupaten/kota yang dipilih.</p>
+                            </div>
 
                             <!-- Search input -->
                             <div class="relative mb-2">

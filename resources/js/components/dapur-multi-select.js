@@ -10,9 +10,12 @@ document.addEventListener('alpine:init', () => {
         },
 
         get filteredDapurs() {
-            if (!this.searchQuery) return this.parent.dapurs || [];
+            const dapurs = this.parent.dapurs || [];
+            const kab = this.parent.selectedKabupatenKota;
+            let list = kab ? dapurs.filter((d) => d.kabupaten_kota === kab) : dapurs;
+            if (!this.searchQuery) return list;
             const q = this.searchQuery.toLowerCase();
-            return (this.parent.dapurs || []).filter(
+            return list.filter(
                 (d) => d.nama.toLowerCase().includes(q) || (d.wilayah || '').toLowerCase().includes(q),
             );
         },

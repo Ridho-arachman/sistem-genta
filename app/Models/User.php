@@ -18,7 +18,7 @@ class User extends Authenticatable
     use HasFactory, Notifiable, SoftDeletes;
 
     #[Hidden(['password', 'remember_token'])]
-    protected $fillable = ['name', 'email', 'password', 'role', 'registered_by', 'dapur_id', 'created_by', 'updated_by', 'deleted_by'];
+    protected $fillable = ['name', 'email', 'password', 'role', 'registered_by', 'dapur_id', 'kabupaten_kota', 'created_by', 'updated_by', 'deleted_by'];
 
     protected $keyType = 'string';
 
@@ -121,7 +121,12 @@ class User extends Authenticatable
         }
 
         if ($this->isPengawas()) {
-            return $this->dapurs->pluck('id')->toArray();
+            $dapurIds = $this->dapurs->pluck('id')->toArray();
+            if ($this->kabupaten_kota) {
+                return array_values(array_intersect($dapurIds, Dapur::query()->where('kabupaten_kota', $this->kabupaten_kota)->pluck('id')->toArray()));
+            }
+
+            return $dapurIds;
         }
 
         return [];
