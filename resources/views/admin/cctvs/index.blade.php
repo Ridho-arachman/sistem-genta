@@ -111,7 +111,6 @@
             </select>
         </div>
         <div class="col-span-full flex gap-3">
-            <button type="submit" class="btn btn-primary whitespace-nowrap">Filter</button>
             <a href="{{ route($prefix.'.cctvs.index') }}" class="btn btn-secondary whitespace-nowrap">Reset</a>
         </div>
     </form>
