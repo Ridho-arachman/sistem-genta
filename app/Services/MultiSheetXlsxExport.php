@@ -116,7 +116,7 @@ class MultiSheetXlsxExport
                 $rows[] = self::groupRow($rowIndex++, $dapurGroup['name']);
 
                 foreach ($dapurGroup['rows'] as $cctvRow) {
-                    $rows[] = self::dataRow($rowIndex++, $cctvRow);
+                    $rows[] = self::dataRow($rowIndex++, $cctvRow['values']);
                 }
             }
         }
