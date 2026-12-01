@@ -1,7 +1,7 @@
 @extends('admin.layouts.app', ['pageTitle' => 'Monitoring CCTV'])
 
 @section('page_content')
-@php $prefix = strtok(Route::currentRouteName(), '.'); @endphp
+@php $prefix = strtok(Route::currentRouteName(), '.'); $cctvBase = url($prefix . '/cctvs'); @endphp
 <x-admin::page-heading eyebrow="Genta · Monitoring CCTV" title="Monitoring CCTV" subtitle="Status perangkat dan pratinjau feed kamera">
     <x-slot:actions>
         @php $exportPrefix = auth()->user()->isAdmin() ? 'admin' : (auth()->user()->isPimpinan() ? 'pimpinan' : null); @endphp
@@ -45,7 +45,7 @@
     </x-slot:actions>
 </x-admin::page-heading>
 
-<div x-data="cctvFilter(@js($cctvs), @js($kabupatenKotas), @js($kecamatans), '{{ $prefix }}', {{ auth()->user()->isAdmin() ? true : false }})">
+<div x-data="cctvFilter(@js($cctvs), @js($kabupatenKotas), @js($kecamatans), '{{ $cctvBase }}', {{ auth()->user()->isAdmin() ? true : false }})">
     <x-admin::panel>
 
     <x-slot:head>
@@ -134,18 +134,20 @@
                             <div class="text-xs text-[var(--color-text-muted)] mt-1" x-text="cctv.section != null ? cctv.section : '-'"></div>
                         </div>
                         <div class="p-3 flex items-center justify-between gap-2">
-                            <a :href="prefix + '.cctvs.show/' + cctv.id" :class="isAdmin ? 'btn btn-sm btn-outline' : 'text-[var(--color-primary)] hover:underline text-sm font-medium'">Lihat detail</a>
                             <template x-if="isAdmin">
-                                <a :href="prefix + '.cctv-anomalies.create' + '?cctv_id=' + cctv.id" class="btn btn-sm btn-error gap-1">
-                                    <span>!</span>
-                                    <span>Laporkan anomali</span>
-                                </a>
-                                <button type="button"
-                                        @click="$dispatch('open-delete-modal', { url: prefix + '.cctvs.destroy/' + cctv.id, name: cctv.nama })"
-                                        class="w-8 h-8 grid place-items-center rounded-lg bg-[#FEF2F2] text-[#EF4444] hover:bg-[#EF4444] hover:text-white transition-colors ml-1"
-                                        title="Arsipkan CCTV">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1-1v3M4 7h16"></path></svg>
-                                </button>
+                                <div class="flex items-center gap-1">
+                                    <a :href="prefix + '/' + cctv.id" class="btn btn-sm btn-outline">Lihat detail</a>
+                                    <a :href="'{{ url($prefix . '/cctv-anomalies/create') }}' + '?cctv_id=' + cctv.id" class="btn btn-sm btn-error gap-1">
+                                        <span>!</span>
+                                        <span>Laporkan anomali</span>
+                                    </a>
+                                    <button type="button"
+                                            @click="$dispatch('open-delete-modal', { url: prefix + '/' + cctv.id, name: cctv.nama })"
+                                            class="w-8 h-8 grid place-items-center rounded-lg bg-[#FEF2F2] text-[#EF4444] hover:bg-[#EF4444] hover:text-white transition-colors ml-1"
+                                            title="Arsipkan CCTV">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1-1v3M4 7h16"></path></svg>
+                                    </button>
+                                </div>
                             </template>
                         </div>
                     </div>
