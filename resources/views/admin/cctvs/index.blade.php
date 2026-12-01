@@ -114,18 +114,20 @@
                         <div class="aspect-video bg-black relative pb-2" x-show="cctv.stream_url">
                             <div class="absolute inset-0 flex flex-col items-center justify-center">
                                 <video class="absolute inset-0 w-full h-full object-cover" controls autoplay muted playsinline crossorigin="anonymous" preload="none"></video>
-                                <div class="absolute inset-0 z-10 flex-col items-center justify-center bg-black/80" :id="'video-error-' + cctv.id" x-show="error" x-cloak>
+                                <div class="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/80" :id="'video-error-' + cctv.id" x-show="error" x-cloak>
                                     <svg class="w-16 h-16 mb-2 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
                                     <p class="text-xs text-white text-center">Feed tidak tersedia</p>
                                     <p class="text-[10px] text-white/40">Gagal memuat stream</p>
                                 </div>
                             </div>
                         </div>
-                        <div class="aspect-video bg-black relative pb-2" x-show="!cctv.stream_url">
-                            <div class="absolute inset-0 flex flex-col items-center justify-center text-white">
-                                <svg class="w-16 h-16 mb-2 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
-                                <p class="text-sm">Feed belum terhubung</p>
-                                <p class="text-[10px] text-white/40" x-text="cctv.status === 'online' ? 'Stream belum dikonfigurasi' : (cctv.last_checked_at ? 'Terakhir dicek ' + new Date(cctv.last_checked_at).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Belum pernah dicek')"></p>
+                        <div class="aspect-video bg-black relative" x-show="!cctv.stream_url">
+                            <div class="absolute inset-0 grid place-items-center text-center text-white px-6">
+                                <svg class="w-10 h-10 mb-1 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                                <div class="relative">
+                                    <p class="text-sm">Feed belum terhubung</p>
+                                    <p class="text-[10px] text-white/40 mt-2" x-text="cctv.status === 'online' ? 'Stream belum dikonfigurasi' : (cctv.last_checked_at ? 'Terakhir dicek ' + new Date(cctv.last_checked_at).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Belum pernah dicek')"></p>
+                                </div>
                             </div>
                         </div>
                         <div class="p-3 bg-[var(--color-surface)]">
