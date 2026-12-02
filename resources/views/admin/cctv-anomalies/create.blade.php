@@ -28,6 +28,13 @@
                     </x-admin::form-field>
                 </div>
                 <div class="lg:col-span-1">
+                    <x-admin::form-field label="Dapur" name="dapur_id">
+                        <select id="dapur_id" name="dapur_id" class="select select-bordered w-full">
+                            <option value="">Semua Dapur</option>
+                        </select>
+                    </x-admin::form-field>
+                </div>
+                <div class="lg:col-span-1">
                     <x-admin::form-field label="CCTV" name="cctv_id" required>
                         <select id="cctv_id" name="cctv_id" class="select select-bordered w-full" required>
                             <option value="">Pilih CCTV</option>
@@ -57,10 +64,12 @@
 
     <script>
         const allCctvs = @js($cctvs);
+        const allDapurs = @js($dapurs);
         const kecamatanByKabupaten = @json(config('banten.kecamatan'));
 
         const kabupatenSelect = document.getElementById('kabupaten_kota');
         const kecamatanSelect = document.getElementById('kecamatan');
+        const dapurSelect = document.getElementById('dapur_id');
         const cctvSelect = document.getElementById('cctv_id');
 
         function updateKecamatan() {
@@ -75,12 +84,48 @@
                 });
             }
             kecamatanSelect.value = '';
+            dapurSelect.innerHTML = '<option value="">Semua Dapur</option>';
+            dapurSelect.value = '';
+            updateCctvs();
+        }
+
+        function updateDapurs() {
+            const kab = kabupatenSelect.value;
+            const kec = kecamatanSelect.value;
+            const selected = '{{ old('dapur_id') }}';
+
+            dapurSelect.innerHTML = '<option value="">Semua Dapur</option>';
+            let foundSelected = false;
+
+            allDapurs.forEach(d => {
+                if (kab && d.kabupaten_kota !== kab) return;
+                if (kec && d.kecamatan !== kec) return;
+                const opt = document.createElement('option');
+                opt.value = d.id;
+                opt.textContent = d.nama;
+                if (d.id === selected) {
+                    opt.selected = true;
+                    foundSelected = true;
+                }
+                dapurSelect.appendChild(opt);
+            });
+
+            if (!foundSelected && selected) {
+                const opt = document.createElement('option');
+                opt.value = selected;
+                opt.textContent = 'Terpilih (di luar filter saat ini)';
+                opt.selected = true;
+                dapurSelect.appendChild(opt);
+            }
+
+            dapurSelect.value = selected || '';
             updateCctvs();
         }
 
         function updateCctvs() {
             const kab = kabupatenSelect.value;
             const kec = kecamatanSelect.value;
+            const dapur = dapurSelect.value;
             const selected = '{{ old('cctv_id', $cctvId) }}';
 
             cctvSelect.innerHTML = '<option value="">Pilih CCTV</option>';
@@ -89,6 +134,7 @@
             allCctvs.forEach(c => {
                 if (kab && c.kabupaten_kota !== kab) return;
                 if (kec && c.kecamatan !== kec) return;
+                if (dapur && c.dapur_id !== dapur) return;
                 const opt = document.createElement('option');
                 opt.value = c.id;
                 opt.textContent = c.label + ' (' + c.dapur_name + ')';
@@ -100,7 +146,6 @@
             });
 
             if (!foundSelected && selected) {
-                // selected cctv not in filtered list; keep it as hidden valid value
                 const opt = document.createElement('option');
                 opt.value = selected;
                 opt.textContent = 'Terpilih (di luar filter saat ini)';
@@ -110,7 +155,8 @@
         }
 
         kabupatenSelect.addEventListener('change', updateKecamatan);
-        kecamatanSelect.addEventListener('change', updateCctvs);
+        kecamatanSelect.addEventListener('change', updateDapurs);
+        dapurSelect.addEventListener('change', updateCctvs);
 
         // Init: preset kabupaten from old input
         const oldKab = '{{ old('kabupaten_kota') }}';
@@ -119,6 +165,9 @@
             updateKecamatan();
             const oldKec = '{{ old('kecamatan') }}';
             if (oldKec) kecamatanSelect.value = oldKec;
+            updateDapurs();
+            const oldDapur = '{{ old('dapur_id') }}';
+            if (oldDapur) dapurSelect.value = oldDapur;
             updateCctvs();
         } else {
             updateCctvs();
