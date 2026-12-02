@@ -105,21 +105,16 @@
                         <th>Area/Kamera</th>
                         <th>Deskripsi</th>
                         <th>Dilaporkan</th>
-                        <th>Aksi</th>
                     </x-slot:head>
                     <template x-for="a in paginatedAnomalies" :key="a.id">
-                        <tr>
+                        <tr @click="window.location.href = prefix + '/cctv-anomalies/' + a.id"
+                            class="cursor-pointer hover:bg-[var(--color-surface)] transition-colors">
                             <td x-text="a.created_at"></td>
                             <td class="font-medium" x-text="a.cctv.display_name"></td>
                             <td x-text="a.cctv.dapur.nama"></td>
                             <td x-text="a.cctv.section + ' / Cam ' + a.cctv.camera_number"></td>
                             <td class="max-w-xs truncate" x-text="a.description"></td>
                             <td x-text="a.admin.name"></td>
-                            <td>
-                                <div class="flex items-center gap-2">
-                                    <a :href="prefix + '/cctv-anomalies/' + a.id" class="text-[var(--color-primary)] hover:underline text-sm">Detail</a>
-                                </div>
-                            </td>
                         </tr>
                     </template>
                 </x-admin::table>
