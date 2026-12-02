@@ -1,6 +1,24 @@
 @extends('admin.layouts.app', ['pageTitle' => 'Dashboard Admin'])
 
 @section('page_content')
+@push('styles')
+<style>
+    .chart-draw { animation: chartDraw 1.1s ease-out both; }
+    .chart-fade { animation: chartFade 0.7s ease-out both; }
+    @keyframes chartDraw {
+        from { stroke-dasharray: 900; stroke-dashoffset: 900; }
+        to { stroke-dasharray: 900; stroke-dashoffset: 0; }
+    }
+    @keyframes chartFade {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .chart-draw, .chart-fade { animation: none !important; }
+    }
+</style>
+@endpush
+
 <x-admin::page-heading title="Dashboard Admin" subtitle="Ringkasan kondisi sistem dan pengawasan">
     <x-slot:actions>
         <a href="{{ route('admin.dapurs.create') }}" class="btn btn-primary">
@@ -26,54 +44,130 @@
 <div class="mb-4">
     <x-admin::panel title="Aktivitas Laporan & Status CCTV" subtitle="Tren mingguan dan komposisi perangkat" :divider="false">
         <div class="grid gap-4 md:grid-cols-2">
-            {{-- Bar chart: laporan 7 hari terakhir --}}
-            <div class="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-4">
-                <div class="flex items-end justify-between gap-1 h-[200px]">
+            {{-- Area chart: laporan 7 hari terakhir --}}
+            <div class="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl p-5 min-h-[250px] flex flex-col">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="text-sm font-bold text-[var(--color-secondary)]">Laporan Mingguan</h3>
+                        <p class="text-[10px] text-[var(--color-text-muted)] leading-none">Jumlah laporan inspeksi 7 hari terakhir</p>
+                    </div>
+                    <span class="text-xs font-bold text-[var(--color-secondary)] px-2 py-1 rounded bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
+                        {{ array_sum($chartLaporan) }} laporan
+                    </span>
+                </div>
+                <div class="flex-1 relative">
                     @php
                         $maxLaporan = max(array_merge(array_values($chartLaporan), [1]));
+                        $dates = array_keys($chartLaporan);
+                        $values = array_values($chartLaporan);
+                        $n = count($dates);
+                        $px = 38; $pyBottom = 108; $pyTop = 20;
+                        $pw = 292;
+                        $xs = []; $ys = [];
+                        for ($i = 0; $i < $n; $i++) {
+                            $xs[$i] = $px + ($i / ($n - 1)) * $pw;
+                            $ys[$i] = $pyBottom - ($values[$i] / $maxLaporan) * ($pyBottom - $pyTop);
+                        }
+                        $linePath = '';
+                        for ($i = 0; $i < $n; $i++) {
+                            if ($i === 0) {
+                                $linePath .= "M " . number_format($xs[$i], 1) . " " . number_format($ys[$i], 1);
+                            } else {
+                                $dx = $xs[$i] - $xs[$i - 1];
+                                $linePath .= " C " . number_format($xs[$i - 1] + $dx / 3, 1) . " " . number_format($ys[$i - 1], 1) . " " .
+                                    number_format($xs[$i] - $dx / 3, 1) . " " . number_format($ys[$i], 1) . " " .
+                                    number_format($xs[$i], 1) . " " . number_format($ys[$i], 1);
+                            }
+                        }
+                        $fillPath = $linePath . " L " . number_format($xs[$n - 1], 1) . " " . $pyBottom . " L " . number_format($xs[0], 1) . " " . $pyBottom . " Z";
+                        $ticks = array_unique([0, (int) floor($maxLaporan / 2), $maxLaporan]);
+                        sort($ticks);
                     @endphp
-                    @foreach ($chartLaporan as $tgl => $jumlah)
-                        <div class="flex flex-1 min-w-0 flex-col items-center gap-1">
-                            <div class="w-full bg-[var(--color-primary)] rounded-t-[4px]"
-                                 style="height: {{ max(4, (int) round($jumlah / $maxLaporan * 160)) }}px;"
-                                 title="{{ $jumlah }} laporan"></div>
-                            <span class="text-[10px] text-[var(--color-text-muted)] leading-none">{{ \Carbon\Carbon::parse($tgl)->format('d M') }}</span>
-                            <span class="text-[10px] font-bold text-[var(--color-text)]">{{ $jumlah }}</span>
-                        </div>
-                    @endforeach
+                    <svg class="w-full h-[110px] text-[var(--color-primary)]" viewBox="0 0 352 140" preserveAspectRatio="none">
+                        <defs>
+                            <linearGradient id="gradLaporan" x1="0" x2="0" y1="0" y2="1">
+                                <stop offset="0%" stop-color="currentColor" stop-opacity="0.4"/>
+                                <stop offset="100%" stop-color="currentColor" stop-opacity="0"/>
+                            </linearGradient>
+                        </defs>
+                        <path d="M {{ $px }} {{ $pyBottom }} H {{ $px + $pw }}" stroke="var(--color-border)" stroke-width="1" stroke-dasharray="4" fill="none"/>
+                        @foreach ($ticks as $tick)
+                            @if ($tick > 0)
+                                @php
+                                    $ty = $pyBottom - ($tick / $maxLaporan) * ($pyBottom - $pyTop);
+                                @endphp
+                                <path d="M {{ $px }} {{ number_format($ty, 1) }} H {{ $px + $pw }}" stroke="var(--color-border)" stroke-width="3" stroke-dasharray="6" fill="none"/>
+                            @endif
+                            <text x="{{ number_format($px - 6, 1) }}" y="{{ number_format($pyBottom - ($tick / $maxLaporan) * ($pyBottom - $pyTop) + 3, 1) }}" text-anchor="end" font-size="9" fill="var(--color-text-muted)">{{ $tick }}</text>
+                        @endforeach
+                        <path d="{{ $fillPath }}" fill="url(#gradLaporan)" class="chart-fade"/>
+                        <path d="{{ $linePath }}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="chart-draw"/>
+                        @foreach ($dates as $i => $tgl)
+                            <circle cx="{{ number_format($xs[$i], 1) }}" cy="{{ number_format($ys[$i], 1) }}" r="3" fill="#fff" stroke="currentColor" stroke-width="2" class="hover:r-4 transition-r" title="{{ $values[$i] }} laporan"/>
+                        @endforeach
+                    </svg>
+                    <div class="mt-2 flex justify-between text-[10px] text-[var(--color-text-muted)] leading-none">
+                        @foreach ($dates as $tgl => $jumlah)
+                            <span class="text-center w-full">{{ \Carbon\Carbon::parse($tgl)->format('d M') }}</span>
+                        @endforeach
+                    </div>
                 </div>
-                <p class="mt-3 text-[11px] text-[var(--color-text-muted)] text-center">
-                    Jumlah laporan inspeksi 7 hari terakhir
-                </p>
             </div>
 
-            {{-- Bar chart horizontal: CCTV status --}}
-            <div class="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-4">
-                <div class="space-y-3">
-                    @php
-                        $statuses = [
-                            'online' => ['label' => 'Online', 'color' => '#22c55e'],
-                            'offline' => ['label' => 'Offline', 'color' => '#ef4444'],
-                            'maintenance' => ['label' => 'Maintenance', 'color' => '#f59e0b'],
-                        ];
-                        $maxCctv = max(array_merge(array_values($chartCctv), [1]));
-                    @endphp
-                    @foreach ($statuses as $key => $s)
-                        <div>
-                            <div class="flex justify-between gap-2 mb-0.5">
-                                <span class="text-xs text-[var(--color-secondary)]">{{ $s['label'] }}</span>
-                                <span class="text-xs font-bold text-[var(--color-text)]">{{ $chartCctv[$key] }}</span>
+            {{-- Donut chart: CCTV status --}}
+            <div class="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl p-5 min-h-[250px] flex flex-col">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="text-sm font-bold text-[var(--color-secondary)]">Status CCTV</h3>
+                        <p class="text-[10px] text-[var(--color-text-muted)] leading-none">Komposisi perangkat menurut status</p>
+                    </div>
+                    <span class="text-xs font-bold text-[var(--color-secondary)] px-2 py-1 rounded bg-[var(--color-secondary)]/10 text-[var(--color-secondary)]">
+                        {{ array_sum($chartCctv) }} kamera
+                    </span>
+                </div>
+                <div class="flex-1 flex flex-col md:flex-row items-center justify-center gap-4">
+                    <div class="relative w-[150px] h-[150px]">
+                        @php
+                            $statuses = [
+                                'online' => ['label' => 'Online', 'color' => '#22c55e'],
+                                'offline' => ['label' => 'Offline', 'color' => '#ef4444'],
+                                'maintenance' => ['label' => 'Maintenance', 'color' => '#f59e0b'],
+                            ];
+                            $totalCctv = array_sum($chartCctv);
+                            $circumference = 2 * M_PI * 50;
+                            $angle = -90;
+                        @endphp
+                        <svg class="w-full h-full" viewBox="0 0 140 140">
+                            <circle cx="70" cy="70" r="50" stroke="var(--color-border)" stroke-width="10" fill="none"/>
+                            @foreach ($statuses as $key => $s)
+                                @php
+                                    $pct = $totalCctv > 0 ? ($chartCctv[$key] / $totalCctv) * 100 : 0;
+                                    $sweep = $totalCctv > 0 ? ($chartCctv[$key] / $totalCctv) * 360 : 0;
+                                    $dash = $sweep > 0 ? number_format($circumference * ($sweep / 360), 2) . " " . number_format($circumference, 2) : "0 " . number_format($circumference, 2);
+                                    $offset = $totalCctv > 0 ? number_format($circumference * (1 - ($angle + 90) / 360), 2) : 0;
+                                    $angle += $sweep;
+                                @endphp
+                                <circle cx="70" cy="70" r="50" stroke="{{ $s['color'] }}" stroke-width="10" fill="none" stroke-linecap="round"
+                                        stroke-dasharray="{{ $dash }}" stroke-dashoffset="{{ $offset }}"
+                                        class="chart-draw transition-opacity hover:opacity-80"
+                                        title="{{ $s['label'] }}: {{ $chartCctv[$key] }} ({{ number_format($pct, 0) }}%)"/>
+                            @endforeach
+                            <circle cx="70" cy="70" r="34" fill="var(--color-surface)" stroke="var(--color-border)" stroke-width="1"/>
+                            <text x="70" y="68" text-anchor="middle" font-size="16" font-weight="bold" fill="var(--color-secondary)">{{ $totalCctv }}</text>
+                            <text x="70" y="88" text-anchor="middle" font-size="11" fill="var(--color-text-muted)">kamera</text>
+                        </svg>
+                    </div>
+                    <div class="flex-1">
+                        @foreach ($statuses as $key => $s)
+                            @php $pct = $totalCctv > 0 ? ($chartCctv[$key] / $totalCctv) * 100 : 0; @endphp
+                            <div class="flex items-center gap-2 mb-2 text-[11px]">
+                                <span class="w-2.5 h-2.5 rounded-full" style="background: {{ $s['color'] }}"></span>
+                                <span class="font-medium text-[var(--color-secondary)]">{{ $s['label'] }}</span>
+                                <span class="ml-auto text-[var(--color-text-muted)]">{{ number_format($pct, 0) }}%</span>
+                                <span class="font-bold text-[var(--color-text)]">{{ $chartCctv[$key] }}</span>
                             </div>
-                            <div class="w-full bg-[var(--color-border)] rounded-[2px] h-3 overflow-hidden">
-                                <div class="h-full"
-                                     style="background: {{ $s['color'] }}; width: {{ (int) ($chartCctv[$key] / $maxCctv * 100) }}%;"
-                                     title="{{ $s['label'] }}: {{ $chartCctv[$key] }}"></div>
-                            </div>
-                        </div>
-                    @endforeach
-                    <p class="mt-2 text-[11px] text-[var(--color-text-muted)] text-center">
-                        Komposisi CCTV menurut status
-                    </p>
+                        @endforeach
+                    </div>
                 </div>
             </div>
         </div>

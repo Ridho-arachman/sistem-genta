@@ -432,7 +432,7 @@ class AdminController extends Controller
                 'color' => 'blue',
             ]);
         }
-        $recentActivities = $activities->sortByDesc('time')->take(6)->values();
+        $recentActivities = $activities->sortByDesc('time')->take(4)->values();
 
         // Grafik aktivitas: laporan inspeksi 7 hari terakhir.
         $sevenDaysAgo = today()->subDays(6);
