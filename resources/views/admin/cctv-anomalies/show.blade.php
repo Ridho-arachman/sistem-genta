@@ -44,19 +44,6 @@
                 <p class="text-[var(--color-secondary)] whitespace-pre-wrap">{{ $anomaly->description }}</p>
             </div>
 
-            @if (auth()->user()->isAdmin())
-            <div class="border-t border-[var(--color-border)] pt-6">
-                <form action="{{ route($prefix.'.cctv-anomalies.update', $anomaly) }}" method="POST" class="flex gap-4" x-data="confirmSubmit">
-                    @csrf
-                    @method('PUT')
-                    <select name="status" @change="confirmStatus('Yakin ubah status?') && $event.target.form.submit()" class="select select-bordered flex-1">
-                        <option value="baru" {{ $anomaly->status === 'baru' ? 'selected' : '' }}>Baru</option>
-                        <option value="diproses" {{ $anomaly->status === 'diproses' ? 'selected' : '' }}>Diproses</option>
-                        <option value="selesai" {{ $anomaly->status === 'selesai' ? 'selected' : '' }}>Selesai</option>
-                    </select>
-                </form>
-            </div>
-            @endif
         </div>
     </x-admin::panel>
 </div>
