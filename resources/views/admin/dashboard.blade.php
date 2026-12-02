@@ -175,7 +175,8 @@
 </div>
 
 <x-admin::panel title="Ekspor Data Inspeksi" subtitle="Filter dengan range tanggal, pilih format" :divider="false" class="mb-4 border-l-3 border-l-[var(--color-primary)]">
-    <form method="GET" action="{{ route('admin.inspeksi.export') }}" class="space-y-4" id="exportForm" x-data="exportForm(@js(request('start_date')), @js(request('end_date')))" @submit="if (dateError) { $event.preventDefault(); } else { loading = true; }">
+    {{-- shortcut: fallback reset loading karena download file tidak memicu navigasi halaman, spinner bisa nyangkut tanpa timeout --}}
+    <form method="GET" action="{{ route('admin.inspeksi.export') }}" class="space-y-4" id="exportForm" x-data="exportForm(@js(request('start_date')), @js(request('end_date')))" @submit="if (dateError) { $event.preventDefault(); } else { loading = true; setTimeout(() => loading = false, 4000); }">
         {{-- Date Presets --}}
         <div class="flex gap-2 flex-wrap mb-4 pb-4 border-b border-[var(--color-border)]" role="group" aria-label="Pilihan cepat rentang tanggal">
             <button type="button" :class="activePreset === 'today' ? 'btn-primary' : 'btn-outline'" class="btn btn-sm rounded-full" @click="applyPreset('today')" title="Hari ini">Hari ini</button>
@@ -234,11 +235,7 @@
                     Menyiapkan...
                 </span>
             </button>
-            <a href="{{ route('admin.inspeksi.export', array_merge(request()->query(), ['format' => 'xlsx'])) }}" class="btn btn-secondary">
-                <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                <span>Excel Cepat</span>
-            </a>
-            <button type="button" class="btn btn-ghost" id="clearFilters" title="Bersihkan filter" @click="clearFilters()">
+            <button type="button" class="btn btn-ghost ml-auto" id="clearFilters" title="Bersihkan filter" @click="clearFilters()">
                 <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                 <span>Bersihkan</span>
             </button>
