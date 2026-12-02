@@ -107,7 +107,7 @@
                         <th>Dilaporkan</th>
                     </x-slot:head>
                     <template x-for="a in paginatedAnomalies" :key="a.id">
-                        <tr @click="window.location.href = prefix + '/cctv-anomalies/' + a.id"
+                        <tr @click="window.location.href = '/{{ $prefix }}/cctv-anomalies/' + a.id"
                             class="cursor-pointer hover:bg-[var(--color-surface)] transition-colors">
                             <td x-text="a.created_at"></td>
                             <td class="font-medium" x-text="a.cctv.display_name"></td>
