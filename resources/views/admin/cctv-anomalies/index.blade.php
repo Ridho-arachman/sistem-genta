@@ -39,7 +39,9 @@
     </x-slot:actions>
 </x-admin::page-heading>
 
-<x-admin::panel x-data="anomalyFilter(@js($anomalies), @js($cctvs), @js($kabupatenKotas))">
+<div x-data="anomalyFilter(@js($anomalies), @js($cctvs), @js($kabupatenKotas))">
+
+    <x-admin::panel>
 
     <x-slot:head>
         <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
@@ -152,4 +154,6 @@
     </div>
 
 </x-admin::panel>
+
+</div>
 @endsection
