@@ -9,59 +9,37 @@
 
         <x-admin::panel title="Data Anomali" icon="warning">
 
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div class="lg:col-span-2">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-1">
+                    <x-admin::form-field label="Kabupaten / Kota" name="kabupaten_kota">
+                        <select id="kabupaten_kota" name="kabupaten_kota" class="select select-bordered w-full">
+                            <option value="">Semua Kabupaten/Kota</option>
+                            @foreach ($kabupatenKotas as $kab)
+                                <option value="{{ $kab }}" {{ old('kabupaten_kota') == $kab ? 'selected' : '' }}>{{ $kab }}</option>
+                            @endforeach
+                        </select>
+                    </x-admin::form-field>
+                </div>
+                <div class="lg:col-span-1">
+                    <x-admin::form-field label="Kecamatan" name="kecamatan">
+                        <select id="kecamatan" name="kecamatan" class="select select-bordered w-full">
+                            <option value="">Semua Kecamatan</option>
+                        </select>
+                    </x-admin::form-field>
+                </div>
+                <div class="lg:col-span-1">
                     <x-admin::form-field label="CCTV" name="cctv_id" required>
-                        <div class="relative" x-data="cctvAutocomplete(@js($cctvs), @js(old('cctv_id', $cctvId)))">
-                            <input type="text"
-                                   id="cctv_search"
-                                   x-model="searchQuery"
-                                   @focus="showDropdown = true"
-                                   @keydown.down.prevent="focusFirstOption()"
-                                   @keydown.up.prevent="focusLastOption()"
-                                   @keydown.enter.prevent="selectHighlighted()"
-                                   @keydown.escape="showDropdown = false"
-                                   placeholder="Cari nama CCTV atau dapur..."
-                                   class="input input-bordered w-full"
-                                   autocomplete="off"
-                                   role="combobox"
-                                   :aria-expanded="showDropdown"
-                                   aria-controls="cctv_options"
-                                   aria-label="CCTV">
-                            <input type="hidden" id="cctv_id" name="cctv_id" x-bind:value="selectedId">
-
-                            {{-- Daftar hasil pencarian --}}
-                            <div x-show="showDropdown && filteredCctvs.length > 0"
-                                 id="cctv_options"
-                                 role="listbox"
-                                 class="absolute z-10 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-[var(--color-border)] bg-white shadow-lg"
-                                 x-transition
-                                 @click.outside="showDropdown = false">
-                                <template x-for="(cctv, index) in filteredCctvs" :key="cctv.id">
-                                    <button type="button"
-                                            role="option"
-                                            :aria-selected="highlightedIndex === index"
-                                            @click="selectCctv(cctv)"
-                                            @mouseover="highlightedIndex = index"
-                                            :class="['flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-[var(--color-primary)]/10', highlightedIndex === index ? 'bg-[var(--color-primary)]/10 text-[var(--color-primary)]' : '']">
-                                        <span class="font-medium" x-text="cctv.label"></span>
-                                        <span class="ml-auto text-sm text-[var(--color-text-muted)]" x-text="cctv.dapur_name"></span>
-                                    </button>
-                                </template>
-                            </div>
-                            <div x-show="showDropdown && searchQuery && filteredCctvs.length === 0"
-                                 class="absolute z-10 mt-1 w-full rounded-lg border border-[var(--color-border)] bg-white px-4 py-3 text-center text-sm text-[var(--color-text-muted)] shadow-lg">
-                                Tidak ada CCTV yang cocok
-                            </div>
-                        </div>
+                        <select id="cctv_id" name="cctv_id" class="select select-bordered w-full" required>
+                            <option value="">Pilih CCTV</option>
+                        </select>
                     </x-admin::form-field>
                 </div>
+            </div>
 
-                <div class="lg:col-span-2">
-                    <x-admin::form-field label="Deskripsi Anomali" name="description" required>
-                        <textarea id="description" name="description" required rows="4" class="textarea textarea-bordered w-full" placeholder="Jelaskan anomali yang terdeteksi...">{{ old('description') }}</textarea>
-                    </x-admin::form-field>
-                </div>
+            <div class="lg:col-span-2">
+                <x-admin::form-field label="Deskripsi Anomali" name="description" required>
+                    <textarea id="description" name="description" required rows="4" class="textarea textarea-bordered w-full" placeholder="Jelaskan anomali yang terdeteksi...">{{ old('description') }}</textarea>
+                </x-admin::form-field>
             </div>
 
         </x-admin::panel>
@@ -76,5 +54,75 @@
             </a>
         </div>
     </form>
+
+    <script>
+        const allCctvs = @js($cctvs);
+        const kecamatanByKabupaten = @json(config('banten.kecamatan'));
+
+        const kabupatenSelect = document.getElementById('kabupaten_kota');
+        const kecamatanSelect = document.getElementById('kecamatan');
+        const cctvSelect = document.getElementById('cctv_id');
+
+        function updateKecamatan() {
+            const kab = kabupatenSelect.value;
+            kecamatanSelect.innerHTML = '<option value="">Semua Kecamatan</option>';
+            if (kab && kecamatanByKabupaten[kab]) {
+                kecamatanByKabupaten[kab].forEach(kec => {
+                    const opt = document.createElement('option');
+                    opt.value = kec;
+                    opt.textContent = kec;
+                    kecamatanSelect.appendChild(opt);
+                });
+            }
+            kecamatanSelect.value = '';
+            updateCctvs();
+        }
+
+        function updateCctvs() {
+            const kab = kabupatenSelect.value;
+            const kec = kecamatanSelect.value;
+            const selected = '{{ old('cctv_id', $cctvId) }}';
+
+            cctvSelect.innerHTML = '<option value="">Pilih CCTV</option>';
+            let foundSelected = false;
+
+            allCctvs.forEach(c => {
+                if (kab && c.kabupaten_kota !== kab) return;
+                if (kec && c.kecamatan !== kec) return;
+                const opt = document.createElement('option');
+                opt.value = c.id;
+                opt.textContent = c.label + ' (' + c.dapur_name + ')';
+                if (c.id === selected) {
+                    opt.selected = true;
+                    foundSelected = true;
+                }
+                cctvSelect.appendChild(opt);
+            });
+
+            if (!foundSelected && selected) {
+                // selected cctv not in filtered list; keep it as hidden valid value
+                const opt = document.createElement('option');
+                opt.value = selected;
+                opt.textContent = 'Terpilih (di luar filter saat ini)';
+                opt.selected = true;
+                cctvSelect.appendChild(opt);
+            }
+        }
+
+        kabupatenSelect.addEventListener('change', updateKecamatan);
+        kecamatanSelect.addEventListener('change', updateCctvs);
+
+        // Init: preset kabupaten from old input
+        const oldKab = '{{ old('kabupaten_kota') }}';
+        if (oldKab) {
+            kabupatenSelect.value = oldKab;
+            updateKecamatan();
+            const oldKec = '{{ old('kecamatan') }}';
+            if (oldKec) kecamatanSelect.value = oldKec;
+            updateCctvs();
+        } else {
+            updateCctvs();
+        }
+    </script>
 
 @endsection

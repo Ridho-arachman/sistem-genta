@@ -23,10 +23,14 @@ class CctvAnomalyReportController extends Controller
             'id' => (string) $cctv->id,
             'label' => $cctv->display_name,
             'dapur_name' => $cctv->dapur->nama,
+            'kabupaten_kota' => $cctv->dapur->kabupaten_kota,
+            'kecamatan' => $cctv->dapur->kecamatan,
         ])->values();
+        $kabupatenKotas = collect(config('banten.kabupaten_kota'))->sort()->values();
 
         return view('admin.cctv-anomalies.create', [
             'cctvs' => $cctvs,
+            'kabupatenKotas' => $kabupatenKotas,
             'cctvId' => $request->query('cctv_id'),
         ]);
     }
