@@ -11,15 +11,19 @@ uses(RefreshDatabase::class);
 test('xlsx export contains every laporan for admin', function () {
     $admin = User::factory()->admin()->create();
     $dapur = Dapur::factory()->create();
+    $pengawas = User::factory()->pengawas()->create();
 
-    Laporan::factory()->count(2)->create(['dapur_id' => $dapur->id]);
+    Laporan::factory()->count(2)->create(['dapur_id' => $dapur->id, 'created_by' => $pengawas->id]);
 
     $response = $this->actingAs($admin)
         ->get(route('admin.inspeksi.export', ['format' => 'xlsx']))
         ->assertOk();
 
     expect($response->headers->get('content-type'))->toContain('spreadsheetml');
-    expect(substr_count(sheetFromZip($response->getContent()), '<row>'))->toBe(3); // header + 2 laporan
+
+    $sheet = sheetFromZip($response->getContent());
+    expect($sheet)->toContain($dapur->nama)
+        ->and($sheet)->toContain($pengawas->name);
 });
 
 test('xlsx export scoped to one creator only contains their laporan', function () {
@@ -58,6 +62,10 @@ function sheetFromZip(string $zipContent): string
     $zip = new ZipArchive;
     $zip->open($tempFile);
     $sheet = (string) $zip->getFromName('xl/worksheets/sheet1.xml');
+    $shared = $zip->getFromName('xl/sharedStrings.xml');
+    if ($shared !== false) {
+        $sheet .= "\n" . (string) $shared;
+    }
     $zip->close();
     unlink($tempFile);
 

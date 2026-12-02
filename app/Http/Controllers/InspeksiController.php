@@ -105,7 +105,24 @@ class InspeksiController extends Controller
         $format = $request->get('format', 'xlsx');
 
         if ($format === 'pdf') {
-            return view('admin.inspeksi.print', compact('laporans', 'filename'));
+            // Group Laporan by Kabupaten/Kota -> Kecamatan -> Dapur for PDF report
+            $grouped = [];
+            foreach ($laporans as $laporan) {
+                $dapur = $laporan->dapur;
+                $kab = $dapur?->kabupaten_kota ?? '-';
+                $kec = $dapur?->kecamatan ?? '-';
+                $dapurNama = $dapur?->nama ?? '-';
+
+                if (! isset($grouped[$kab])) {
+                    $grouped[$kab] = [];
+                }
+                if (! isset($grouped[$kab][$kec])) {
+                    $grouped[$kab][$kec] = [];
+                }
+                $grouped[$kab][$kec][$dapurNama][] = $laporan;
+            }
+
+            return view('admin.inspeksi.print', compact('grouped', 'filename'));
         }
 
         if ($format === 'xlsx') {
