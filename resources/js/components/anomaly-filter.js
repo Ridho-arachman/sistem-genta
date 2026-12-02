@@ -23,10 +23,11 @@ document.addEventListener('alpine:init', () => {
         },
 
         get kecamatanOptions() {
+            if (!this.filter.kabupaten_kota) return [];
             const kecs = new Set();
             this.anomalies.forEach((a) => {
                 const d = a.cctv?.dapur || {};
-                if (d.kecamatan) {
+                if (d.kabupaten_kota === this.filter.kabupaten_kota && d.kecamatan) {
                     kecs.add(d.kecamatan);
                 }
             });
@@ -34,9 +35,22 @@ document.addEventListener('alpine:init', () => {
         },
 
         get dapurOptions() {
+            let list = this.anomalies;
+            if (this.filter.kabupaten_kota) {
+                list = list.filter((a) => {
+                    const d = a.cctv?.dapur || {};
+                    return d.kabupaten_kota === this.filter.kabupaten_kota;
+                });
+            }
+            if (this.filter.kecamatan) {
+                list = list.filter((a) => {
+                    const d = a.cctv?.dapur || {};
+                    return d.kecamatan === this.filter.kecamatan;
+                });
+            }
             const seen = new Set();
             const uniq = [];
-            this.anomalies.forEach((a) => {
+            list.forEach((a) => {
                 const d = a.cctv?.dapur || {};
                 if (d.id && !seen.has(String(d.id))) {
                     seen.add(String(d.id));

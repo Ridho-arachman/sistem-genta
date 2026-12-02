@@ -67,7 +67,7 @@
             </div>
             <div class="flex flex-col gap-1">
                 <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase">Kecamatan</label>
-                <select x-model="filter.kecamatan" @change="resetPage" class="select select-bordered text-sm w-full">
+                <select x-model="filter.kecamatan" @change="resetPage" class="select select-bordered text-sm w-full" :disabled="!filter.kabupaten_kota" :class="{ 'opacity-50 cursor-not-allowed': !filter.kabupaten_kota }">
                     <option value="">Semua Kecamatan</option>
                     <template x-for="kec in kecamatanOptions" :key="kec">
                         <option :value="kec" x-text="kec"></option>
@@ -76,7 +76,7 @@
             </div>
             <div class="flex flex-col gap-1">
                 <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase">Dapur</label>
-                <select x-model="filter.dapur_id" @change="resetPage" class="select select-bordered text-sm w-full">
+                <select x-model="filter.dapur_id" @change="resetPage" class="select select-bordered text-sm w-full" :disabled="!filter.kecamatan" :class="{ 'opacity-50 cursor-not-allowed': !filter.kecamatan }">
                     <option value="">Semua Dapur</option>
                     <template x-for="dapur in dapurOptions" :key="dapur.id">
                         <option :value="dapur.id" x-text="dapur.nama + ' (' + dapur.wilayah + ')'"></option>
