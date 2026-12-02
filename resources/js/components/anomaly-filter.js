@@ -7,7 +7,7 @@ document.addEventListener('alpine:init', () => {
         kabupatenKotas,
 
         filter: {
-            cctv_id: '',
+            dapur_id: '',
             kabupaten_kota: '',
             kecamatan: '',
             start_date: '',
@@ -67,8 +67,8 @@ document.addEventListener('alpine:init', () => {
         get filteredAnomalies() {
             let list = this.anomalies;
 
-            if (this.filter.cctv_id) {
-                list = list.filter((a) => String(a.cctv?.id || '') === String(this.filter.cctv_id));
+            if (this.filter.dapur_id) {
+                list = list.filter((a) => String(a.cctv?.dapur?.id || '') === String(this.filter.dapur_id));
             }
             if (this.filter.kabupaten_kota) {
                 list = list.filter((a) => {
@@ -131,7 +131,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         resetFilters() {
-            this.filter = { cctv_id: '', kabupaten_kota: '', kecamatan: '', start_date: '', end_date: '' };
+            this.filter = { dapur_id: '', kabupaten_kota: '', kecamatan: '', start_date: '', end_date: '' };
             this.search = '';
             this.page = 1;
         },

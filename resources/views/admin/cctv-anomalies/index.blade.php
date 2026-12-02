@@ -57,15 +57,6 @@
 
         <form class="px-4 py-3 border-b border-[var(--color-border)] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" @submit.prevent="resetPage">
             <div class="flex flex-col gap-1">
-                <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase">CCTV</label>
-                <select x-model="filter.cctv_id" @change="resetPage" class="select select-bordered text-sm w-full">
-                    <option value="">Semua CCTV</option>
-                    @foreach ($cctvs as $cctv)
-                        <option value="{{ $cctv->id }}">{{ $cctv->display_name }} ({{ $cctv->dapur->nama }})</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="flex flex-col gap-1">
                 <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase">Kabupaten / Kota</label>
                 <select x-model="filter.kabupaten_kota" @change="resetPage" class="select select-bordered text-sm w-full">
                     <option value="">Semua Kabupaten/Kota</option>
@@ -80,6 +71,15 @@
                     <option value="">Semua Kecamatan</option>
                     <template x-for="kec in kecamatanOptions" :key="kec">
                         <option :value="kec" x-text="kec"></option>
+                    </template>
+                </select>
+            </div>
+            <div class="flex flex-col gap-1">
+                <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase">Dapur</label>
+                <select x-model="filter.dapur_id" @change="resetPage" class="select select-bordered text-sm w-full" :disabled="!filter.kecamatan" :class="{ 'opacity-50 cursor-not-allowed': !filter.kecamatan }">
+                    <option value="">Semua Dapur</option>
+                    <template x-for="dapur in dapurOptions" :key="dapur.id">
+                        <option :value="dapur.id" x-text="dapur.nama + ' (' + dapur.wilayah + ')'"></option>
                     </template>
                 </select>
             </div>
