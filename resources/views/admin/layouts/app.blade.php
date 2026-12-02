@@ -17,8 +17,15 @@
     $adminMenuItems = [
         ['label' => 'Dashboard', 'route' => 'admin.dashboard', 'icon' => 'squares-2x2', 'match' => 'admin.dashboard'],
         ['label' => 'Data Dapur', 'route' => 'admin.dapurs.index', 'icon' => 'home', 'match' => 'admin.dapurs*'],
-        ['label' => 'Monitoring CCTV', 'route' => 'admin.cctvs.index', 'icon' => 'video', 'match' => ['admin.cctvs.*', 'admin.cctv-anomalies.*']],
-        ['label' => 'Laporan Anomali CCTV', 'route' => 'admin.cctv-anomalies.index', 'icon' => 'alert-circle', 'match' => 'admin.cctv-anomalies*'],
+        [
+            'label' => 'Monitoring CCTV',
+            'icon' => 'video',
+            'match' => ['admin.cctvs.*', 'admin.cctv-anomalies.*'],
+            'children' => [
+                ['label' => 'Daftar CCTV', 'route' => 'admin.cctvs.index', 'icon' => 'video', 'match' => 'admin.cctvs.index'],
+                ['label' => 'Laporan Anomali CCTV', 'route' => 'admin.cctv-anomalies.index', 'icon' => 'alert-circle', 'match' => 'admin.cctv-anomalies*'],
+            ],
+        ],
         ['label' => 'Laporan Pengawasan', 'route' => 'admin.laporan.index', 'icon' => 'document-text', 'match' => 'admin.laporan*'],
         ['label' => 'Manajemen Pengguna', 'route' => 'admin.users', 'icon' => 'users', 'match' => 'admin.users*'],
     ];
@@ -81,7 +88,47 @@
         <ul class="gap-0.5">
             <li class="{{ $navSection }}">Menu Utama</li>
             @foreach ($menuItems as $item)
-                @php $isActive = request()->routeIs($item['match']); @endphp
+                @php 
+                    $isActive = request()->routeIs($item['match']);
+                    $hasChildren = isset($item['children']) && is_array($item['children']);
+                    $childActive = $hasChildren ? collect($item['children'])->contains(fn($c) => request()->routeIs($c['match'])) : false;
+                @endphp
+                
+                @if($hasChildren)
+                <li>
+                    @if(isset($item['route']))
+                    <a href="{{ route($item['route']) }}"
+                       class="{{ $navBase }} {{ ($isActive || $childActive) ? $navActive : $navIdle }}"
+                       @if($isActive || $childActive) aria-current="page" @endif>
+                    @else
+                    <div class="{{ $navBase }} {{ ($isActive || $childActive) ? $navActive : $navIdle }}"
+                         @if($isActive || $childActive) aria-current="page" @endif>
+                    @endif
+                        @if($isActive || $childActive)
+                            <span class="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-[var(--color-primary)]"></span>
+                        @endif
+                        <x-heroicon :name="$item['icon']" class="h-5 w-5 shrink-0" />
+                        <span>{{ $item['label'] }}</span>
+                    @if(isset($item['route']))
+                    </a>
+                    @else
+                    </div>
+                    @endif
+                    <ul class="ml-4 mt-1 space-y-0.5">
+                        @foreach($item['children'] as $child)
+                            @php $childActive = request()->routeIs($child['match']); @endphp
+                            <li>
+                                <a href="{{ route($child['route']) }}"
+                                   class="text-[12px] px-4 py-1.5 block {{ $childActive ? 'text-[var(--color-secondary)] bg-[var(--color-surface-hover)]' : 'text-[var(--color-text-muted)] hover:text-[var(--color-secondary)]' }}"
+                                   @if($childActive) aria-current="page" @endif>
+                                    <x-heroicon :name="$child['icon']" class="h-4 w-4 shrink-0 mr-2" />
+                                    <span>{{ $child['label'] }}</span>
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </li>
+                @else
                 <li>
                     <a href="{{ route($item['route'], $item['params'] ?? []) }}"
                        class="{{ $navBase }} {{ $isActive ? $navActive : $navIdle }}"
@@ -93,6 +140,7 @@
                         <span>{{ $item['label'] }}</span>
                     </a>
                 </li>
+                @endif
             @endforeach
         </ul>
 
