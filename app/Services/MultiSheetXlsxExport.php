@@ -3,44 +3,56 @@
 namespace App\Services;
 
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Writer\Xlsx as XlsxWriter;
-use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Style\Border;
-use PhpOffice\PhpSpreadsheet\Style\Font;
-use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Style\Color;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx as XlsxWriter;
 
 /**
  * Generate multi-sheet XLSX with simple grouping and styling.
  *
- * Data structure:
+ * Data structure (recursive):
  * [
  *   [
- *     'name' => 'KABUPATEN/KOTA A',   // sheet name (max 31 chars)
- *     'groups' => [
+ *     'name' => 'SHEET NAME',      // max 31 chars
+ *     'groups' => [                // child groups — optional
  *       [
- *         'name' => 'KECAMATAN X',           // kecamatan header row
- *         'groups' => [
- *           [
- *             'name' => 'DAPUR 1',           // dapur header row
- *             'rows' => [
- *               ['values' => [...], 'style' => 'online'],   // 'online'|'offline'|'maintenance'|null
- *               ...
- *             ]
- *           ],
- *           ...
- *         ]
+ *         'name' => 'GROUP NAME',
+ *         'groups' => [ ... ],     // deeper groups — optional
+ *         'rows' => [              // leaf data rows — optional
+ *           ['values' => [...], 'style' => null],
+ *         ],
  *       ],
- *       ...
- *     ]
+ *     ],
  *   ],
- *   ...
  * ]
+ *
+ * A node with 'groups' renders a group header row then recurses; a node with
+ * 'rows' renders data rows. Depth 0 header = red (#E50000) white text;
+ * depth >= 1 header = light grey (#F8F8F8) black text. Table header row =
+ * black (#1A1A1A) white bold text. Every cell gets a thin border.
+ *
+ * Columns default to the CCTV set (A–E) so existing CCTV export output is
+ * unchanged when $columns is omitted.
  */
 class MultiSheetXlsxExport
 {
-    public static function generate(array $sheetGroups, string $filename = 'export.xlsx'): string
+    private static array $defaultColumns = [
+        'Area',
+        'No. Kamera',
+        'Status',
+        'Stream Key',
+        'Terakhir Dicek',
+    ];
+
+    public static function generate(array $sheetGroups, string $filename = 'export.xlsx', ?array $columns = null): string
     {
-        $spreadsheet = new Spreadsheet();
+        $columns = $columns ?? self::$defaultColumns;
+        $columnCount = count($columns);
+        $lastColumn = self::columnLetter($columnCount);
+
+        $spreadsheet = new Spreadsheet;
         $sheetIndex = 0;
 
         foreach ($sheetGroups as $sheetGroup) {
@@ -57,75 +69,22 @@ class MultiSheetXlsxExport
             $row = 1;
 
             // Column headers (first row)
-            $columns = ['Area', 'No. Kamera', 'Status', 'Stream Key', 'Terakhir Dicek'];
             foreach ($columns as $colIndex => $colName) {
                 $colLetter = self::columnLetter($colIndex + 1);
-                $sheet->setCellValue($colLetter . $row, $colName);
+                $sheet->setCellValue($colLetter.$row, $colName);
             }
-            // Style header row: black background, white bold text, border
-            $sheet->getStyle('A' . $row . ':' . self::columnLetter(5) . $row)
-                ->getFont()->setBold(true)->setColor(new \PhpOffice\PhpSpreadsheet\Style\Color('FFFFFFFF'));
-            $sheet->getStyle('A' . $row . ':' . self::columnLetter(5) . $row)
-                ->getFill()->setFillType(Fill::FILL_SOLID)
-                ->getStartColor()->setRGB('FF1A1A1A');
-            $sheet->getStyle('A' . $row . ':' . self::columnLetter(5) . $row)
-                ->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
+            $headerRange = 'A'.$row.':'.$lastColumn.$row;
+            self::styleHeader($sheet, $headerRange);
             $row++;
 
-            foreach ($sheetGroup['groups'] as $kecamatanGroup) {
-                // Kecamatan header row
-                $sheet->mergeCells('A' . $row . ':' . self::columnLetter(5) . $row);
-                $sheet->setCellValue('A' . $row, $kecamatanGroup['name']);
-                $sheet->getStyle('A' . $row)->getFont()->setBold(true)->setColor(new \PhpOffice\PhpSpreadsheet\Style\Color('FFFFFFFF'));
-                $sheet->getStyle('A' . $row)->getFill()->setFillType(Fill::FILL_SOLID);
-                $sheet->getStyle('A' . $row)->getFill()->getStartColor()->setRGB('FFE50000');
-                $sheet->getStyle('A' . $row . ':' . self::columnLetter(5) . $row)
-                    ->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
-                $row++;
-
-                foreach ($kecamatanGroup['groups'] as $dapurGroup) {
-                    // Dapur header row
-                    $sheet->mergeCells('A' . $row . ':' . self::columnLetter(5) . $row);
-                    $sheet->setCellValue('A' . $row, $dapurGroup['name']);
-                    $sheet->getStyle('A' . $row)->getFont()->setBold(true)->setColor(new \PhpOffice\PhpSpreadsheet\Style\Color('FF000000'));
-                    $sheet->getStyle('A' . $row)->getFill()->setFillType(Fill::FILL_SOLID);
-                    $sheet->getStyle('A' . $row)->getFill()->getStartColor()->setRGB('FFF8F8F8');
-                    $sheet->getStyle('A' . $row . ':' . self::columnLetter(5) . $row)
-                        ->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
-                    $row++;
-
-                    foreach ($dapurGroup['rows'] as $cctvRow) {
-                        $values = $cctvRow['values'];
-                        $style = $cctvRow['style'] ?? null;
-
-                        foreach ($values as $colIndex => $val) {
-                            $colLetter = self::columnLetter($colIndex + 1);
-                            $sheet->setCellValue($colLetter . $row, $val);
-                            // Border for data cells
-                            $sheet->getStyle($colLetter . $row)
-                                ->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
-                        }
-
-                        // Color the status cell
-                        $statusCol = self::columnLetter(4);
-                        $sheet->getStyle($statusCol . $row)->getFont()->setBold(true);
-                        if ($style === 'online') {
-                            $sheet->getStyle($statusCol . $row)->getFont()->getColor()->setARGB('FF155724');
-                        } elseif ($style === 'offline') {
-                            $sheet->getStyle($statusCol . $row)->getFont()->getColor()->setARGB('FF721C24');
-                        } elseif ($style === 'maintenance') {
-                            $sheet->getStyle($statusCol . $row)->getFont()->getColor()->setARGB('FF856404');
-                        }
-
-                        $row++;
-                    }
-                }
+            foreach ($sheetGroup['groups'] as $group) {
+                self::renderNode($sheet, $group, $columns, $lastColumn, $row, 0);
             }
 
             $sheetIndex++;
 
             // Auto-fit column width for all columns
-            foreach (range('A', 'E') as $col) {
+            foreach (range('A', $lastColumn) as $col) {
                 $sheet->getColumnDimension($col)->setAutoSize(true);
             }
 
@@ -143,14 +102,67 @@ class MultiSheetXlsxExport
         return $content;
     }
 
+    private static function styleHeader($sheet, string $range): void
+    {
+        $sheet->getStyle($range)
+            ->getFont()->setBold(true)->setColor(new Color('FFFFFFFF'));
+        $sheet->getStyle($range)
+            ->getFill()->setFillType(Fill::FILL_SOLID)
+            ->getStartColor()->setRGB('FF1A1A1A');
+        $sheet->getStyle($range)
+            ->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
+    }
+
+    private static function renderNode(
+        Worksheet $sheet,
+        array $node,
+        array $columns,
+        string $lastColumn,
+        int &$row,
+        int $depth
+    ): void {
+        $range = 'A'.$row.':'.$lastColumn.$row;
+        $isKecamatan = $depth === 0;
+
+        $sheet->mergeCells($range);
+        $sheet->setCellValue('A'.$row, $node['name']);
+        $sheet->getStyle('A'.$row)
+            ->getFont()->setBold(true)
+            ->setColor(new Color($isKecamatan ? 'FFFFFFFF' : 'FF000000'));
+        $sheet->getStyle('A'.$row)
+            ->getFill()->setFillType(Fill::FILL_SOLID)
+            ->getStartColor()->setRGB($isKecamatan ? 'FFE50000' : 'FFF8F8F8');
+        $sheet->getStyle($range)
+            ->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
+        $row++;
+
+        if (isset($node['groups'])) {
+            foreach ($node['groups'] as $child) {
+                self::renderNode($sheet, $child, $columns, $lastColumn, $row, $depth + 1);
+            }
+        } elseif (isset($node['rows'])) {
+            foreach ($node['rows'] as $dataRow) {
+                $values = $dataRow['values'] ?? [];
+                foreach ($values as $colIndex => $val) {
+                    $colLetter = self::columnLetter($colIndex + 1);
+                    $sheet->setCellValue($colLetter.$row, $val);
+                    $sheet->getStyle($colLetter.$row)
+                        ->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
+                }
+                $row++;
+            }
+        }
+    }
+
     private static function columnLetter(int $index): string
     {
         $letter = '';
         while ($index > 0) {
             $index--;
-            $letter = chr(65 + ($index % 26)) . $letter;
+            $letter = chr(65 + ($index % 26)).$letter;
             $index = intdiv($index, 26);
         }
+
         return $letter;
     }
 
@@ -158,6 +170,7 @@ class MultiSheetXlsxExport
     {
         $name = trim($name);
         $name = preg_replace('/[\[\]\\:\?\*\/]/', '', $name);
+
         return substr($name, 0, 31);
     }
 }

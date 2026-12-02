@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Cctv;
 use App\Models\Dapur;
-use App\Services\SimpleXlsxExport;
+use App\Services\MultiSheetXlsxExport;
 use Illuminate\Http\Request;
 
 class DapurController extends Controller
@@ -235,27 +235,52 @@ class DapurController extends Controller
         }
 
         $query = Dapur::forUser($user)->with(['pengawas', 'kepalaDapur'])->withCount('cctvs');
-        $dapurs = $query->latest()->get();
+        $dapurs = $query->get()->sortBy(fn ($d) => [
+            $d->kabupaten_kota ?? '',
+            $d->kecamatan ?? '',
+            $d->nama,
+        ]);
         $filename = 'data-dapur-'.now()->format('Ymd_His');
         $format = $request->get('format', 'xlsx');
-        $header = ['Nama', 'Provinsi', 'Kabupaten/Kota', 'Kecamatan', 'Kelurahan', 'Alamat', 'Kepala Dapur', 'Jumlah Pengawas', 'Jumlah CCTV'];
-        $rows = $dapurs->map(fn ($d) => [
-            $d->nama,
-            $d->provinsi ?? '-',
-            $d->kabupaten_kota ?? '-',
-            $d->kecamatan ?? '-',
-            $d->kelurahan ?? '-',
-            $d->alamat ?? '-',
-            $d->kepalaDapur->name ?? '-',
-            (string) $d->pengawas->count(),
-            (string) $d->cctvs_count,
-        ]);
 
-        if ($format === 'pdf') {
-            return view('admin.dapurs.print', compact('dapurs', 'filename'));
+        // Group by Kabupaten/Kota -> Kecamatan -> daftar dapur
+        $grouped = [];
+        foreach ($dapurs as $dapur) {
+            $kab = $dapur->kabupaten_kota ?? '-';
+            $kec = $dapur->kecamatan ?? '-';
+            $grouped[$kab][$kec][] = $dapur;
         }
 
-        $xlsx = SimpleXlsxExport::generate($header, $rows, 'Data Dapur');
+        if ($format === 'pdf') {
+            return view('admin.dapurs.print', compact('grouped', 'filename'));
+        }
+
+        // Excel: satu sheet per Kabupaten/Kota, header Kecamatan, baris = dapur
+        $columns = ['Nama', 'Kelurahan', 'Alamat', 'Kepala Dapur', 'Jumlah Pengawas', 'Jumlah CCTV'];
+        $sheetList = [];
+        foreach ($grouped as $kab => $kecamatans) {
+            $sheetGroup = ['name' => $kab, 'groups' => []];
+            foreach ($kecamatans as $kec => $dapurList) {
+                $rows = [];
+                foreach ($dapurList as $dapur) {
+                    $rows[] = [
+                        'values' => [
+                            $dapur->nama,
+                            $dapur->kelurahan ?? '-',
+                            $dapur->alamat ?? '-',
+                            $dapur->kepalaDapur->name ?? '-',
+                            (string) $dapur->pengawas->count(),
+                            (string) $dapur->cctvs_count,
+                        ],
+                        'style' => null,
+                    ];
+                }
+                $sheetGroup['groups'][] = ['name' => $kec, 'rows' => $rows];
+            }
+            $sheetList[] = $sheetGroup;
+        }
+
+        $xlsx = MultiSheetXlsxExport::generate($sheetList, $filename.'.xlsx', $columns);
 
         return response($xlsx)
             ->header('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
