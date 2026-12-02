@@ -44,15 +44,11 @@
 <div x-data="dapurList(@js($allKecamatanMap ?? []), @js($dapurData ?? []), @js(route($prefix.'.dapurs.show', ':id')))">
 <x-admin::panel>
     <x-slot:head>
-        {{-- Panel head: jumlah dapur + pencarian --}}
         <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
-            @if ($dapurs->total() > 0)
-                <h2 class="text-sm font-bold text-[var(--color-secondary)]">{{ $dapurs->total() }} dapur terdaftar</h2>
-            @elseif (auth()->user()->isAdmin())
-                <h2 class="text-sm font-bold text-[var(--color-secondary)]">Belum ada dapur terdaftar</h2>
-            @else
-                <h2 class="text-sm font-bold text-[var(--color-secondary)]">Belum ada dapur yang ditugaskan ke Anda</h2>
-            @endif
+            <div class="flex flex-wrap items-center gap-4">
+                <h2 class="text-lg font-semibold text-[var(--color-secondary)]">Daftar Dapur</h2>
+                <span class="text-sm text-[var(--color-text-muted)]">{{ $dapurs->total() }} dapur terdaftar</span>
+            </div>
             <div class="flex items-center gap-2">
                 <div class="relative w-full sm:w-[240px]">
                     <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
