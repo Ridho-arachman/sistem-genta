@@ -95,7 +95,7 @@
                 @endphp
                 
                 @if($hasChildren)
-                <li x-data="@js([ 'open' => false ])">
+                <li x-data="{ open: <?php echo $childActive ? 'true' : 'false'; ?> }">
                     <div @click="open = !open"
                          class="{{ $navBase }} {{ ($isActive || $childActive) ? $navActive : $navIdle }} flex items-center justify-between cursor-pointer"
                          @if($isActive || $childActive) aria-current="page" @endif>
@@ -106,7 +106,14 @@
                         <span>{{ $item['label'] }}</span>
                         <x-heroicon name="chevron-down" class="h-4 w-4 shrink-0 transition-transform duration-200 {{ $childActive ? 'rotate-180' : '' }}" />
                     </div>
-                    <ul x-show="open" x-transition class="ml-4 mt-1 space-y-0.5">
+                    <ul x-show="open"
+                        x-transition:enter="transition ease-out duration-200"
+                        x-transition:enter-start="opacity-0 translate-y-[-2px]"
+                        x-transition:enter-end="opacity-100 translate-y-0"
+                        x-transition:leave="transition ease-in duration-150"
+                        x-transition:leave-start="opacity-100 translate-y-0"
+                        x-transition:leave-end="opacity-0 translate-y-[-2px]"
+                        class="ml-4 mt-1 space-y-0.5">
                         @foreach($item['children'] as $child)
                             @php $childActive = request()->routeIs($child['match']); @endphp
                             <li>
