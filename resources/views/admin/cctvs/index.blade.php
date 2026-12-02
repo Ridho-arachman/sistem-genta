@@ -91,10 +91,21 @@
                 <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase">Dapur</label>
                 <select x-model="filter.dapur_id" @change="resetPage" class="select select-bordered text-sm w-full mt-1">
                     <option value="">Semua Dapur</option>
-                    <template x-for="dapur in dapurOptions" :key="dapur.id">
+                    <template x-for="dapur in paginatedDapurOptions" :key="dapur.id">
                         <option :value="dapur.id" x-text="dapur.nama + ' (' + dapur.wilayah + ')'"></option>
                     </template>
                 </select>
+                <div class="flex items-center justify-between gap-2 mt-1" x-show="totalDapurPages > 1">
+                    <button type="button" @click="prevDapurPage" :disabled="dapurPage === 1"
+                            class="px-2 py-1 text-xs border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
+                        Sebelumnya
+                    </button>
+                    <span class="text-xs text-[var(--color-text-muted)]" x-text="dapurPage + ' / ' + totalDapurPages"></span>
+                    <button type="button" @click="nextDapurPage" :disabled="dapurPage >= totalDapurPages"
+                            class="px-2 py-1 text-xs border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
+                        Berikutnya
+                    </button>
+                </div>
             </div>
             <div class="flex flex-col gap-1">
                 <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase" for="statusFilter">Status</label>

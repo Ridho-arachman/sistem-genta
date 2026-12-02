@@ -19,6 +19,9 @@ document.addEventListener('alpine:init', () => {
         page: 1,
         perPage: 10,
 
+        dapurPage: 1,
+        dapurPerPage: 10,
+
         get kabupatenOptions() {
             // Semua kabupaten/kota dari controller (config)
             return this.kabupatenKotas;
@@ -63,6 +66,15 @@ document.addEventListener('alpine:init', () => {
                 }
             });
             return uniq;
+        },
+
+        get paginatedDapurOptions() {
+            const start = (this.dapurPage - 1) * this.dapurPerPage;
+            return this.dapurOptions.slice(start, start + this.dapurPerPage);
+        },
+
+        get totalDapurPages() {
+            return Math.max(1, Math.ceil(this.dapurOptions.length / this.dapurPerPage));
         },
 
         get filteredCctvs() {
@@ -118,12 +130,22 @@ document.addEventListener('alpine:init', () => {
 
         resetPage() {
             this.page = 1;
+            this.dapurPage = 1;
+        },
+
+        prevDapurPage() {
+            if (this.dapurPage > 1) this.dapurPage--;
+        },
+
+        nextDapurPage() {
+            if (this.dapurPage < this.totalDapurPages) this.dapurPage++;
         },
 
         resetFilters() {
             this.filter = { kabupaten_kota: '', kecamatan: '', dapur_id: '', status: '' };
             this.search = '';
             this.page = 1;
+            this.dapurPage = 1;
         },
     }));
 });
