@@ -205,26 +205,42 @@ class DapurController extends Controller
         return redirect()->route('admin.dapurs.index')->with('status', 'Dapur dan CCTV terkait berhasil diarsipkan.');
     }
 
-    public function archive(Request $request)
+    public function archive()
     {
         if (! auth()->user()->isAdmin()) {
             abort(403);
         }
 
-        $query = Dapur::onlyTrashed()
+        $dapurs = Dapur::onlyTrashed()
             ->withCount(['cctvs as cctvs_count' => fn ($q) => $q->withTrashed()])
-            ->withCount(['cctvs as cctvs_online_count' => fn ($q) => $q->withTrashed()->where('status', 'online')]);
+            ->withCount(['cctvs as cctvs_online_count' => fn ($q) => $q->withTrashed()->where('status', 'online')])
+            ->latest()
+            ->paginate(10);
 
-        if ($request->filled('search')) {
-            $query->where(function ($q) use ($request) {
-                $q->where('nama', 'like', "%{$request->search}%")
-                    ->orWhere('alamat', 'like', "%{$request->search}%");
-            });
-        }
+        // Data untuk filter client-side (komponen Alpine dapurList, sama dengan index).
+        $dapurData = $dapurs->getCollection()->map(fn ($d) => [
+            'id' => $d->id,
+            'nama' => $d->nama,
+            'alamat' => $d->alamat,
+            'provinsi' => $d->provinsi,
+            'kabupaten_kota' => $d->kabupaten_kota,
+            'kecamatan' => $d->kecamatan,
+            'wilayahPengawas' => $d->wilayah ?? '—',
+            'deletedAt' => $d->deleted_at->format('d M Y H:i'),
+            'restoreUrl' => route('admin.dapurs.restore', $d->id),
+            'pengawas' => [],
+            'kepalaDapur' => null,
+        ])->toArray();
 
-        $dapurs = $query->latest()->paginate(15)->withQueryString();
+        $allKecamatanMap = collect(config('banten.kabupaten_kota'))->mapWithKeys(fn ($kab) => [
+            $kab => collect(config('banten.kecamatan')[$kab] ?? [])->values(),
+        ]);
 
-        return view('admin.dapurs.archive', compact('dapurs'));
+        $filterOptions = [
+            'kabupaten_kota' => collect(config('banten.kabupaten_kota'))->sort()->values(),
+        ];
+
+        return view('admin.dapurs.archive', compact('dapurs', 'dapurData', 'allKecamatanMap', 'filterOptions'));
     }
 
     public function export(Request $request)

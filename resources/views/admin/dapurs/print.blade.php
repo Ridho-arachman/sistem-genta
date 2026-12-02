@@ -11,14 +11,18 @@
         .btn { padding: 8px 12px; border: 1px solid #333; background: #fff; cursor: pointer; }
 
         /* Group headers */
-        .group-kab { color: #fff; font-size: 14px; font-weight: bold; padding: 8px 10px; margin-top: 20px; background: #1a1a1a; border-left: 4px solid #000; border-bottom: 2px solid #000; page-break-after: avoid; page-break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .group-kab { color: #fff; font-size: 14px; font-weight: bold; padding: 8px 10px; margin-top: 20px; background: #1a1a1a; border-left: 4px solid #000; border-bottom: 2px solid #000; display: inline-block; page-break-after: avoid; page-break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         .group-kec { color: #000; font-size: 13px; font-weight: bold; padding: 6px 10px; margin-top: 12px; margin-left: 20px; border-left: 4px solid #e50000; page-break-after: avoid; page-break-inside: avoid; }
 
         table { width: 100%; border-collapse: collapse; margin-top: 4px; margin-bottom: 8px; page-break-inside: avoid; }
         th, td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; vertical-align: top; overflow: hidden; }
-        th { font-size: 10px; text-transform: uppercase; background: #f3f4f6; }
+        th { font-size: 10px; text-transform: uppercase; }
 
-        @media print { .no-print { display: none; } body { margin: 0; } }
+        @media print {
+            .no-print { display: none; }
+            @page { margin: 0; }
+            body { margin: 12mm; }
+        }
         .watermark {
             position: fixed;
             top: 50%;

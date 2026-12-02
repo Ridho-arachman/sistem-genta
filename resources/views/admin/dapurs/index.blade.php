@@ -5,14 +5,26 @@
     <x-slot:actions>
         @php $exportPrefix = auth()->user()->isAdmin() ? 'admin' : (auth()->user()->isPimpinan() ? 'pimpinan' : null); @endphp
         @if ($exportPrefix)
-            <a href="{{ route($exportPrefix.'.dapurs.export', array_merge(request()->query(), ['format' => 'xlsx'])) }}" class="btn {{ auth()->user()->isPimpinan() ? 'btn-primary' : 'btn-secondary' }}">
+        <div class="dropdown">
+            <button class="btn {{ auth()->user()->isPimpinan() ? 'btn-primary' : 'btn-secondary' }} dropdown-toggle">
                 <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                <span>Excel</span>
-            </a>
-            <a href="{{ route($exportPrefix.'.dapurs.export', array_merge(request()->query(), ['format' => 'pdf'])) }}" class="btn btn-secondary">
-                <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
-                <span>PDF</span>
-            </a>
+                <span>Export</span>
+            </button>
+            <ul class="dropdown-content z-[50] mt-2 w-52 rounded-box border border-[var(--color-border)] bg-base-100 py-2 shadow-lg">
+                <li>
+                    <a href="{{ route($exportPrefix.'.dapurs.export', array_merge(request()->query(), ['format' => 'xlsx'])) }}" class="flex items-center gap-2 px-3 py-2 text-sm hover:bg-[var(--color-base-200)]">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        <span>Excel</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ route($exportPrefix.'.dapurs.export', array_merge(request()->query(), ['format' => 'pdf'])) }}" class="flex items-center gap-2 px-3 py-2 text-sm hover:bg-[var(--color-base-200)]">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 002 2v14a2 2 0 002 2z"></path></svg>
+                        <span>PDF</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
         @endif
         @if (auth()->user()->isAdmin())
             <a href="{{ route('admin.dapurs.create') }}" class="btn btn-primary">
@@ -32,7 +44,7 @@
 <div x-data="dapurList(@js($allKecamatanMap ?? []), @js($dapurData ?? []), @js(route($prefix.'.dapurs.show', ':id')))">
 <x-admin::panel>
     <x-slot:head>
-        {{-- Panel head: jumlah dapur + pencarian (disembunyikan kalau cuma 1 dapur) --}}
+        {{-- Panel head: jumlah dapur + pencarian --}}
         <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
             @if ($dapurs->total() > 0)
                 <h2 class="text-sm font-bold text-[var(--color-secondary)]">{{ $dapurs->total() }} dapur terdaftar</h2>
@@ -41,15 +53,16 @@
             @else
                 <h2 class="text-sm font-bold text-[var(--color-secondary)]">Belum ada dapur yang ditugaskan ke Anda</h2>
             @endif
-            @if ($dapurs->total() > 1)
-            <div class="relative w-full sm:w-[240px]">
-                <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-                <input type="text" id="dapurSearch" placeholder="Cari nama dapur, wilayah, atau pengawas…"
-                       class="w-full pl-10 pr-4 py-2 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent"
-                       x-model="searchQuery"
-                       @input="filterDapurs()">
+            <div class="flex items-center gap-2">
+                <div class="relative w-full sm:w-[240px]">
+                    <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    <input type="text" id="dapurSearch" placeholder="Cari nama dapur, wilayah, atau pengawas…"
+                           class="w-full pl-10 pr-4 py-2 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent"
+                           x-model="searchQuery"
+                           @input="filterDapurs()">
+                </div>
+                <button type="button" @click="resetFilters" class="btn btn-secondary whitespace-nowrap">Reset</button>
             </div>
-            @endif
         </div>
     </x-slot:head>
 
