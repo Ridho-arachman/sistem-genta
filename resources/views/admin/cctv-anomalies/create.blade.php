@@ -339,6 +339,7 @@
             if (oldDapurVal) dapurHidden.value = oldDapurVal;
             updateCctvs();
         } else {
+            updateDapurs();
             updateCctvs();
         }
     </script>
