@@ -9,14 +9,26 @@
             Kembali
         </a>
         @if (auth()->user()->isAdmin() || auth()->user()->isPimpinan())
-        <a href="{{ route($prefix.'.cctv-anomalies.export', array_merge(request()->query(), ['format' => 'xlsx'])) }}" class="btn btn-primary">
-            <svg class="w-5 h-5 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-            Excel
-        </a>
-        <a href="{{ route($prefix.'.cctv-anomalies.export', array_merge(request()->query(), ['format' => 'pdf'])) }}" class="btn btn-secondary">
-            <svg class="w-5 h-5 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
-            PDF
-        </a>
+        <div class="dropdown">
+            <button class="btn btn-primary dropdown-toggle">
+                <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                <span>Export</span>
+            </button>
+            <ul class="dropdown-content z-[50] mt-2 w-52 rounded-box border border-[var(--color-border)] bg-base-100 py-2 shadow-lg">
+                <li>
+                    <a href="{{ route($prefix.'.cctv-anomalies.export', array_merge(request()->query(), ['format' => 'xlsx'])) }}" class="flex items-center gap-2 px-3 py-2 text-sm hover:bg-[var(--color-base-200)]">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        <span>Excel</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ route($prefix.'.cctv-anomalies.export', array_merge(request()->query(), ['format' => 'pdf'])) }}" class="flex items-center gap-2 px-3 py-2 text-sm hover:bg-[var(--color-base-200)]">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                        <span>PDF</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
         @endif
         @if (auth()->user()->isAdmin())
         <a href="{{ route($prefix.'.cctv-anomalies.create') }}" class="btn btn-primary">
