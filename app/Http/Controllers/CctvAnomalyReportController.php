@@ -102,29 +102,29 @@ class CctvAnomalyReportController extends Controller
     {
         $this->authorize('viewAny', CctvAnomalyReport::class);
 
-        $query = CctvAnomalyReport::with(['cctv.dapur', 'admin'])->latest();
+        // Load semua anomali (filtering dilakukan di sisi client via Alpine, URL bersih)
+        $anomalies = CctvAnomalyReport::with(['cctv.dapur', 'admin'])->latest()->get()->map(fn ($a) => [
+            'id' => $a->id,
+            'created_at' => $a->created_at->format('d/m/Y H:i'),
+            'created_at_raw' => $a->created_at->toISOString(),
+            'cctv' => [
+                'id' => $a->cctv->id,
+                'display_name' => $a->cctv->display_name,
+                'dapur' => [
+                    'id' => $a->cctv->dapur->id,
+                    'nama' => $a->cctv->dapur->nama,
+                    'kabupaten_kota' => $a->cctv->dapur->kabupaten_kota,
+                    'kecamatan' => $a->cctv->dapur->kecamatan,
+                ],
+                'section' => $a->cctv->section,
+                'camera_number' => $a->cctv->camera_number,
+            ],
+            'description' => $a->description,
+            'admin' => [
+                'name' => $a->admin->name,
+            ],
+        ])->values();
 
-        if ($request->filled('cctv_id')) {
-            $query->where('cctv_id', $request->cctv_id);
-        }
-
-        if ($request->filled('kabupaten_kota')) {
-            $query->whereHas('cctv.dapur', fn ($q) => $q->where('kabupaten_kota', $request->kabupaten_kota));
-        }
-
-        if ($request->filled('kecamatan')) {
-            $query->whereHas('cctv.dapur', fn ($q) => $q->where('kecamatan', $request->kecamatan));
-        }
-
-        if ($request->filled('start_date')) {
-            $query->whereDate('created_at', '>=', $request->start_date);
-        }
-
-        if ($request->filled('end_date')) {
-            $query->whereDate('created_at', '<=', $request->end_date);
-        }
-
-        $anomalies = $query->paginate(15)->withQueryString();
         $cctvs = Cctv::with('dapur')->get();
         $kabupatenKotas = collect(config('banten.kabupaten_kota'))->sort()->values();
 
@@ -140,24 +140,12 @@ class CctvAnomalyReportController extends Controller
         return view('admin.cctv-anomalies.show', compact('anomaly'));
     }
 
-    // Export for admin/pimpinan
+    // Export for admin/pimpinan (eksport semua data, URL bersih tanpa filter query)
     public function export(Request $request)
     {
         $this->authorize('export', CctvAnomalyReport::class);
 
         $query = CctvAnomalyReport::with(['cctv.dapur', 'admin'])->latest();
-
-        if ($request->filled('cctv_id')) {
-            $query->where('cctv_id', $request->cctv_id);
-        }
-
-        if ($request->filled('start_date')) {
-            $query->whereDate('created_at', '>=', $request->start_date);
-        }
-
-        if ($request->filled('end_date')) {
-            $query->whereDate('created_at', '<=', $request->end_date);
-        }
 
         $anomalies = $query->get();
         $filename = 'laporan-anomali-cctv-'.now()->format('Ymd_His');
@@ -166,8 +154,8 @@ class CctvAnomalyReportController extends Controller
         if ($format === 'pdf') {
             return view('admin.cctv-anomalies.print', [
                 'anomalies' => $anomalies,
-                'startDate' => $request->start_date,
-                'endDate' => $request->end_date,
+                'startDate' => null,
+                'endDate' => null,
                 'filename' => $filename,
             ]);
         }
