@@ -42,7 +42,7 @@
                             <div x-show="open"
                                  x-transition
                                  @click.outside="open = false"
-                                 class="absolute z-10 mt-1 w-full bg-white border border-[var(--color-border)] rounded-lg shadow-lg">
+                                 class="absolute z-10 mt-1 min-w-full max-w-sm bg-white border border-[var(--color-border)] rounded-lg shadow-lg">
                                 <div class="max-h-60 overflow-y-auto p-1" id="dapurOptions">
                                     <!-- options injected by JS -->
                                 </div>
@@ -77,7 +77,7 @@
                             <div x-show="open"
                                  x-transition
                                  @click.outside="open = false"
-                                 class="absolute z-10 mt-1 w-full bg-white border border-[var(--color-border)] rounded-lg shadow-lg">
+                                 class="absolute z-10 mt-1 min-w-full max-w-sm bg-white border border-[var(--color-border)] rounded-lg shadow-lg">
                                 <div class="max-h-60 overflow-y-auto p-1" id="cctvOptions">
                                     <!-- options injected by JS -->
                                 </div>
