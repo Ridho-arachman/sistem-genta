@@ -305,7 +305,7 @@ class AdminController extends Controller
             'total_dapur' => Dapur::count(),
             'total_cctv' => $totalCctv,
             'cctv_online' => $cctvOnline,
-            'anomaly_reports_open' => CctvAnomalyReport::where('status', '!=', 'selesai')->count(),
+            'anomaly_reports_open' => CctvAnomalyReport::count(),
             'laporan_hari_ini' => $laporanHariIni,
             'laporan_hari_ini_selesai' => $laporanHariIniSelesai,
             'total_pengawas' => User::where('role', 'pengawas')->active()->count(),
