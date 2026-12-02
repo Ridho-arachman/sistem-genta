@@ -140,12 +140,24 @@ class CctvAnomalyReportController extends Controller
         return view('admin.cctv-anomalies.show', compact('anomaly'));
     }
 
-    // Export for admin/pimpinan (eksport semua data, URL bersih tanpa filter query)
+    // Export for admin/pimpinan
     public function export(Request $request)
     {
         $this->authorize('export', CctvAnomalyReport::class);
 
         $query = CctvAnomalyReport::with(['cctv.dapur', 'admin'])->latest();
+
+        if ($request->filled('cctv_id')) {
+            $query->where('cctv_id', $request->cctv_id);
+        }
+
+        if ($request->filled('start_date')) {
+            $query->whereDate('created_at', '>=', $request->start_date);
+        }
+
+        if ($request->filled('end_date')) {
+            $query->whereDate('created_at', '<=', $request->end_date);
+        }
 
         $anomalies = $query->get();
         $filename = 'laporan-anomali-cctv-'.now()->format('Ymd_His');
@@ -154,8 +166,8 @@ class CctvAnomalyReportController extends Controller
         if ($format === 'pdf') {
             return view('admin.cctv-anomalies.print', [
                 'anomalies' => $anomalies,
-                'startDate' => null,
-                'endDate' => null,
+                'startDate' => $request->start_date,
+                'endDate' => $request->end_date,
                 'filename' => $filename,
             ]);
         }
