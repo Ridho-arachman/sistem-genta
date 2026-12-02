@@ -34,7 +34,7 @@
                         </select>
                     </x-admin::form-field>
                 </div>
-                <div class="lg:col-span-1">
+                <div class="lg:col-span-3">
                     <x-admin::form-field label="CCTV" name="cctv_id" required>
                         <select id="cctv_id" name="cctv_id" class="select select-bordered w-full" required>
                             <option value="">Pilih CCTV</option>
