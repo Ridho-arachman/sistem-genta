@@ -29,37 +29,71 @@
                 </div>
                 <div class="lg:col-span-1">
                     <x-admin::form-field label="Dapur" name="dapur_id">
-                        <select id="dapur_id" name="dapur_id" class="select select-bordered w-full">
-                            <option value="">Semua Dapur</option>
-                        </select>
-                        <div class="flex items-center justify-between gap-2 mt-1" x-show="totalDapurPages > 1">
-                            <button type="button" id="dapurPrev" :disabled="dapurPage === 1"
-                                    class="px-2 py-1 text-xs border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
-                                Sebelumnya
+                        <div class="custom-dropdown" id="dapurDropdown" x-data="{ open: false }">
+                            <button type="button"
+                                    class="select select-bordered w-full flex items-center justify-between"
+                                    @click="open = !open"
+                                    :aria-expanded="open">
+                                <span id="dapurDisplay">{{ old('dapur_id') ? 'Dapur dipilih' : 'Pilih Dapur' }}</span>
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                             </button>
-                            <span class="text-xs text-[var(--color-text-muted)]" id="dapurPageInfo">1 / 1</span>
-                            <button type="button" id="dapurNext" :disabled="dapurPage >= totalDapurPages"
-                                    class="px-2 py-1 text-xs border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
-                                Berikutnya
-                            </button>
+                            <input type="hidden" id="dapur_id" name="dapur_id" value="{{ old('dapur_id') }}">
+
+                            <div x-show="open"
+                                 x-transition
+                                 @click.outside="open = false"
+                                 class="absolute z-10 mt-1 w-full bg-white border border-[var(--color-border)] rounded-lg shadow-lg">
+                                <div class="max-h-60 overflow-y-auto p-1" id="dapurOptions">
+                                    <!-- options injected by JS -->
+                                </div>
+                                <div class="flex items-center justify-between gap-2 p-2 border-t bg-[var(--color-surface)]"
+                                     x-show="totalDapurPages > 1">
+                                    <button type="button" id="dapurPrev"
+                                            class="px-2 py-1 text-xs border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
+                                        Sebelumnya
+                                    </button>
+                                    <span class="text-xs text-[var(--color-text-muted)]" id="dapurPageInfo">1 / 1</span>
+                                    <button type="button" id="dapurNext"
+                                            class="px-2 py-1 text-xs border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
+                                        Berikutnya
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </x-admin::form-field>
                 </div>
                 <div class="lg:col-span-3">
                     <x-admin::form-field label="CCTV" name="cctv_id" required>
-                        <select id="cctv_id" name="cctv_id" class="select select-bordered w-full" required>
-                            <option value="">Pilih CCTV</option>
-                        </select>
-                        <div class="flex items-center justify-between gap-2 mt-1" x-show="totalCctvPages > 1">
-                            <button type="button" id="cctvPrev" :disabled="cctvPage === 1"
-                                    class="px-2 py-1 text-xs border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
-                                Sebelumnya
+                        <div class="custom-dropdown" id="cctvDropdown" x-data="{ open: false }">
+                            <button type="button"
+                                    class="select select-bordered w-full flex items-center justify-between"
+                                    @click="open = !open"
+                                    :aria-expanded="open">
+                                <span id="cctvDisplay">{{ old('cctv_id', $cctvId) ? 'CCTV dipilih' : 'Pilih CCTV' }}</span>
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                             </button>
-                            <span class="text-xs text-[var(--color-text-muted)]" id="cctvPageInfo">1 / 1</span>
-                            <button type="button" id="cctvNext" :disabled="cctvPage >= totalCctvPages"
-                                    class="px-2 py-1 text-xs border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
-                                Berikutnya
-                            </button>
+                            <input type="hidden" id="cctv_id" name="cctv_id" value="{{ old('cctv_id', $cctvId) }}" required>
+
+                            <div x-show="open"
+                                 x-transition
+                                 @click.outside="open = false"
+                                 class="absolute z-10 mt-1 w-full bg-white border border-[var(--color-border)] rounded-lg shadow-lg">
+                                <div class="max-h-60 overflow-y-auto p-1" id="cctvOptions">
+                                    <!-- options injected by JS -->
+                                </div>
+                                <div class="flex items-center justify-between gap-2 p-2 border-t bg-[var(--color-surface)]"
+                                     x-show="totalCctvPages > 1">
+                                    <button type="button" id="cctvPrev"
+                                            class="px-2 py-1 text-xs border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
+                                        Sebelumnya
+                                    </button>
+                                    <span class="text-xs text-[var(--color-text-muted)]" id="cctvPageInfo">1 / 1</span>
+                                    <button type="button" id="cctvNext"
+                                            class="px-2 py-1 text-xs border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
+                                        Berikutnya
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </x-admin::form-field>
                 </div>
@@ -91,8 +125,6 @@
 
         const kabupatenSelect = document.getElementById('kabupaten_kota');
         const kecamatanSelect = document.getElementById('kecamatan');
-        const dapurSelect = document.getElementById('dapur_id');
-        const cctvSelect = document.getElementById('cctv_id');
 
         // Pagination state
         let dapurPage = 1;
@@ -106,6 +138,25 @@
         const cctvPrevBtn = document.getElementById('cctvPrev');
         const cctvNextBtn = document.getElementById('cctvNext');
         const cctvPageInfo = document.getElementById('cctvPageInfo');
+
+        const dapurHidden = document.getElementById('dapur_id');
+        const cctvHidden = document.getElementById('cctv_id');
+        const dapurDisplay = document.getElementById('dapurDisplay');
+        const cctvDisplay = document.getElementById('cctvDisplay');
+
+        // Preselect from old input
+        const oldDapur = '{{ old('dapur_id') }}';
+        const oldCctv = '{{ old('cctv_id', $cctvId) }}';
+        if (oldDapur) dapurHidden.value = oldDapur;
+        if (oldCctv) cctvHidden.value = oldCctv;
+
+        // Display label for selected dapur
+        const selectedDapurObj = oldDapur ? allDapurs.find(d => d.id === oldDapur) : null;
+        if (selectedDapurObj) dapurDisplay.textContent = selectedDapurObj.nama;
+
+        // Display label for selected cctv
+        const selectedCctvObj = oldCctv ? allCctvs.find(c => c.id === oldCctv) : null;
+        if (selectedCctvObj) cctvDisplay.textContent = selectedCctvObj.label + ' (' + selectedCctvObj.dapur_name + ')';
 
         function filterDapurs(kab, kec) {
             return allDapurs.filter(d => {
@@ -124,81 +175,63 @@
             });
         }
 
-        function renderDapurPagination(filtered) {
+        function renderDapurOptions(filtered) {
             const totalPages = Math.max(1, Math.ceil(filtered.length / dapurPerPage));
             if (dapurPage > totalPages) dapurPage = totalPages;
             const start = (dapurPage - 1) * dapurPerPage;
             const pageItems = filtered.slice(start, start + dapurPerPage);
+            const container = document.getElementById('dapurOptions');
+            container.innerHTML = '';
 
-            dapurSelect.innerHTML = '<option value="">Semua Dapur</option>';
-            let foundSelected = false;
-            const selected = '{{ old('dapur_id') }}';
+            const selectedId = dapurHidden.value;
 
             pageItems.forEach(d => {
-                const opt = document.createElement('option');
-                opt.value = d.id;
-                opt.textContent = d.nama;
-                if (d.id === selected) {
-                    opt.selected = true;
-                    foundSelected = true;
-                }
-                dapurSelect.appendChild(opt);
+                const div = document.createElement('div');
+                div.className = 'px-4 py-2 text-sm hover:bg-[var(--color-primary)]/10 cursor-pointer' +
+                    (d.id === selectedId ? ' bg-[var(--color-primary)]/10 text-[var(--color-primary)] font-medium' : '');
+                div.textContent = d.nama;
+                div.onclick = () => {
+                    dapurHidden.value = d.id;
+                    dapurDisplay.textContent = d.nama;
+                    document.getElementById('dapurDropdown').__x.data.open = false;
+                    updateCctvs();
+                };
+                container.appendChild(div);
             });
 
-            if (!foundSelected && selected) {
-                const opt = document.createElement('option');
-                opt.value = selected;
-                opt.textContent = 'Terpilih (di luar filter saat ini)';
-                opt.selected = true;
-                dapurSelect.appendChild(opt);
-            }
-
-            dapurSelect.value = selected || '';
             dapurPrevBtn.disabled = dapurPage === 1;
             dapurNextBtn.disabled = dapurPage >= totalPages;
             dapurPageInfo.textContent = dapurPage + ' / ' + totalPages;
 
-            const dapurPagination = dapurSelect.parentElement.querySelector('.flex.items-center.justify-between.gap-2.mt-1');
-            if (dapurPagination) dapurPagination.style.display = totalPages > 1 ? 'flex' : 'none';
-
             return totalPages;
         }
 
-        function renderCctvPagination(filtered) {
+        function renderCctvOptions(filtered) {
             const totalPages = Math.max(1, Math.ceil(filtered.length / cctvPerPage));
             if (cctvPage > totalPages) cctvPage = totalPages;
             const start = (cctvPage - 1) * cctvPerPage;
             const pageItems = filtered.slice(start, start + cctvPerPage);
+            const container = document.getElementById('cctvOptions');
+            container.innerHTML = '';
 
-            cctvSelect.innerHTML = '<option value="">Pilih CCTV</option>';
-            let foundSelected = false;
-            const selected = '{{ old('cctv_id', $cctvId) }}';
+            const selectedId = cctvHidden.value;
 
             pageItems.forEach(c => {
-                const opt = document.createElement('option');
-                opt.value = c.id;
-                opt.textContent = c.label + ' (' + c.dapur_name + ')';
-                if (c.id === selected) {
-                    opt.selected = true;
-                    foundSelected = true;
-                }
-                cctvSelect.appendChild(opt);
+                const div = document.createElement('div');
+                div.className = 'px-4 py-2 text-sm hover:bg-[var(--color-primary)]/10 cursor-pointer' +
+                    (c.id === selectedId ? ' bg-[var(--color-primary)]/10 text-[var(--color-primary)] font-medium' : '');
+                div.textContent = c.label + ' (' + c.dapur_name + ')';
+                div.onclick = () => {
+                    cctvHidden.value = c.id;
+                    cctvDisplay.textContent = c.label + ' (' + c.dapur_name + ')';
+                    document.getElementById('cctvDropdown').__x.data.open = false;
+                };
+                container.appendChild(div);
             });
-
-            if (!foundSelected && selected) {
-                const opt = document.createElement('option');
-                opt.value = selected;
-                opt.textContent = 'Terpilih (di luar filter saat ini)';
-                opt.selected = true;
-                cctvSelect.appendChild(opt);
-            }
 
             cctvPrevBtn.disabled = cctvPage === 1;
             cctvNextBtn.disabled = cctvPage >= totalPages;
             cctvPageInfo.textContent = cctvPage + ' / ' + totalPages;
-
-            const cctvPagination = cctvSelect.parentElement.querySelector('.flex.items-center.justify-between.gap-2.mt-1');
-            if (cctvPagination) cctvPagination.style.display = totalPages > 1 ? 'flex' : 'none';
 
             return totalPages;
         }
@@ -225,17 +258,22 @@
             const kab = kabupatenSelect.value;
             const kec = kecamatanSelect.value;
             const filtered = filterDapurs(kab, kec);
-            const totalDapurPages = renderDapurPagination(filtered);
+            const totalDapurPages = renderDapurOptions(filtered);
+
+            // Reset CCTV when dapur filter changes
+            cctvHidden.value = '';
+            cctvDisplay.textContent = 'Pilih CCTV';
             updateCctvs();
+
             return totalDapurPages;
         }
 
         function updateCctvs() {
             const kab = kabupatenSelect.value;
             const kec = kecamatanSelect.value;
-            const dapur = dapurSelect.value;
+            const dapur = dapurHidden.value;
             const filtered = filterCctvs(kab, kec, dapur);
-            renderCctvPagination(filtered);
+            renderCctvOptions(filtered);
         }
 
         kabupatenSelect.addEventListener('change', updateKecamatan);
@@ -244,17 +282,14 @@
             cctvPage = 1;
             updateDapurs();
         });
-        dapurSelect.addEventListener('change', () => {
-            cctvPage = 1;
-            updateCctvs();
-        });
 
+        // Pagination buttons
         dapurPrevBtn.addEventListener('click', () => {
             if (dapurPage > 1) {
                 dapurPage--;
                 const kab = kabupatenSelect.value;
                 const kec = kecamatanSelect.value;
-                renderDapurPagination(filterDapurs(kab, kec));
+                renderDapurOptions(filterDapurs(kab, kec));
             }
         });
         dapurNextBtn.addEventListener('click', () => {
@@ -264,7 +299,7 @@
             const totalPages = Math.max(1, Math.ceil(filtered.length / dapurPerPage));
             if (dapurPage < totalPages) {
                 dapurPage++;
-                renderDapurPagination(filtered);
+                renderDapurOptions(filtered);
             }
         });
         cctvPrevBtn.addEventListener('click', () => {
@@ -272,19 +307,19 @@
                 cctvPage--;
                 const kab = kabupatenSelect.value;
                 const kec = kecamatanSelect.value;
-                const dapur = dapurSelect.value;
-                renderCctvPagination(filterCctvs(kab, kec, dapur));
+                const dapur = dapurHidden.value;
+                renderCctvOptions(filterCctvs(kab, kec, dapur));
             }
         });
         cctvNextBtn.addEventListener('click', () => {
             const kab = kabupatenSelect.value;
             const kec = kecamatanSelect.value;
-            const dapur = dapurSelect.value;
+            const dapur = dapurHidden.value;
             const filtered = filterCctvs(kab, kec, dapur);
             const totalPages = Math.max(1, Math.ceil(filtered.length / cctvPerPage));
             if (cctvPage < totalPages) {
                 cctvPage++;
-                renderCctvPagination(filtered);
+                renderCctvOptions(filtered);
             }
         });
 
@@ -296,8 +331,8 @@
             const oldKec = '{{ old('kecamatan') }}';
             if (oldKec) kecamatanSelect.value = oldKec;
             updateDapurs();
-            const oldDapur = '{{ old('dapur_id') }}';
-            if (oldDapur) dapurSelect.value = oldDapur;
+            const oldDapurVal = '{{ old('dapur_id') }}';
+            if (oldDapurVal) dapurHidden.value = oldDapurVal;
             updateCctvs();
         } else {
             updateCctvs();
