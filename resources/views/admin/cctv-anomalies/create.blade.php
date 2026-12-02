@@ -29,7 +29,7 @@
                 </div>
                 <div class="lg:col-span-1">
                     <x-admin::form-field label="Dapur" name="dapur_id">
-                        <div class="custom-dropdown" id="dapurDropdown" x-data="{ open: false }">
+                        <div class="custom-dropdown relative" id="dapurDropdown" x-data="{ open: false }">
                             <button type="button"
                                     class="select select-bordered w-full flex items-center justify-between"
                                     @click="open = !open"
@@ -42,7 +42,7 @@
                             <div x-show="open"
                                  x-transition
                                  @click.outside="open = false"
-                                 class="absolute z-10 mt-1 min-w-full max-w-[300px] bg-white border border-[var(--color-border)] rounded-lg shadow-lg">
+                                 class="absolute z-10 mt-1 w-full bg-white border border-[var(--color-border)] rounded-lg shadow-lg">
                                 <div class="max-h-60 overflow-y-auto p-1" id="dapurOptions">
                                     <!-- options injected by JS -->
                                 </div>
@@ -64,7 +64,7 @@
                 </div>
                 <div class="lg:col-span-3">
                     <x-admin::form-field label="CCTV" name="cctv_id" required>
-                        <div class="custom-dropdown" id="cctvDropdown" x-data="{ open: false }">
+                        <div class="custom-dropdown relative" id="cctvDropdown" x-data="{ open: false }">
                             <button type="button"
                                     class="select select-bordered w-full flex items-center justify-between"
                                     @click="open = !open"
@@ -77,7 +77,7 @@
                             <div x-show="open"
                                  x-transition
                                  @click.outside="open = false"
-                                 class="absolute z-10 mt-1 min-w-full max-w-sm bg-white border border-[var(--color-border)] rounded-lg shadow-lg">
+                                 class="absolute z-10 mt-1 w-full bg-white border border-[var(--color-border)] rounded-lg shadow-lg">
                                 <div class="max-h-60 overflow-y-auto p-1" id="cctvOptions">
                                     <!-- options injected by JS -->
                                 </div>
