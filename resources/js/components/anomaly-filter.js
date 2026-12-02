@@ -129,5 +129,11 @@ document.addEventListener('alpine:init', () => {
             this.search = '';
             this.page = 1;
         },
+
+        handleKabupatenChange() {
+            this.filter.kecamatan = '';
+            this.filter.dapur_id = '';
+            this.page = 1;
+        },
     }));
 });
