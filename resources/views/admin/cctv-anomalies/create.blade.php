@@ -47,7 +47,7 @@
                                     <!-- options injected by JS -->
                                 </div>
                                 <div class="flex items-center justify-between gap-2 p-2 border-t bg-[var(--color-surface)]"
-                                     x-show="totalDapurPages > 1">
+                                     id="dapurPagination">
                                     <button type="button" id="dapurPrev"
                                             class="px-2 py-1 text-xs border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
                                         Sebelumnya
@@ -82,7 +82,7 @@
                                     <!-- options injected by JS -->
                                 </div>
                                 <div class="flex items-center justify-between gap-2 p-2 border-t bg-[var(--color-surface)]"
-                                     x-show="totalCctvPages > 1">
+                                     id="cctvPagination">
                                     <button type="button" id="cctvPrev"
                                             class="px-2 py-1 text-xs border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
                                         Sebelumnya
@@ -135,9 +135,11 @@
         const dapurPrevBtn = document.getElementById('dapurPrev');
         const dapurNextBtn = document.getElementById('dapurNext');
         const dapurPageInfo = document.getElementById('dapurPageInfo');
+        const dapurPagination = document.getElementById('dapurPagination');
         const cctvPrevBtn = document.getElementById('cctvPrev');
         const cctvNextBtn = document.getElementById('cctvNext');
         const cctvPageInfo = document.getElementById('cctvPageInfo');
+        const cctvPagination = document.getElementById('cctvPagination');
 
         const dapurHidden = document.getElementById('dapur_id');
         const cctvHidden = document.getElementById('cctv_id');
@@ -202,6 +204,7 @@
             dapurPrevBtn.disabled = dapurPage === 1;
             dapurNextBtn.disabled = dapurPage >= totalPages;
             dapurPageInfo.textContent = dapurPage + ' / ' + totalPages;
+            dapurPagination.style.display = totalPages > 1 ? 'flex' : 'none';
 
             return totalPages;
         }
@@ -232,6 +235,7 @@
             cctvPrevBtn.disabled = cctvPage === 1;
             cctvNextBtn.disabled = cctvPage >= totalPages;
             cctvPageInfo.textContent = cctvPage + ' / ' + totalPages;
+            cctvPagination.style.display = totalPages > 1 ? 'flex' : 'none';
 
             return totalPages;
         }
