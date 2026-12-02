@@ -2,34 +2,34 @@
 
 @section('page_content')
 @php $prefix = strtok(Route::currentRouteName(), '.'); @endphp
-<div class="space-y-6">
-    <x-admin::page-heading eyebrow="Genta · Monitoring CCTV" title="Monitoring CCTV" subtitle="Status perangkat dan pratinjau feed kamera">
-        <x-slot:actions>
-            <a href="{{ route($prefix.'.cctvs.index') }}" class="btn btn-primary">
-                <svg class="w-5 h-5 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-5 7-5"></path></svg>
-                Kembali
-            </a>
-            @if (auth()->user()->isAdmin() || auth()->user()->isPimpinan())
-            <a href="{{ route($prefix.'.cctv-anomalies.export', array_merge(request()->query(), ['format' => 'xlsx'])) }}" class="btn btn-primary">
-                <svg class="w-5 h-5 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                Excel
-            </a>
-            <a href="{{ route($prefix.'.cctv-anomalies.export', array_merge(request()->query(), ['format' => 'pdf'])) }}" class="btn btn-secondary">
-                <svg class="w-5 h-5 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
-                PDF
-            </a>
-            @endif
-            @if (auth()->user()->isAdmin())
-            <a href="{{ route($prefix.'.cctv-anomalies.create') }}" class="btn btn-primary">
-                <svg class="w-5 h-5 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
-                Buat Laporan
-            </a>
-            @endif
-        </x-slot:actions>
-    </x-admin::page-heading>
+<x-admin::page-heading eyebrow="Genta · Monitoring CCTV" title="Monitoring CCTV" subtitle="Status perangkat dan pratinjau feed kamera">
+    <x-slot:actions>
+        <a href="{{ route($prefix.'.cctvs.index') }}" class="btn btn-primary">
+            <svg class="w-5 h-5 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-5 7-5"></path></svg>
+            Kembali
+        </a>
+        @if (auth()->user()->isAdmin() || auth()->user()->isPimpinan())
+        <a href="{{ route($prefix.'.cctv-anomalies.export', array_merge(request()->query(), ['format' => 'xlsx'])) }}" class="btn btn-primary">
+            <svg class="w-5 h-5 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+            Excel
+        </a>
+        <a href="{{ route($prefix.'.cctv-anomalies.export', array_merge(request()->query(), ['format' => 'pdf'])) }}" class="btn btn-secondary">
+            <svg class="w-5 h-5 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+            PDF
+        </a>
+        @endif
+        @if (auth()->user()->isAdmin())
+        <a href="{{ route($prefix.'.cctv-anomalies.create') }}" class="btn btn-primary">
+            <svg class="w-5 h-5 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+            Buat Laporan
+        </a>
+        @endif
+    </x-slot:actions>
+</x-admin::page-heading>
 
-    {{-- Filters --}}
-    <div class="card p-4">
+<x-admin::panel>
+
+    <x-slot:head>
         <form method="GET" class="flex flex-col md:flex-row gap-4">
             <div class="md:w-64">
                 <select name="cctv_id" class="select select-bordered">
@@ -68,10 +68,9 @@
             <button type="submit" class="btn btn-secondary whitespace-nowrap">Filter</button>
             <a href="{{ route($prefix.'.cctv-anomalies.index') }}" class="btn btn-secondary whitespace-nowrap">Reset</a>
         </form>
-    </div>
+    </x-slot:head>
 
-    {{-- Anomalies Table --}}
-    <x-admin::panel class="overflow-hidden" flush>
+    <div class="px-4 py-4">
         @if ($anomalies->count() > 0)
             <div class="overflow-x-auto">
                 <x-admin::table>
@@ -116,6 +115,7 @@
                 @endif
             </x-admin::empty-state>
         @endif
-    </x-admin::panel>
-</div>
+    </div>
+
+</x-admin::panel>
 @endsection
