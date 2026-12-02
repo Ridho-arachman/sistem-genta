@@ -35,7 +35,7 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4 pb-4 border-b border-[var(--color-border)]">
             <div class="flex flex-col gap-1.5">
                 <label class="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--color-secondary)]">Provinsi</label>
-                <input type="text" value="{{ config('banten.provinsi') }}" class="input input-bordered" readonly>
+                <input type="text" value="{{ config('banten.provinsi') }}" class="input input-bordered text-[var(--color-text-muted)]">
                 <input type="hidden" name="provinsi" value="{{ config('banten.provinsi') }}">
             </div>
 
