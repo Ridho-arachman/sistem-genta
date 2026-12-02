@@ -11,7 +11,7 @@
         .btn { padding: 8px 12px; border: 1px solid #333; background: #fff; cursor: pointer; }
 
         /* Group headers */
-        .group-kab { color: #fff; font-size: 14px; font-weight: bold; padding: 8px 10px; margin-top: 20px; background: #1a1a1a; border-left: 4px solid #000; border-bottom: 2px solid #000; page-break-after: avoid; page-break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .group-kab { color: #fff; font-size: 14px; font-weight: bold; padding: 8px 10px; margin-top: 20px; background: #1a1a1a; border-left: 4px solid #000; border-bottom: 2px solid #000; page-break-after: avoid; page-break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; display: inline-block; }
         .group-kec { color: #000; font-size: 13px; font-weight: bold; padding: 6px 10px; margin-top: 12px; margin-left: 20px; border-left: 4px solid #e50000; page-break-after: avoid; page-break-inside: avoid; }
         .group-dapur { color: #b20000; font-size: 12px; font-weight: bold; padding: 5px 10px; margin-top: 8px; margin-left: 40px; page-break-after: avoid; page-break-inside: avoid; }
 
@@ -27,8 +27,13 @@
 
         @media print {
             .no-print { display: none; }
-            @page { margin: 0; }
-            body { margin: 12mm; }
+            h1, p.meta { display: none; }
+            @page {
+                margin: 18mm 10mm 12mm 10mm;
+                @top-center { content: "Laporan Inspeksi"; font: bold 12pt Arial, sans-serif; }
+                @top-right { content: "Dicetak: {{ now()->format('d/m/Y H:i') }}"; font: 10pt Arial, sans-serif; color: #555; }
+            }
+            body { margin: 0; }
         }
         .watermark {
             position: fixed;
