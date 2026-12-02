@@ -95,26 +95,18 @@
                 @endphp
                 
                 @if($hasChildren)
-                <li>
-                    @if(isset($item['route']))
-                    <a href="{{ route($item['route']) }}"
-                       class="{{ $navBase }} {{ ($isActive || $childActive) ? $navActive : $navIdle }}"
-                       @if($isActive || $childActive) aria-current="page" @endif>
-                    @else
-                    <div class="{{ $navBase }} {{ ($isActive || $childActive) ? $navActive : $navIdle }}"
+                <li x-data="@js([ 'open' => false ])">
+                    <div @click="open = !open"
+                         class="{{ $navBase }} {{ ($isActive || $childActive) ? $navActive : $navIdle }} flex items-center justify-between cursor-pointer"
                          @if($isActive || $childActive) aria-current="page" @endif>
-                    @endif
                         @if($isActive || $childActive)
                             <span class="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-[var(--color-primary)]"></span>
                         @endif
                         <x-heroicon :name="$item['icon']" class="h-5 w-5 shrink-0" />
                         <span>{{ $item['label'] }}</span>
-                    @if(isset($item['route']))
-                    </a>
-                    @else
+                        <x-heroicon name="chevron-down" class="h-4 w-4 shrink-0 transition-transform duration-200 {{ $childActive ? 'rotate-180' : '' }}" />
                     </div>
-                    @endif
-                    <ul class="ml-4 mt-1 space-y-0.5">
+                    <ul x-show="open" x-transition class="ml-4 mt-1 space-y-0.5">
                         @foreach($item['children'] as $child)
                             @php $childActive = request()->routeIs($child['match']); @endphp
                             <li>
