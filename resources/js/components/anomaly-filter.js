@@ -1,10 +1,11 @@
 // Filter anomali CCTV di sisi client (tanpa reload halaman / tanpa ubah URL)
 // Dipakai di halaman admin/cctv-anomalies/index
 document.addEventListener('alpine:init', () => {
-    Alpine.data('anomalyFilter', (anomalies = [], cctvs = [], kabupatenKotas = []) => ({
+    Alpine.data('anomalyFilter', (anomalies = [], cctvs = [], kabupatenKotas = [], kecamatans = []) => ({
         anomalies,
         cctvs,
         kabupatenKotas,
+        kecamatans,
 
         filter: {
             dapur_id: '',
@@ -24,14 +25,7 @@ document.addEventListener('alpine:init', () => {
 
         get kecamatanOptions() {
             if (!this.filter.kabupaten_kota) return [];
-            const kecs = new Set();
-            this.anomalies.forEach((a) => {
-                const d = a.cctv?.dapur || {};
-                if (d.kabupaten_kota === this.filter.kabupaten_kota && d.kecamatan) {
-                    kecs.add(d.kecamatan);
-                }
-            });
-            return Array.from(kecs).sort();
+            return (this.kecamatans[this.filter.kabupaten_kota] || []).sort();
         },
 
         get dapurOptions() {

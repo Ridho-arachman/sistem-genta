@@ -39,7 +39,7 @@
     </x-slot:actions>
 </x-admin::page-heading>
 
-<div x-data="anomalyFilter(@js($anomalies), @js($cctvs), @js($kabupatenKotas))">
+<div x-data="anomalyFilter(@js($anomalies), @js($cctvs), @js($kabupatenKotas), @js($kecamatans))">
 
     <x-admin::panel>
 

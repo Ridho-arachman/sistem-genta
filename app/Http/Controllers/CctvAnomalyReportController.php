@@ -127,8 +127,9 @@ class CctvAnomalyReportController extends Controller
 
         $cctvs = Cctv::with('dapur')->get();
         $kabupatenKotas = collect(config('banten.kabupaten_kota'))->sort()->values();
+        $kecamatans = config('banten.kecamatan') ?? [];
 
-        return view('admin.cctv-anomalies.index', compact('anomalies', 'cctvs', 'kabupatenKotas'));
+        return view('admin.cctv-anomalies.index', compact('anomalies', 'cctvs', 'kabupatenKotas', 'kecamatans'));
     }
 
     public function show(string $cctv_anomaly)
