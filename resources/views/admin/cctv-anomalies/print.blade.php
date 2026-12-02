@@ -1,18 +1,5 @@
 @extends('admin.layouts.app', ['pageTitle' => 'Cetak Laporan Anomali CCTV'])
 
-@php
-    $severityBadge = [
-        'tinggi' => 'badge-error',
-        'sedang' => 'badge-warning',
-        'rendah' => 'badge-neutral',
-    ];
-    $statusBadge = [
-        'baru' => 'badge-error',
-        'diproses' => 'badge-warning',
-        'selesai' => 'badge-success',
-    ];
-@endphp
-
 @section('page_content')
 <div class="max-w-5xl mx-auto" x-data="autoPrint">
     {{-- Header --}}
@@ -36,8 +23,6 @@
                     <th class="text-left font-semibold text-[var(--color-secondary)]">Dapur</th>
                     <th class="text-left font-semibold text-[var(--color-secondary)]">Area/Kamera</th>
                     <th class="text-left font-semibold text-[var(--color-secondary)]">Deskripsi</th>
-                    <th class="text-left font-semibold text-[var(--color-secondary)]">Severity</th>
-                    <th class="text-left font-semibold text-[var(--color-secondary)]">Status</th>
                     <th class="text-left font-semibold text-[var(--color-secondary)]">Dilaporkan</th>
                 </tr>
             </thead>
@@ -50,13 +35,11 @@
                     <td class="text-[var(--color-secondary)]">{{ $anomaly->cctv->dapur->nama }}</td>
                     <td class="text-[var(--color-secondary)]">{{ $anomaly->cctv->section ?? '-' }} / Cam {{ $anomaly->cctv->camera_number ?? '-' }}</td>
                     <td class="text-[var(--color-secondary)] max-w-xs">{{ $anomaly->description }}</td>
-                    <td><span class="badge {{ $severityBadge[$anomaly->severity] ?? 'badge-ghost' }}">{{ ucfirst($anomaly->severity) }}</span></td>
-                    <td><span class="badge {{ $statusBadge[$anomaly->status] ?? 'badge-ghost' }}">{{ ucfirst($anomaly->status) }}</span></td>
                     <td class="text-[var(--color-secondary)]">{{ $anomaly->admin->name }}</td>
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="9" class="py-10 text-center text-[var(--color-text-muted)]">Tidak ada anomali pada periode yang dipilih</td>
+                    <td colspan="7" class="py-10 text-center text-[var(--color-text-muted)]">Tidak ada anomali pada periode yang dipilih</td>
                 </tr>
                 @endforelse
             </tbody>

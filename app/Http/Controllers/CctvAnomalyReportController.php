@@ -38,17 +38,14 @@ class CctvAnomalyReportController extends Controller
         $validated = $request->validate([
             'cctv_id' => ['required', 'exists:cctvs,id'],
             'description' => ['required', 'string'],
-            'severity' => ['required', 'in:rendah,sedang,tinggi'],
         ]);
 
         return DB::transaction(function () use ($validated) {
-            // Idempotensi: cegah laporan anomali ganda untuk CCTV+deskripsi+
-            // severity yang sama pada hari yang sama (double-click / retry admin).
+            // Idempotensi: cegah laporan anomali ganda untuk CCTV+deskripsi
+            // yang sama pada hari yang sama (double-click / retry admin).
             $existing = CctvAnomalyReport::where('cctv_id', $validated['cctv_id'])
                 ->where('admin_id', auth()->id())
                 ->where('description', $validated['description'])
-                ->where('severity', $validated['severity'])
-                ->where('status', 'baru')
                 ->whereDate('created_at', today())
                 ->lockForUpdate()
                 ->first();
@@ -62,8 +59,6 @@ class CctvAnomalyReportController extends Controller
                 'cctv_id' => $validated['cctv_id'],
                 'admin_id' => auth()->id(),
                 'description' => $validated['description'],
-                'severity' => $validated['severity'],
-                'status' => 'baru',
             ]);
 
             // Notify pimpinan
@@ -82,14 +77,6 @@ class CctvAnomalyReportController extends Controller
 
         if ($request->filled('cctv_id')) {
             $query->where('cctv_id', $request->cctv_id);
-        }
-
-        if ($request->filled('severity')) {
-            $query->where('severity', $request->severity);
-        }
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
         }
 
         if ($request->filled('start_date')) {
@@ -115,20 +102,6 @@ class CctvAnomalyReportController extends Controller
         return view('admin.cctv-anomalies.show', compact('anomaly'));
     }
 
-    // Admin only: Update status
-    public function update(Request $request, CctvAnomalyReport $anomaly)
-    {
-        $this->authorize('update', $anomaly);
-
-        $validated = $request->validate([
-            'status' => ['required', 'in:baru,diproses,selesai'],
-        ]);
-
-        $anomaly->update($validated);
-
-        return redirect()->back()->with('status', 'Status anomali diperbarui.');
-    }
-
     // Export for admin/pimpinan
     public function export(Request $request)
     {
@@ -138,14 +111,6 @@ class CctvAnomalyReportController extends Controller
 
         if ($request->filled('cctv_id')) {
             $query->where('cctv_id', $request->cctv_id);
-        }
-
-        if ($request->filled('severity')) {
-            $query->where('severity', $request->severity);
-        }
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
         }
 
         if ($request->filled('start_date')) {
@@ -175,11 +140,9 @@ class CctvAnomalyReportController extends Controller
             $a->cctv->dapur->nama,
             $a->cctv->section ?? '-',
             $a->description,
-            ucfirst($a->severity),
-            ucfirst($a->status),
             $a->admin->name,
         ]);
-        $header = ['Tanggal', 'CCTV', 'Dapur', 'Area/Kamera', 'Deskripsi', 'Severity', 'Status', 'Dilaporkan Oleh'];
+        $header = ['Tanggal', 'CCTV', 'Dapur', 'Area/Kamera', 'Deskripsi', 'Dilaporkan Oleh'];
 
         if ($format === 'xlsx') {
             $xlsx = SimpleXlsxExport::generate($header, $rows, 'Anomali CCTV');
@@ -205,14 +168,13 @@ class CctvAnomalyReportController extends Controller
                 'title' => '🚨 Anomali CCTV Terdeteksi',
                 'body' => "CCTV {$anomaly->cctv->display_name} di {$anomaly->cctv->dapur->nama}: {$anomaly->description}",
                 'icon' => 'ic_stat_icon_config_sample',
-                'color' => $anomaly->severity === 'tinggi' ? '#ef4444' : '#f59e0b',
+                'color' => '#ef4444',
                 'sound' => 'default',
                 'click_action' => 'FLUTTER_NOTIFICATION_CLICK',
             ], [
                 'type' => 'cctv_anomaly',
                 'anomaly_id' => $anomaly->id,
                 'cctv_id' => $anomaly->cctv_id,
-                'severity' => $anomaly->severity,
                 'action_url' => "/cctv-anomalies/{$anomaly->id}",
             ]);
         }

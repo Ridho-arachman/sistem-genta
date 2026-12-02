@@ -27,8 +27,6 @@ class CctvAnomalyReportFactory extends Factory
                 'Video kamera pintu masuk buram saat malam hari.',
                 'Kamera terputus setelah pemeliharaan jaringan.',
             ]),
-            'severity' => fake()->randomElement(['rendah', 'sedang', 'tinggi']),
-            'status' => 'baru',
         ];
     }
 }

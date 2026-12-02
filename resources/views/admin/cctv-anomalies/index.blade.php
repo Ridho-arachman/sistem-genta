@@ -39,22 +39,6 @@
                     @endforeach
                 </select>
             </div>
-            <div class="md:w-32">
-                <select name="severity" class="select select-bordered">
-                    <option value="">Semua Severity</option>
-                    <option value="rendah" {{ request('severity') === 'rendah' ? 'selected' : '' }}>Rendah</option>
-                    <option value="sedang" {{ request('severity') === 'sedang' ? 'selected' : '' }}>Sedang</option>
-                    <option value="tinggi" {{ request('severity') === 'tinggi' ? 'selected' : '' }}>Tinggi</option>
-                </select>
-            </div>
-            <div class="md:w-32">
-                <select name="status" class="select select-bordered">
-                    <option value="">Semua Status</option>
-                    <option value="baru" {{ request('status') === 'baru' ? 'selected' : '' }}>Baru</option>
-                    <option value="diproses" {{ request('status') === 'diproses' ? 'selected' : '' }}>Diproses</option>
-                    <option value="selesai" {{ request('status') === 'selesai' ? 'selected' : '' }}>Selesai</option>
-                </select>
-            </div>
             <div class="md:w-48">
                 <input type="date" name="start_date" value="{{ request('start_date') }}" class="input input-bordered" placeholder="Tanggal Mulai">
             </div>
@@ -77,8 +61,6 @@
                         <th>Dapur</th>
                         <th>Area/Kamera</th>
                         <th>Deskripsi</th>
-                        <th>Severity</th>
-                        <th>Status</th>
                         <th>Dilaporkan</th>
                         <th>Aksi</th>
                     </x-slot:head>
@@ -89,37 +71,10 @@
                             <td>{{ $anomaly->cctv->dapur->nama }}</td>
                             <td>{{ $anomaly->cctv->section ?? '-' }} / Cam {{ $anomaly->cctv->camera_number ?? '-' }}</td>
                             <td class="max-w-xs truncate">{{ $anomaly->description }}</td>
-                            <td>
-                                <span class="badge 
-                                    @if($anomaly->severity === 'tinggi') badge-error
-                                    @elseif($anomaly->severity === 'sedang') badge-warning
-                                    @else badge-secondary @endif">
-                                    {{ ucfirst($anomaly->severity) }}
-                                </span>
-                            </td>
-                            <td>
-                                <span class="badge 
-                                    @if($anomaly->status === 'baru') badge-error
-                                    @elseif($anomaly->status === 'diproses') badge-warning
-                                    @else badge-success @endif">
-                                    {{ ucfirst($anomaly->status) }}
-                                </span>
-                            </td>
                             <td>{{ $anomaly->admin->name }}</td>
                             <td>
                                 <div class="flex items-center gap-2">
                                     <a href="{{ route($prefix.'.cctv-anomalies.show', $anomaly) }}" class="text-[var(--color-primary)] hover:underline text-sm">Detail</a>
-                                    @if (auth()->user()->isAdmin())
-                                    <form action="{{ route($prefix.'.cctv-anomalies.update', $anomaly) }}" method="POST" class="inline" x-data="confirmSubmit">
-                                        @csrf
-                                        @method('PUT')
-                                        <select name="status" @change="confirmStatus('Yakin ubah status?') && $event.target.form.submit()" class="select select-bordered text-xs py-1">
-                                            <option value="baru" {{ $anomaly->status === 'baru' ? 'selected' : '' }}>Baru</option>
-                                            <option value="diproses" {{ $anomaly->status === 'diproses' ? 'selected' : '' }}>Diproses</option>
-                                            <option value="selesai" {{ $anomaly->status === 'selesai' ? 'selected' : '' }}>Selesai</option>
-                                        </select>
-                                    </form>
-                                    @endif
                                 </div>
                             </td>
                         </tr>

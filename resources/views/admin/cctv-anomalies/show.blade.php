@@ -26,28 +26,6 @@
                     <p class="font-semibold text-[var(--color-secondary)]">{{ $anomaly->cctv->section ?? '-' }} / Cam {{ $anomaly->cctv->camera_number ?? '-' }}</p>
                 </div>
                 <div class="p-4 bg-[var(--color-surface)] rounded-lg">
-                    <p class="text-sm text-[var(--color-text-muted)]">Severity</p>
-                    <p class="font-semibold text-[var(--color-secondary)]">
-                        <span class="badge
-                            @if($anomaly->severity === 'tinggi') badge-error
-                            @elseif($anomaly->severity === 'sedang') badge-warning
-                            @else badge-secondary @endif">
-                            {{ ucfirst($anomaly->severity) }}
-                        </span>
-                    </p>
-                </div>
-                <div class="p-4 bg-[var(--color-surface)] rounded-lg">
-                    <p class="text-sm text-[var(--color-text-muted)]">Status</p>
-                    <p class="font-semibold text-[var(--color-secondary)]">
-                        <span class="badge
-                            @if($anomaly->status === 'baru') badge-error
-                            @elseif($anomaly->status === 'diproses') badge-warning
-                            @else badge-success @endif">
-                            {{ ucfirst($anomaly->status) }}
-                        </span>
-                    </p>
-                </div>
-                <div class="p-4 bg-[var(--color-surface)] rounded-lg">
                     <p class="text-sm text-[var(--color-text-muted)]">Dilaporkan Oleh</p>
                     <p class="font-semibold text-[var(--color-secondary)]">{{ $anomaly->admin->name }}</p>
                 </div>

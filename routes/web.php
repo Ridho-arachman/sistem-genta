@@ -50,7 +50,7 @@ Route::middleware(['auth', 'restrict.platform', 'throttle:web'])->group(function
         // CCTV Anomaly Reports
         Route::get('cctv-anomalies/export', [CctvAnomalyReportController::class, 'export'])->name('cctv-anomalies.export');
         // edit & destroy tidak ada di controller
-        Route::resource('cctv-anomalies', CctvAnomalyReportController::class)->names('cctv-anomalies')->except(['edit', 'destroy']);
+        Route::resource('cctv-anomalies', CctvAnomalyReportController::class)->names('cctv-anomalies')->except(['edit', 'destroy', 'update']);
 
         // Dapur (full CRUD + arsip)
         Route::get('dapurs/export', [DapurController::class, 'export'])->name('dapurs.export');

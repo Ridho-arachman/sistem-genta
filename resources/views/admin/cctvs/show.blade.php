@@ -85,8 +85,6 @@
                         <tr>
                             <th>Tanggal</th>
                             <th>Deskripsi</th>
-                            <th>Severity</th>
-                            <th>Status</th>
                             <th>Dilaporkan</th>
                         </tr>
                     </thead>
@@ -95,22 +93,6 @@
                         <tr>
                             <td>{{ $anomaly->created_at->format('d/m/Y H:i') }}</td>
                             <td class="max-w-xs truncate">{{ $anomaly->description }}</td>
-                            <td>
-                                <span class="badge 
-                                    @if($anomaly->severity === 'tinggi') badge-error
-                                    @elseif($anomaly->severity === 'sedang') badge-warning
-                                    @else badge-secondary @endif">
-                                    {{ ucfirst($anomaly->severity) }}
-                                </span>
-                            </td>
-                            <td>
-                                <span class="badge 
-                                    @if($anomaly->status === 'baru') badge-error
-                                    @elseif($anomaly->status === 'diproses') badge-warning
-                                    @else badge-success @endif">
-                                    {{ ucfirst($anomaly->status) }}
-                                </span>
-                            </td>
                             <td>{{ $anomaly->admin->name }}</td>
                         </tr>
                         @endforeach

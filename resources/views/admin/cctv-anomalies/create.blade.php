@@ -57,15 +57,6 @@
                     </x-admin::form-field>
                 </div>
 
-                <x-admin::form-field label="Tingkat Keparahan" name="severity" required>
-                    <select id="severity" name="severity" required class="select select-bordered w-full">
-                        <option value="">Pilih tingkat</option>
-                        <option value="rendah" @selected(old('severity') === 'rendah')>Rendah - Gangguan minor</option>
-                        <option value="sedang" @selected(old('severity', 'sedang') === 'sedang')>Sedang - Perlu perhatian</option>
-                        <option value="tinggi" @selected(old('severity') === 'tinggi')>Tinggi - Kritis, butuh tindakan cepat</option>
-                    </select>
-                </x-admin::form-field>
-
                 <div class="lg:col-span-2">
                     <x-admin::form-field label="Deskripsi Anomali" name="description" required>
                         <textarea id="description" name="description" required rows="4" class="textarea textarea-bordered w-full" placeholder="Jelaskan anomali yang terdeteksi...">{{ old('description') }}</textarea>

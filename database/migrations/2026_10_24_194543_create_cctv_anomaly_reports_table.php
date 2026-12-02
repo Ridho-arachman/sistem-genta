@@ -13,11 +13,8 @@ return new class extends Migration
             $table->foreignUlid('cctv_id')->constrained()->cascadeOnDelete();
             $table->foreignUlid('admin_id')->constrained('users')->cascadeOnDelete();
             $table->text('description');
-            $table->enum('severity', ['rendah', 'sedang', 'tinggi'])->default('sedang');
-            $table->enum('status', ['baru', 'diproses', 'selesai'])->default('baru');
             $table->timestamps();
 
-            $table->index(['cctv_id', 'status']);
             $table->index(['admin_id', 'created_at']);
         });
     }
