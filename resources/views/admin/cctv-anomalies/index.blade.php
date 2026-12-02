@@ -36,14 +36,15 @@
                 <span class="text-sm text-[var(--color-text-muted)]">{{ $anomalies->total() }} laporan</span>
             </div>
             <div class="flex items-center gap-2">
+                <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari CCTV, dapur, atau deskripsi…" class="input input-bordered text-sm w-full sm:w-[240px]">
                 <a href="{{ route($prefix.'.cctv-anomalies.index') }}" class="btn btn-secondary whitespace-nowrap">Reset</a>
             </div>
         </div>
 
-        <form method="GET" class="px-4 py-3 border-b border-[var(--color-border)] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <form method="GET" class="px-4 py-3 border-b border-[var(--color-border)] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div class="flex flex-col gap-1">
                 <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase">CCTV</label>
-                <select name="cctv_id" class="select select-bordered text-sm w-full">
+                <select name="cctv_id" class="select select-bordered text-sm w-full" onchange="this.form.submit()">
                     <option value="">Semua CCTV</option>
                     @foreach ($cctvs as $cctv)
                         <option value="{{ $cctv->id }}" {{ request('cctv_id') == $cctv->id ? 'selected' : '' }}>{{ $cctv->display_name }} ({{ $cctv->dapur->nama }})</option>
@@ -52,7 +53,7 @@
             </div>
             <div class="flex flex-col gap-1">
                 <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase">Kabupaten / Kota</label>
-                <select name="kabupaten_kota" class="select select-bordered text-sm w-full">
+                <select name="kabupaten_kota" class="select select-bordered text-sm w-full" onchange="this.form.submit()">
                     <option value="">Semua Kabupaten/Kota</option>
                     @foreach ($kabupatenKotas as $kab)
                         <option value="{{ $kab }}" {{ request('kabupaten_kota') == $kab ? 'selected' : '' }}>{{ $kab }}</option>
@@ -61,7 +62,7 @@
             </div>
             <div class="flex flex-col gap-1">
                 <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase">Kecamatan</label>
-                <select name="kecamatan" class="select select-bordered text-sm w-full">
+                <select name="kecamatan" class="select select-bordered text-sm w-full" onchange="this.form.submit()">
                     <option value="">Semua Kecamatan</option>
                     @foreach (config('banten.kecamatan') ?? [] as $kab => $kecamatans)
                         @if (request('kabupaten_kota') == $kab || $loop->first)
@@ -74,15 +75,11 @@
             </div>
             <div class="flex flex-col gap-1">
                 <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase">Tanggal Mulai</label>
-                <input type="date" name="start_date" value="{{ request('start_date') }}" class="input input-bordered text-sm w-full">
+                <input type="date" name="start_date" value="{{ request('start_date') }}" class="input input-bordered text-sm w-full" onchange="this.form.submit()">
             </div>
             <div class="flex flex-col gap-1">
                 <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase">Tanggal Akhir</label>
-                <input type="date" name="end_date" value="{{ request('end_date') }}" class="input input-bordered text-sm w-full">
-            </div>
-            <div class="flex flex-col gap-1">
-                <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase">&nbsp;</label>
-                <button type="submit" class="btn btn-secondary whitespace-nowrap w-full">Filter</button>
+                <input type="date" name="end_date" value="{{ request('end_date') }}" class="input input-bordered text-sm w-full" onchange="this.form.submit()">
             </div>
         </form>
     </x-slot:head>
