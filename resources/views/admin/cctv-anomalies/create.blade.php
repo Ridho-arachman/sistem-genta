@@ -77,11 +77,11 @@
                             <div x-show="open"
                                  x-transition
                                  @click.outside="open = false"
-                                 class="absolute z-10 mt-1 w-full bg-white border border-[var(--color-border)] rounded-lg shadow-lg">
+                                 class="absolute z-10 mt-1 w-full max-h-[calc(100vh-250px)] overflow-y-auto bg-white border border-[var(--color-border)] rounded-lg shadow-lg">
                                 <div class="max-h-60 overflow-y-auto p-1" id="cctvOptions">
                                     <!-- options injected by JS -->
                                 </div>
-                                <div class="flex items-center justify-between gap-2 p-2 border-t bg-[var(--color-surface)]"
+                                <div class="flex items-center justify-between gap-2 p-2 border-t bg-[var(--color-surface)] pb-1"
                                      id="cctvPagination">
                                     <button type="button" id="cctvPrev"
                                             class="px-2 py-1 text-xs border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
