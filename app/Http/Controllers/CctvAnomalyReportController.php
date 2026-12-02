@@ -35,10 +35,27 @@ class CctvAnomalyReportController extends Controller
             'kabupaten_kota' => $d->kabupaten_kota,
         ])->sortBy('nama')->values();
 
+        // Kecamatan yang punya dapur per kabupaten (dari data aktual CCTV/dapur)
+        $kecamatanByKabupaten = [];
+        foreach ($dapurs as $d) {
+            $kab = $d['kabupaten_kota'];
+            $kec = $d['kecamatan'];
+            if (! isset($kecamatanByKabupaten[$kab])) {
+                $kecamatanByKabupaten[$kab] = [];
+            }
+            if (! in_array($kec, $kecamatanByKabupaten[$kab])) {
+                $kecamatanByKabupaten[$kab][] = $kec;
+            }
+        }
+        foreach ($kecamatanByKabupaten as $kab => &$kecs) {
+            sort($kecs);
+        }
+
         return view('admin.cctv-anomalies.create', [
             'cctvs' => $cctvs,
             'dapurs' => $dapurs,
             'kabupatenKotas' => $kabupatenKotas,
+            'kecamatanByKabupaten' => $kecamatanByKabupaten,
             'cctvId' => $request->query('cctv_id'),
         ]);
     }

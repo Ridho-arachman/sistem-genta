@@ -65,7 +65,7 @@
     <script>
         const allCctvs = @js($cctvs);
         const allDapurs = @js($dapurs);
-        const kecamatanByKabupaten = @json(config('banten.kecamatan'));
+        const kecamatanByKabupaten = @json($kecamatanByKabupaten);
 
         const kabupatenSelect = document.getElementById('kabupaten_kota');
         const kecamatanSelect = document.getElementById('kecamatan');
