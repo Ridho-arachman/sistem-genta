@@ -25,7 +25,11 @@
         .status-tindak_lanjut { color: #856404; }
         .status-selesai { color: #0c5460; }
 
-        @media print { .no-print { display: none; } body { margin: 0; } @page { margin: 0; } body { margin: 12mm; }
+        @media print {
+            .no-print { display: none; }
+            @page { margin: 0; }
+            body { margin: 12mm; }
+        }
         .watermark {
             position: fixed;
             top: 50%;
