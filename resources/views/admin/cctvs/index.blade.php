@@ -49,12 +49,24 @@
     <x-admin::panel>
 
     <x-slot:head>
-        <div class="flex flex-wrap items-end gap-4">
-            <h2 class="text-lg font-semibold text-[var(--color-secondary)]">Daftar Monitor Kamera</h2>
-            <span class="text-sm text-[var(--color-text-muted)]">{{ $cctvs->count() }} kamera terdaftar</span>
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+            <div class="flex flex-wrap items-center gap-4">
+                <h2 class="text-lg font-semibold text-[var(--color-secondary)]">Daftar Monitor Kamera</h2>
+                <span class="text-sm text-[var(--color-text-muted)]">{{ $cctvs->count() }} kamera terdaftar</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <div class="relative w-full sm:w-[240px]">
+                    <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    <input type="text" id="cctvSearch" placeholder="Cari nama kamera, dapur, atau stream key…"
+                           class="w-full pl-10 pr-4 py-2 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent"
+                           x-model="search"
+                           @input="resetPage">
+                </div>
+                <button type="button" @click="resetFilters" class="btn btn-secondary whitespace-nowrap">Reset</button>
+            </div>
         </div>
 
-        <!-- Filter Lokasi (disembunyikan untuk kepala dapur: hanya memantau satu dapur) -->
+        {{-- Filter Wilayah (hanya admin: controller hanya memfilter untuk admin) --}}
         @if (! auth()->user()->isKepalaDapur())
         <form class="px-4 py-3 border-b border-[var(--color-border)] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" @submit.prevent="resetPage">
             <div class="flex flex-col gap-1">
@@ -77,10 +89,17 @@
             </div>
             <div class="flex flex-col gap-1">
                 <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase">Dapur</label>
+                <div class="relative w-full">
+                    <input type="text" placeholder="Cari dapur…"
+                           class="w-full pl-10 pr-4 py-2 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent"
+                           x-model="dapurSearch"
+                           @input="resetPage">
+                    <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                </div>
                 <select x-model="filter.dapur_id" @change="resetPage" class="select select-bordered text-sm w-full mt-1">
                     <option value="">Semua Dapur</option>
-                    <template x-for="dapur in dapurOptions" :key="dapur.id">
-                        <option :value="dapur.id" x-text="dapur.nama"></option>
+                    <template x-for="dapur in dapurOptionsFiltered" :key="dapur.id">
+                        <option :value="dapur.id" x-text="dapur.nama + ' (' + dapur.wilayah + ')'"></option>
                     </template>
                 </select>
             </div>
@@ -92,9 +111,6 @@
                     <option value="offline">Offline</option>
                     <option value="maintenance">Maintenance</option>
                 </select>
-            </div>
-            <div class="col-span-full flex justify-end gap-2 pt-2">
-                <button type="button" @click="resetFilters" class="btn btn-secondary whitespace-nowrap">Reset</button>
             </div>
         </form>
         @endif
@@ -122,7 +138,7 @@
                             </div>
                         </div>
                         <div class="aspect-video bg-black relative" x-show="!cctv.stream_url">
-                            <div class="absolute inset-0 grid place-items-center text-center text-white px-6">
+                            <div class="absolute inset-0 flex flex-col items-center justify-center text-center text-white px-6">
                                 <svg class="w-10 h-10 mb-1 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
                                 <div class="relative">
                                     <p class="text-sm">Feed belum terhubung</p>

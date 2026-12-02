@@ -14,6 +14,8 @@ document.addEventListener('alpine:init', () => {
             dapur_id: '',
             status: '',
         },
+        search: '',
+        dapurSearch: '',
 
         page: 1,
         perPage: 10,
@@ -64,6 +66,14 @@ document.addEventListener('alpine:init', () => {
             return uniq;
         },
 
+        get dapurOptionsFiltered() {
+            if (! this.dapurSearch) return this.dapurOptions;
+            const q = this.dapurSearch.toLowerCase();
+            return this.dapurOptions.filter((d) =>
+                d.nama.toLowerCase().includes(q) || d.wilayah.toLowerCase().includes(q)
+            );
+        },
+
         get filteredCctvs() {
             let list = this.cctvs;
             if (this.filter.kabupaten_kota) {
@@ -83,6 +93,17 @@ document.addEventListener('alpine:init', () => {
             }
             if (this.filter.status) {
                 list = list.filter((c) => c.status === this.filter.status);
+            }
+            if (this.search) {
+                const q = this.search.toLowerCase();
+                list = list.filter((c) => {
+                    const d = c.dapur || {};
+                    return (
+                        String(c.nama || '').toLowerCase().includes(q) ||
+                        String(d.nama || '').toLowerCase().includes(q) ||
+                        String(c.stream_key || '').toLowerCase().includes(q)
+                    );
+                });
             }
             return list;
         },
@@ -110,6 +131,8 @@ document.addEventListener('alpine:init', () => {
 
         resetFilters() {
             this.filter = { kabupaten_kota: '', kecamatan: '', dapur_id: '', status: '' };
+            this.search = '';
+            this.dapurSearch = '';
             this.page = 1;
         },
     }));
