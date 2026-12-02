@@ -79,6 +79,14 @@ class CctvAnomalyReportController extends Controller
             $query->where('cctv_id', $request->cctv_id);
         }
 
+        if ($request->filled('kabupaten_kota')) {
+            $query->whereHas('cctv.dapur', fn ($q) => $q->where('kabupaten_kota', $request->kabupaten_kota));
+        }
+
+        if ($request->filled('kecamatan')) {
+            $query->whereHas('cctv.dapur', fn ($q) => $q->where('kecamatan', $request->kecamatan));
+        }
+
         if ($request->filled('start_date')) {
             $query->whereDate('created_at', '>=', $request->start_date);
         }
@@ -89,8 +97,9 @@ class CctvAnomalyReportController extends Controller
 
         $anomalies = $query->paginate(15)->withQueryString();
         $cctvs = Cctv::with('dapur')->get();
+        $kabupatenKotas = collect(config('banten.kabupaten_kota'))->sort()->values();
 
-        return view('admin.cctv-anomalies.index', compact('anomalies', 'cctvs'));
+        return view('admin.cctv-anomalies.index', compact('anomalies', 'cctvs', 'kabupatenKotas'));
     }
 
     public function show(string $cctv_anomaly)

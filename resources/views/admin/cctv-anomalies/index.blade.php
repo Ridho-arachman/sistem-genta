@@ -40,6 +40,26 @@
                 </select>
             </div>
             <div class="md:w-48">
+                <select name="kabupaten_kota" class="select select-bordered">
+                    <option value="">Semua Kabupaten/Kota</option>
+                    @foreach ($kabupatenKotas as $kab)
+                        <option value="{{ $kab }}" {{ request('kabupaten_kota') == $kab ? 'selected' : '' }}>{{ $kab }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="md:w-48">
+                <select name="kecamatan" class="select select-bordered">
+                    <option value="">Semua Kecamatan</option>
+                    @foreach (config('banten.kecamatan') ?? [] as $kab => $kecamatans)
+                        @if (request('kabupaten_kota') == $kab || $loop->first)
+                            @foreach ($kecamatans as $kec)
+                                <option value="{{ $kec }}" {{ request('kecamatan') == $kec ? 'selected' : '' }}>{{ $kec }}</option>
+                            @endforeach
+                        @endif
+                    @endforeach
+                </select>
+            </div>
+            <div class="md:w-48">
                 <input type="date" name="start_date" value="{{ request('start_date') }}" class="input input-bordered" placeholder="Tanggal Mulai">
             </div>
             <div class="md:w-48">
