@@ -2,7 +2,7 @@
 
 @section('page_content')
 @php $prefix = strtok(Route::currentRouteName(), '.'); @endphp
-<div class="max-w-3xl mx-auto">
+<div class="w-full">
     <x-admin::page-heading title="Detail Anomali CCTV" subtitle="{{ $anomaly->cctv->display_name }} - {{ $anomaly->cctv->dapur->nama }}">
         <x-slot:actions>
             <a href="{{ route($prefix.'.cctv-anomalies.index') }}" class="btn btn-secondary">Kembali</a>
