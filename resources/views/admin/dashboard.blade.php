@@ -315,9 +315,7 @@
                                      class="w-full h-full flex items-center justify-center relative">
                                     @if ($cctv['stream_url'] || $cctv['web_rtc_url'])
                                         <video class="absolute inset-0 w-full h-full object-cover" controls autoplay muted playsinline crossorigin="anonymous" preload="none"></video>
-                                        <span class="absolute top-2 right-2 z-20 inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-tightest whitespace-nowrap"
-                                              :class="status === 'online' ? 'bg-green-50 text-green-700' : (status === 'offline' ? 'bg-red-50 text-red-700' : 'bg-yellow-50 text-yellow-700')"
-                                              x-text="status.charAt(0).toUpperCase() + status.slice(1)">
+                                        <span class="absolute top-2 right-2 z-20 inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-tightest whitespace-nowrap {{ $cctv['status'] === 'online' ? 'bg-green-50 text-green-700' : ($cctv['status'] === 'offline' ? 'bg-red-50 text-red-700' : 'bg-yellow-50 text-yellow-700') }}">
                                             {{ ucfirst($cctv['status']) }}
                                         </span>
                                         <div class="absolute inset-0 z-10 flex-col items-center justify-center bg-black/80" x-show="error" x-cloak>
