@@ -1,4 +1,4 @@
-@extends('layouts.app', ['pageTitle' => 'Lupa Password'])
+@extends('layouts.base', ['pageTitle' => 'Lupa Password'])
 
 @section('content')
 <div class="min-h-screen flex items-center justify-center bg-[var(--color-background)] px-4 py-12">

@@ -1,4 +1,4 @@
-@extends('layouts.app', ['pageTitle' => 'Reset Password'])
+@extends('layouts.base', ['pageTitle' => 'Reset Password'])
 
 @section('content')
 <div class="min-h-screen flex items-center justify-center bg-[var(--color-background)] px-4 py-12">
