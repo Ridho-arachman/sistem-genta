@@ -1,9 +1,8 @@
 @extends('layouts.base', ['pageTitle' => 'Reset Password'])
 
 @section('content')
-<div class="min-h-screen flex items-center justify-center bg-[var(--color-background)] px-4 py-12">
-    <div class="w-full max-w-md">
-        <div class="card p-8">
+<div class="w-full max-w-md mx-auto py-6 sm:py-10 bg-[var(--color-background)]">
+    <div class="card p-8">
             <div class="text-center mb-8">
                 <img src="{{ asset('logo.png') }}" alt="GENTA Banten" class="w-14 h-14 object-contain mx-auto mb-4">
                 <h1 class="text-3xl font-bold text-[var(--color-secondary)]">GENTA <span class="text-[var(--color-primary)]">Banten</span></h1>

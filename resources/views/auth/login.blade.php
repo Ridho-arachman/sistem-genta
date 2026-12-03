@@ -1,12 +1,11 @@
 @extends('layouts.base', ['pageTitle' => 'Login'])
 
 @section('content')
-<div class="min-h-screen flex items-center justify-center bg-[var(--color-background)] px-4 py-12">
-    <div class="w-full max-w-md">
-        <a href="{{ route('home') }}" class="inline-flex items-center gap-2 text-sm text-[var(--color-text-muted)] hover:text-[var(--color-primary)] mb-6 transition-colors">
-            <x-heroicon name="arrow-left" class="h-4 w-4" /> Kembali ke Beranda
-        </a>
-        <div class="card p-8 sm:p-10">
+<div class="w-full max-w-md mx-auto py-6 sm:py-10 bg-[var(--color-background)]">
+    <a href="{{ route('home') }}" class="inline-flex items-center gap-2 text-sm text-[var(--color-text-muted)] hover:text-[var(--color-primary)] mb-6 transition-colors">
+        <x-heroicon name="arrow-left" class="h-4 w-4" /> Kembali ke Beranda
+    </a>
+    <div class="card p-8 sm:p-10">
             <div class="text-center mb-10">
                 <img src="{{ asset('logo.png') }}" alt="GENTA Banten" class="w-16 h-16 object-contain mx-auto mb-5">
                 <h1 class="text-4xl font-bold text-[var(--color-secondary)] tracking-tight">GENTA <span class="text-[var(--color-primary)]">Banten</span></h1>
