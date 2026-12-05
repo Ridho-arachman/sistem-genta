@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         WebSettings webSettings = getBridge().getWebView().getSettings();
         webSettings.setGeolocationEnabled(true);
+        webSettings.setMediaPlaybackRequiresUserGesture(false);
         webSettings.setUserAgentString(webSettings.getUserAgentString() + " GentaCapacitor/1.0");
     }
 

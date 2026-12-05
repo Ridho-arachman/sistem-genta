@@ -12,87 +12,89 @@
     <x-kepala-dapur::stat-card label="Maintenance" :value="$stats['cctv_maintenance']" icon="◐" value-class="text-yellow-800" icon-class="bg-yellow-100 text-yellow-800" note="Sedang perawatan" />
 </div>
 
-<!-- Panel daftar dapur yang ditugaskan dengan status CCTV per dapur -->
-<x-kepala-dapur::panel title="Dapur Terpantau" subtitle="Status CCTV dapur yang Anda kelola" icon="home">
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        @forelse ($dapurs as $dapur)
-            @php
-                $cctvs = $dapur->cctvs;
-                $total = $cctvs->count();
-                $online = $cctvs->where('status', 'online')->count();
-                $offline = $cctvs->where('status', 'offline')->count();
-                $maintenance = $cctvs->where('status', 'maintenance')->count();
-            @endphp
+<!-- Live monitoring CCTV: satu layar besar + pemilih kamera -->
+<x-kepala-dapur::panel title="Live Monitoring CCTV" subtitle="Pantau kamera dapur Anda secara langsung" icon="video">
+    @php
+        $cctvCount = $cameras->count();
+    @endphp
 
-            <!-- 1 kartu dapur + ringkasan + daftar CCTV -->
-            <article class="bg-white border border-[var(--color-border)] rounded-[14px] p-[18px] flex flex-col min-h-[320px]">
-                <div class="flex items-start justify-between gap-4 mb-3">
-                    <div class="min-w-0">
-                        <h3 class="font-bold text-[var(--color-secondary)]">{{ $dapur->nama }}</h3>
-                        <p class="text-sm text-[var(--color-text-muted)]">{{ $dapur->kecamatan ?? '' }}{{ $dapur->kabupaten_kota ? ', ' . $dapur->kabupaten_kota : '' }}</p>
+    @if ($cctvCount > 0)
+        <div x-data="{ idx: 0, items: @js($cameras->values()) }" class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] gap-4 overflow-hidden">
+            <!-- Area video besar -->
+            <div class="flex flex-col gap-3 rounded-lg border border-[var(--color-border)] bg-black overflow-hidden">
+                <div class="flex items-center justify-between p-2 bg-black/30 border-b border-[var(--color-border)]">
+                    <div>
+                        <h3 x-text="items[idx]?.nama ?? 'Kamera'" class="text-sm font-semibold text-white truncate"></h3>
+                        <p x-text="items[idx]?.dapur ?? '-'" class="text-[10px] text-white/60 truncate"></p>
                     </div>
-                    <span class="badge {{ $online === $total && $total > 0 ? 'badge-success' : 'badge-warning' }}">{{ $online }}/{{ $total }} kamera online</span>
-                </div>
-
-                <div class="grid grid-cols-3 gap-2 text-sm mt-2">
-                    <div class="p-2 bg-[var(--color-surface)] rounded-lg border border-[var(--color-border)] text-center">
-                        <p class="text-[var(--color-text-muted)] text-[10px] uppercase font-semibold mb-1">Total</p>
-                        <p class="font-semibold text-[var(--color-secondary)]">{{ $total }}</p>
-                    </div>
-                    <div class="p-2 bg-green-50 rounded-lg border border-green-100 text-center">
-                        <p class="text-[var(--color-success)] text-[10px] uppercase font-semibold mb-1">Online</p>
-                        <p class="font-semibold text-[var(--color-success)]">{{ $online }}</p>
-                    </div>
-                    <div class="p-2 bg-red-50 rounded-lg border border-red-100 text-center">
-                        <p class="text-[var(--color-error)] text-[10px] uppercase font-semibold mb-1">Offline</p>
-                        <p class="font-semibold text-[var(--color-error)]">{{ $offline }}</p>
+                    <div class="flex items-center gap-2">
+                        <button type="button"
+                                @click="idx = idx > 0 ? idx - 1 : items.length - 1"
+                                class="w-7 h-7 rounded flex items-center justify-center bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] hover:bg-[#F3F4F6] transition-colors"
+                                title="Kamera sebelumnya">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                        </button>
+                        <span x-text="idx + 1 + ' / ' + items.length" class="text-[10px] font-medium whitespace-nowrap text-white"></span>
+                        <button type="button"
+                                @click="idx = idx < items.length - 1 ? idx + 1 : 0"
+                                class="w-7 h-7 rounded flex items-center justify-center bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] hover:bg-[#F3F4F6] transition-colors"
+                                title="Kamera selanjutnya">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                        </button>
                     </div>
                 </div>
 
-                <p class="text-xs text-[var(--color-text-muted)] mt-2">
-                    Maintenance: {{ $maintenance }} kamera
-                </p>
-
-                <!-- Daftar CCTV -->
-                @if ($total > 0)
-                    <div class="mt-4 flex-grow overflow-y-auto">
-                        <h4 class="text-xs font-semibold text-[var(--color-text-muted)] uppercase mb-2">Kamera</h4>
-                        <div class="space-y-1.5">
-                            @foreach ($cctvs as $cctv)
-                                <a href="{{ route('kepala-dapur.cctvs.show', $cctv) }}"
-                                   class="flex items-center justify-between p-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-base-200)] hover:bg-[var(--color-surface-hover)] transition-colors text-sm">
-                                    <div class="flex items-center gap-2 min-w-0">
-                                        <span class="text-[var(--color-text-muted)] shrink-0">CAM-{{ str_pad($cctv->camera_number ?? 1, 2, '0', STR_PAD_LEFT) }}</span>
-                                        <span class="truncate">{{ $cctv->nama }}</span>
-                                        @if ($cctv->section)
-                                            <span class="text-[10px] text-[var(--color-text-muted)] ml-2">{{ $cctv->section }}</span>
-                                        @endif
-                                    </div>
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap"
-                                          :class="{'bg-green-50 text-green-700': '{{ $cctv->status }}' === 'online', 'bg-red-50 text-red-700': '{{ $cctv->status }}' === 'offline', 'bg-yellow-50 text-yellow-700': '{{ $cctv->status }}' !== 'online' && '{{ $cctv->status }}' !== 'offline'}">
-                                        {{ ucfirst($cctv->status) }}
-                                    </span>
-                                </a>
-                            @endforeach
-                        </div>
-                    </div>
-                @else
-                    <div class="mt-4 flex-grow flex items-center justify-center text-[var(--color-text-muted)] text-sm py-4">
-                        Belum ada CCTV terdaftar di dapur ini.
-                    </div>
-                @endif
-
-                <div class="mt-auto pt-3 border-t border-[var(--color-border)]">
-                    <a href="{{ route('kepala-dapur.dapurs.show', $dapur) }}" class="btn btn-sm btn-secondary w-full">Lihat Detail Dapur</a>
+                <div class="aspect-video bg-black rounded-lg overflow-hidden flex-1 relative">
+                    @foreach ($cameras as $index => $cam)
+                        <template x-if="idx === {{ $index }}">
+                            <x-kepala-dapur::cctv-monitor :cam="$cam" />
+                        </template>
+                    @endforeach
                 </div>
-            </article>
-        @empty
-            <div class="col-span-full text-center text-[var(--color-text-muted)] py-16">
-                <p class="text-lg">Belum ada dapur yang ditugaskan ke Anda.</p>
-                <p class="text-sm mt-1">Hubungi admin untuk ditetapkan sebagai kepala dapur.</p>
+
+                <div class="px-4 py-2 bg-black/20 border-t border-[var(--color-border)]">
+                    <a :href="items[idx]?.show_url || '#'"
+                       class="btn btn-sm w-full text-center"
+                       title="Buka detail kamera ini">Buka kamera ini</a>
+                </div>
             </div>
-        @endforelse
-    </div>
+
+            <!-- Daftar kamera untuk dipilih -->
+            <div class="flex flex-col gap-1.5 min-h-0">
+                <h4 class="text-xs font-semibold text-[var(--color-text-muted)] uppercase mb-0">Pilih Kamera</h4>
+                <div class="flex flex-col gap-1.5">
+                    @foreach ($cameras as $index => $cam)
+                        @php
+                            $camNumber = str_pad($cam['camera_number'] ?? 1, 2, '0', STR_PAD_LEFT);
+                            $camStatusClass = $cam['status'] === 'online' ? 'bg-green-50 text-green-700' : ($cam['status'] === 'offline' ? 'bg-red-50 text-red-700' : 'bg-yellow-50 text-yellow-700');
+                            $camStatusText = ucfirst($cam['status']);
+                        @endphp
+                        <button type="button"
+                                @click="idx = {{ $index }}"
+                                :class="{'bg-[var(--color-primary)]/10 border-[var(--color-primary)] text-[var(--color-primary)]': idx === {{ $index }}, 'border-[var(--color-border)] text-[var(--color-text)] hover:bg-[var(--color-surface)]': idx !== {{ $index }}}"
+                                class="w-full flex items-center justify-between p-2 rounded-lg border text-sm transition-colors text-left group">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="text-[var(--color-text-muted)] shrink-0 text-xs">CAM-{{ $camNumber }}</span>
+                                <span class="font-semibold truncate">{{ $cam['nama'] }}</span>
+                                <span class="text-[10px] text-[var(--color-text-muted)] ml-2 truncate">{{ $cam['dapur'] }}</span>
+                            </div>
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap {{ $camStatusClass }}">
+                                {{ $camStatusText }}
+                            </span>
+                        </button>
+                    @endforeach
+                </div>
+                <a href="{{ route('kepala-dapur.cctvs.index') }}"
+                   class="btn btn-sm btn-primary w-full mt-1">Lihat semua CCTV</a>
+            </div>
+        </div>
+    @else
+        <div class="bg-[#1a1a1a] rounded-lg p-6 text-center min-h-[320px] flex flex-col justify-center items-center gap-3">
+            <div class="text-[48px] text-[#444]">▥</div>
+            <strong class="text-white">Belum ada kamera CCTV</strong>
+            <small class="text-[#888]">Tidak ada kamera yang dapat dipantau di dapur Anda.</small>
+        </div>
+    @endif
 </x-kepala-dapur::panel>
 
 @endsection

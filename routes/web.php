@@ -36,6 +36,7 @@ Route::middleware(['auth', 'restrict.platform', 'throttle:web'])->group(function
 
         // Users
         Route::get('users', [AdminController::class, 'users'])->name('users');
+        Route::get('users/export', [AdminController::class, 'exportUsers'])->name('users.export');
         Route::get('users/create', [AdminController::class, 'createUser'])->name('users.create');
         Route::post('users', [AdminController::class, 'storeUser'])->name('users.store');
         Route::get('users/{user}/edit', [AdminController::class, 'editUser'])->name('users.edit');
@@ -96,6 +97,7 @@ Route::middleware(['auth', 'restrict.platform', 'throttle:web'])->group(function
         Route::get('inspeksi/create', [InspeksiController::class, 'create'])->name('inspeksi.create');
 
         // Laporan Pengawasan
+        Route::get('laporan/export', [LaporanController::class, 'export'])->name('laporan.export');
         Route::get('laporan', [LaporanController::class, 'indexPengawas'])->name('laporan.index');
         Route::get('laporan/{laporan}', [LaporanController::class, 'show'])->name('laporan.show');
         Route::post('laporan', [LaporanController::class, 'store'])->name('laporan.store');

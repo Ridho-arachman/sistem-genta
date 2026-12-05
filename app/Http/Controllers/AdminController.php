@@ -8,6 +8,7 @@ use App\Models\Dapur;
 use App\Models\Laporan;
 use App\Models\Settings;
 use App\Models\User;
+use App\Services\MultiSheetXlsxExport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -33,9 +34,72 @@ class AdminController extends Controller
             });
         }
 
-        $users = $query->paginate(15)->withQueryString();
+        $users = $query->paginate(10)->withQueryString();
 
         return view('admin.users.index', compact('users'));
+    }
+
+    public function exportUsers(Request $request)
+    {
+        if (! auth()->user()?->isAdmin()) {
+            abort(403);
+        }
+
+        $query = User::with(['registeredBy', 'dapur', 'dapurs'])->latest();
+
+        if ($request->filled('role')) {
+            $query->where('role', $request->role);
+        }
+
+        if ($request->filled('search')) {
+            $query->where(function ($q) use ($request) {
+                $q->where('name', 'like', "%{$request->search}%")
+                    ->orWhere('email', 'like', "%{$request->search}%");
+            });
+        }
+
+        if ($request->filled('status')) {
+            match ($request->status) {
+                'active' => $query->whereNull('deleted_at'),
+                'inactive' => $query->whereNull('deleted_at')->whereNull('email_verified_at'),
+                'deleted' => $query->whereNotNull('deleted_at'),
+                default => $query->whereNull('deleted_at'),
+            };
+        } else {
+            $query->whereNull('deleted_at');
+        }
+
+        $users = $query->get();
+        $format = $request->get('format', 'xlsx');
+        $filename = 'data-user-'.now()->format('Ymd_His');
+
+        if ($format === 'pdf') {
+            return view('admin.users.print', compact('users', 'filename'));
+        }
+
+        $columns = ['Nama', 'Email', 'Role', 'Dapur', 'Akses', 'Status', 'Terdaftar'];
+        $rows = [];
+        foreach ($users as $u) {
+            $rows[] = [
+                'values' => [
+                    $u->name,
+                    $u->email,
+                    $u->role_label ?? $u->role,
+                    $u->dapur?->nama ?? ($u->dapurs->count() > 0 ? $u->dapurs->pluck('nama')->implode(', ') : '-'),
+                    $u->access_description ?? '-',
+                    $u->status_label,
+                    $u->created_at->format('d/m/Y H:i'),
+                ],
+                'style' => null,
+            ];
+        }
+
+        $sheetList = [['name' => 'User', 'groups' => [['name' => 'Semua User', 'rows' => $rows]]]];
+        $xlsx = MultiSheetXlsxExport::generate($sheetList, $filename.'.xlsx', $columns);
+
+        return response($xlsx)
+            ->header('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+            ->header('Content-Disposition', "attachment; filename=\"{$filename}.xlsx\"");
     }
 
     public function createUser()
@@ -259,7 +323,7 @@ class AdminController extends Controller
             });
         }
 
-        $users = $query->paginate(15)->withQueryString();
+        $users = $query->paginate(10)->withQueryString();
 
         return view('admin.users.archive', compact('users'));
     }

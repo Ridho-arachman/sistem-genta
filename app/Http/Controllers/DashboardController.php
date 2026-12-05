@@ -40,7 +40,6 @@ class DashboardController extends Controller
             'total_cctv' => $dapurs->sum('cctvs_count'),
             'cctv_online' => $dapurs->sum('cctv_online_count'),
             'laporan_hari_ini' => Laporan::where('created_by', $user->id)->whereDate('created_at', today())->count(),
-            'temuan_terbuka' => CctvAnomalyReport::whereHas('cctv.dapur', fn ($q) => $q->whereIn('id', $dapurs->pluck('id')))->where('status', '!=', 'selesai')->count(),
         ];
 
         return view('pengawas.dashboard', compact('dapurs', 'stats'));
@@ -58,7 +57,7 @@ class DashboardController extends Controller
             'cctv_offline' => Cctv::where('status', 'offline')->count(),
             'cctv_maintenance' => Cctv::where('status', 'maintenance')->count(),
             'laporan_hari_ini' => Laporan::whereDate('created_at', today())->count(),
-            'anomaly_reports_open' => CctvAnomalyReport::where('status', '!=', 'selesai')->count(),
+            'anomaly_reports_open' => CctvAnomalyReport::count(),
         ];
 
         $dapurs = Dapur::with('cctvs')->get();
@@ -80,6 +79,18 @@ class DashboardController extends Controller
             'cctv_maintenance' => $dapurs->sum(fn ($dapur) => $dapur->cctvs->where('status', 'maintenance')->count()),
         ];
 
-        return view('kepala-dapur.dashboard', compact('dapurs', 'stats'));
+        // Daftar kamera untuk live monitoring (flat dari semua dapur yang boleh diakses).
+        $cameras = $dapurs->flatMap(fn ($dapur) => $dapur->cctvs->map(fn ($cctv) => [
+            'id' => $cctv->id,
+            'nama' => $cctv->nama ?? 'Kamera',
+            'dapur' => $dapur->nama,
+            'camera_number' => $cctv->camera_number,
+            'status' => $cctv->status,
+            'stream_url' => $cctv->stream_url,
+            'web_rtc_url' => $cctv->web_rtc_url,
+            'show_url' => route('kepala-dapur.cctvs.show', $cctv),
+        ]))->values();
+
+        return view('kepala-dapur.dashboard', compact('stats', 'cameras'));
     }
 }
