@@ -5,6 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Sumber kebenar
 ## [Unreleased]
 
 ### Added
+- **SSO-modul (single login + portal modul + izin per modul)** dalam satu domain Laravel (bukan SSO eksternal/OAuth/Keycloak):
+  - Paket `spatie/laravel-permission` + tabel `permissions`, `roles`, `model_has_permissions`, `model_has_roles`, `role_has_permissions` (model_id string ULID agar cocok `users.id`).
+  - 6 izin modul: `module.users`, `module.dapur`, `module.cctv`, `module.cctv_anomalies`, `module.reports`, `module.settings`; mapping default per role via `PermissionSeeder` (idempoten).
+  - `GET /portal` (wajib login + `restrict.platform`): launcher kartu modul yang hanya menampilkan modul yang diizinkan; klik kartu → login jika belum → `redirect()->intended()` ke modul tujuan; tanpa izin → 403. Admin & pimpinan diarahkan ke `/portal` setelah login.
+  - `AdminController` terima pilihan izin modul saat buat/edit user + jaring pengaman (tidak boleh sampai 0 akun punya `module.users`).
+  - Tes regresi: `tests/Feature/SsoModulTest.php` (portal auth/kartu, gate modul 200/403, redirect intended, dashboard → portal, jaring pengaman).
 - Rate limit bawaan Laravel (cache `database`, tanpa Redis): 3 named limiter di `AppServiceProvider` — `auth` (5/menit IP + 30/menit email untuk guest, 5/menit per user untuk yang login) pada endpoint kredensial, `mobile` (30/menit per user) pada `/api/mobile/*`, dan `web` (60/menit per user per rute) pada semua rute terproteksi. Tes regresi: `LoginRateLimitTest` dan `MobileApiTest`.
 - Tes regresi untuk perbaikan di bawah: `MobileApiTest` (check-in hanya dapur assignment + geofence berulang tak membuat laporan ganda + simpan FCM token), `InspeksiExportTest` (XLSX admin memuat semua laporan, XLSX berskope `createdBy` hanya memuat milik sendiri), `AdminDashboardTest` (progress/status dapur benar), `UserSoftDeleteTest` (restore mempertahankan assignment + statistik tak menghitung user terhapus), dan satu tes di `LaporanTest` (foto dengan ekstensi non-gambar disimpan sebagai `.jpg`).
 - `NoLazyLoadingTest` (audit N+1 formal): 17 halaman daftar/dashboard dijalankan dengan `Model::preventLazyLoading()` — hijau sekarang; kalau ada view yang membaca relasi tak di-eager load, tes ini gagal alih-alih menambah query per baris.

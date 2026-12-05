@@ -10,10 +10,13 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InspeksiController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\PortalController;
 use Illuminate\Support\Facades\Route;
 
 // ==================== LANDING & AUTH ====================
 Route::get('/', [LandingController::class, 'home'])->name('home');
+
+Route::get('/portal', [PortalController::class, 'index'])->middleware('auth')->name('portal');
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:auth');
@@ -29,6 +32,9 @@ Route::middleware(['auth', 'restrict.platform', 'throttle:web'])->group(function
 
     // Dashboard - redirect per peran
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Portal launcher (wajib login, dipaksa platform lewat restrict.platform)
+    Route::get('/portal', [PortalController::class, 'index'])->name('portal');
 
     // ==================== ADMIN ====================
     Route::middleware(['role:admin'])->prefix('admin')->name('admin.')->group(function () {

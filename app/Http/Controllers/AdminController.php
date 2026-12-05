@@ -10,12 +10,87 @@ use App\Models\Settings;
 use App\Models\User;
 use App\Services\MultiSheetXlsxExport;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
+use Spatie\Permission\Models\Permission;
 
 class AdminController extends Controller
 {
+    /** Izin modul yang dapat diatur melalui Manajemen Pengguna. */
+    const MODULE_PERMISSIONS = [
+        'module.users' => 'Manajemen Pengguna',
+        'module.dapur' => 'Dapur',
+        'module.cctv' => 'CCTV',
+        'module.cctv_anomalies' => 'Laporan Anomali CCTV',
+        'module.reports' => 'Laporan & Inspeksi',
+        'module.settings' => 'Pengaturan',
+    ];
+
+    /** Default izin modul per role (digunakan saat membuat/mengubah user). */
+    const ROLE_MODULE_PERMISSIONS = [
+        'admin' => [
+            'module.users',
+            'module.dapur',
+            'module.cctv',
+            'module.cctv_anomalies',
+            'module.reports',
+            'module.settings',
+        ],
+        'pimpinan' => [
+            'module.dapur',
+            'module.cctv',
+            'module.cctv_anomalies',
+            'module.reports',
+        ],
+        'pengawas' => [
+            'module.reports',
+        ],
+        'kepala_dapur' => [
+            'module.dapur',
+            'module.cctv',
+            'module.settings',
+        ],
+    ];
+
+    /**
+     * Default izin modul untuk role.
+     */
+    protected function defaultModulePermissions(string $role): array
+    {
+        return self::ROLE_MODULE_PERMISSIONS[$role] ?? [];
+    }
+
+    /**
+     * Jaring pengaman: tolak perubahan yang membuat tidak ada satu pun user
+     * yang masih punya izin `module.users`.
+     */
+    protected function guardLastUserAdmin(User $user, array $newPermissions): void
+    {
+        $hasModuleUsers = in_array('module.users', $newPermissions, true);
+        $userHasModuleUsers = $user->hasPermissionTo('module.users');
+
+        if ($userHasModuleUsers && ! $hasModuleUsers) {
+            $permission = Permission::where('name', 'module.users')->first();
+
+            $remaining = $permission
+                ? DB::table('model_has_permissions')
+                    ->where('permission_id', $permission->id)
+                    ->where('model_id', '!=', $user->getKey())
+                    ->where('model_type', User::class)
+                    ->count()
+                : 0;
+
+            if ($remaining === 0) {
+                throw ValidationException::withMessages([
+                    'permissions' => 'Tidak dapat mencabut izin Manajemen Pengguna: minimal harus tetap ada satu akun yang memiliki izin tersebut.',
+                ]);
+            }
+        }
+    }
+
     // User Management
     public function users(Request $request)
     {
@@ -130,6 +205,8 @@ class AdminController extends Controller
             'dapur_ids' => ['nullable', 'array'],
             'dapur_ids.*' => ['exists:dapurs,id'],
             'kabupaten_kota' => ['nullable', 'string', Rule::in(config('banten.kabupaten_kota'))],
+            'permissions' => ['nullable', 'array'],
+            'permissions.*' => ['in:module.users,module.dapur,module.cctv,module.cctv_anomalies,module.reports,module.settings'],
         ]); // Pesan khusus dapur_id/dapur_ids ada di blok role-specific di bawah (di sini nullable, jadi tak pernah memicu).
 
         // Role-specific validation
@@ -181,6 +258,11 @@ class AdminController extends Controller
             $user->dapurs()->sync(array_map(fn ($id) => (string) $id, $validated['dapur_ids']));
         }
 
+        // Sync izin modul (default berdasarkan role, kecuali ditimpa admin)
+        $newPermissions = $validated['permissions'] ?? $this->defaultModulePermissions($validated['role']);
+        $this->guardLastUserAdmin($user, $newPermissions);
+        $user->syncPermissions($newPermissions);
+
         return redirect()->route('admin.users')->with('status', 'User berhasil dibuat.');
     }
 
@@ -225,6 +307,8 @@ class AdminController extends Controller
             'dapur_ids' => ['nullable', 'array'],
             'dapur_ids.*' => ['exists:dapurs,id'],
             'kabupaten_kota' => ['nullable', 'string', Rule::in(config('banten.kabupaten_kota'))],
+            'permissions' => ['nullable', 'array'],
+            'permissions.*' => ['in:module.users,module.dapur,module.cctv,module.cctv_anomalies,module.reports,module.settings'],
             'password' => ['nullable', 'confirmed', Password::defaults()],
         ], [
             'dapur_id.required' => 'Dapur wajib dipilih untuk Kepala Dapur.',
@@ -289,6 +373,11 @@ class AdminController extends Controller
             // Kepala dapur hanya punya 1 dapur (dapur_id)
             $user->dapurs()->detach();
         }
+
+        // Sync izin modul (default berdasarkan role, kecuali ditimpa admin)
+        $newPermissions = $validated['permissions'] ?? $this->defaultModulePermissions($validated['role']);
+        $this->guardLastUserAdmin($user, $newPermissions);
+        $user->syncPermissions($newPermissions);
 
         return redirect()->route('admin.users')->with('status', 'User berhasil diperbarui.');
     }

@@ -11,11 +11,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
+use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, SoftDeletes;
+    use HasFactory, HasRoles, Notifiable, SoftDeletes;
 
     #[Hidden(['password', 'remember_token'])]
     protected $fillable = ['name', 'email', 'password', 'role', 'registered_by', 'dapur_id', 'kabupaten_kota', 'created_by', 'updated_by', 'deleted_by'];
@@ -167,6 +168,30 @@ class User extends Authenticatable
         $roles = is_array($roles) ? $roles : [$roles];
 
         return in_array($this->role, $roles);
+    }
+
+    /**
+     * Cek izin modul (permission Spatie) untuk akses ke modul tertentu.
+     * Contoh: $user->hasModulePermission('module.dapur')
+     */
+    public function hasModulePermission(string $permission): bool
+    {
+        if (! $this->exists) {
+            return false;
+        }
+
+        return $this->hasPermissionTo($permission);
+    }
+
+    /**
+     * Daftar izin modul yang dimiliki user (nama permission yang diawali 'module.').
+     */
+    public function getModulePermissions(): array
+    {
+        return $this->getAllPermissions()
+            ->filter(fn ($p) => str_starts_with($p->name, 'module.'))
+            ->pluck('name')
+            ->toArray();
     }
 
     /**

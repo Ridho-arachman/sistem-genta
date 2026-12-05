@@ -14,6 +14,12 @@
 ## Otorisasi
 Middleware `role:<admin|pimpinan|pengawas|kepala_dapur>` (`RoleMiddleware`) + `canAccessDapur()` (untuk detail dapur/CCTV). Policy: `LaporanPolicy`, `CctvAnomalyReportPolicy`. Tidak ada auto-superadmin: admin tetap harus melewati route yang didaftarkan.
 
+### Izin modul (SSO-modul)
+Akses ke tiap modul web difiatkan oleh izin `module.*` (`module.users`, `module.dapur`, `module.cctv`, `module.cctv_anomalies`, `module.reports`, `module.settings`) via Spatie `laravel-permission`, bukan sekadar role. Portal (`/portal`) menampilkan hanya kartu yang diizinkan; akses ke route modul tanpa izin → 403. `users.role` tetap digunakan untuk gate platform dan scope dapur.
+
+### Jaring pengaman
+Sistem menolak perubahan yang membuat tidak ada satu pun akun dengan izin `module.users` (minimal satu admin yang dapat mengelola pengguna). Modul baru tidak otomatis melekat ke admin — harus diberi izin secara eksplisit. Cache izin Spatie dibersihkan (`cache:clear`) saat deploy/update permission agar tidak basi.
+
 ## Data & input
 - Eloquent (parameterisasi) untuk semua query. Raw query hanya di health check job (durasi) dan debug sesekali.
 - File upload: foto inspeksi/laporan disimpan ke disk privat lalu `selfie_photo` hanya menyimpan path-nya (fallback data URL lama).

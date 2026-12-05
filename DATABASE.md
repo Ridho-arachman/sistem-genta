@@ -21,6 +21,11 @@
 | `settings` | ULID | key-value pengaturan aplikasi |
 | `personal_access_tokens` | bigint | token Sanctum untuk mobile |
 | `password_reset_tokens` | — | token reset password (migrasi bawaan Laravel) |
+| `permissions` | int | izin modul (`module.users`, `module.dapur`, `module.cctv`, `module.cctv_anomalies`, `module.reports`, `module.settings`) — paket `spatie/laravel-permission` |
+| `roles` | int | role Spatie (`admin`, `pimpinan`, `pengawas`, `kepala_dapur`) |
+| `model_has_permissions` | — | pivot user ↔ permission (model_id string ULID) |
+| `model_has_roles` | — | pivot user ↔ role (model_id string ULID) |
+| `role_has_permissions` | — | pivot role ↔ permission |
 | `jobs` | bigint | antrean queue |
 | `job_batches` | — | batch queue (migrasi bawaan Laravel) |
 | `failed_jobs` | bigint | job gagal |
@@ -37,6 +42,7 @@ Sejak 2026-11-24 migrasi lama dikonsolidasikan ke `database/migrations/` (tanpa 
 - `jobs`/`failed_jobs` PK → bigint auto-increment (hanya jika tabel kosong).
 - Kolom legacy `cctvs.ip_address` dan `cctvs.hls_url` dihapus; `stream_url` turunan `CCTV_HLS_BASE + stream_key` dan `web_rtc_url` turunan `CCTV_WEBRTC_BASE + stream_key` (keduanya atribut model, bukan kolom).
 - Indeks performa: `laporans(dapur_id,status)`, `laporans(created_by)`, `laporans(created_at)`, `dapur_user(user_id)`.
+- Mapping izin default per role (seed idempoten via `PermissionSeeder`): `admin` → semua 6 modul sekarang; `pimpinan` → dapur/CCTV/anomali/laporan; `pengawas` → laporan; `kepala_dapur` → dapur/CCTV/pengaturan. Modul baru tidak otomatis ke admin; jaring pengaman menolak kondisi sampai 0 akun punya `module.users`.
 
 ## Indeks yang sudah ada
 `cctvs` (bawaan), `dapur_user(dapur_id+user_id)`, indeks performa di atas. Belum ada: `laporans(status)` terpisah, indeks pada `created_at` di tabel lain. Catat N+1: sebagian besar list view sudah eager-load; satu mismatch (`admin/dashboard` `->user` vs `createdBy`) sudah diperbaiki.

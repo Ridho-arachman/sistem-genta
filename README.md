@@ -63,10 +63,11 @@ Aplikasi dibangun di atas Laravel 13 dengan empat panel pengguna yang terpisah s
 | **Anomali CCTV** | Pelaporan, penanganan, dan ekspor data anomali |
 | **Laporan** | Penyusunan laporan pengawas dan tindak lanjut |
 | **Inspeksi** | Pemantauan laporan inspeksi pengawas dan ekspor (index, create, export) |
-| **Manajemen Pengguna** | CRUD pengguna, arsip, pemulihan, hapus permanen, jejak audit |
+| **Manajemen Pengguna** | CRUD pengguna, arsip, pemulihan, hapus permanen, jejak audit, serta pengaturan izin modul per user |
 | **Pengaturan** | Pengaturan aplikasi dan pengelolaan profil, email, serta password |
 | **Notifikasi** | Push notification melalui Firebase Cloud Messaging |
 | **API Mobile** | Registrasi token FCM, sinkronisasi lokasi, geofence, auto check-in |
+| **Portal Modul (SSO-modul)** | Satu login, satu sesi domain; launcher `/portal` menampilkan hanya kartu modul yang diizinkan; akses per modul (`module.users`, `module.dapur`, `module.cctv`, `module.cctv_anomalies`, `module.reports`, `module.settings`), tanpa SSO eksternal/OAuth/Keycloak |
 
 ## Peran dan Hak Akses
 
@@ -81,7 +82,7 @@ Aplikasi dibangun di atas Laravel 13 dengan empat panel pengguna yang terpisah s
 | Manajemen Pengguna | Kelola | — | — | — |
 | Pengaturan | Kelola | Lihat | Lihat | Lihat |
 
-Otorisasi diterapkan melalui `RoleMiddleware` pada level rute, dan `Policy`/`$this->authorize()` di level model (`CctvAnomalyReportPolicy`, `LaporanPolicy`).
+Otorisasi diterapkan melalui `RoleMiddleware` + `restrict.platform` (gate platform) pada level rute, dan `Policy`/`$this->authorize()` di level model (`CctvAnomalyReportPolicy`, `LaporanPolicy`). Akses ke tiap modul web difiatkan oleh izin `module.*` (Spatie `laravel-permission`) — portal (`/portal`) hanya menampilkan kartu modul yang diizinkan akun; tanpa izin → 403. `users.role` tetap digunakan untuk gate platform dan scope dapur.
 
 > Akses dibatasi per platform lewat `RestrictPlatformAccess` (`restrict.platform`): `pengawas` dan `kepala_dapur` hanya bisa lewat aplikasi mobile Capacitor (`User-Agent` `GentaCapacitor` atau cookie `capacitor_app=1`), sedangkan `admin` dan `pimpinan` hanya lewat web/desktop browser. Akses dari platform yang salah akan di-logout dan diarahkan ke login. Karena itu, modul CCTV/Anomali untuk pengawas hanya tersedia via aplikasi mobile.
 
@@ -376,7 +377,7 @@ Alur rilis:
 Catatan: paket APK release belum dibuat otomatis oleh CI — build dan penandatanganan masih manual karena keystore (`gentapangan.keystore`) tidak disimpan di repositori.
 
 ## Dokumentasi
-Penamaan docs utama di root repo: [PRD](PRD.md), [ARCHITECTURE](ARCHITECTURE.md), [TRD](TRD.md), [DATABASE](DATABASE.md), [API](API.md), [TESTING](TESTING.md), [CHANGELOG](CHANGELOG.md), [TASKS](TASKS.md).
+Penamaan docs utama di root repo: [PRD](PRD.md), [ARCHITECTURE](ARCHITECTURE.md), [DATABASE](DATABASE.md), [API](API.md), [TESTING](TESTING.md), [CHANGELOG](CHANGELOG.md), [TASKS](TASKS.md).
 
 ## Lisensi
 
