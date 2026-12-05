@@ -87,7 +87,8 @@ Disinkronkan dari `IMPLEMENTATION_PLAN.md` (dihapus, isi digabung ke sini).
 - [x] Ubah `User` pakai `HasRoles`; tambah `hasModulePermission()` / `getModulePermissions()`
 - [x] Migrasi permission tables (model_id string ULID agar cocok `users.id`)
 - [x] Buat `PermissionSeeder` (6 izin modul + mapping default per role, idempoten) & daftarkan di `DatabaseSeeder`
-- [x] Route `GET /portal` + `PortalController` + view `portal/index.blade.php` (kartu dari permission, state kosong)
+- [x] Route `GET /portal` + `PortalController` + view `portal/index.blade.php` (kartu dari permission, state kosong; daftar modul jadi static `PortalController::allModules/allowedModules` yang dipakai bersama header)
+- [x] Shell web admin/pimpinan diganti bergaya portal: `x-portal-header` (logo + pengalih modul dropdown + menu akun) + subnav pill horizontal difilter izin, tanpa sidebar; `/portal` memakai shell yang sama
 - [x] Ganti guard route modul (admin/pimpinan) tetap `role:*` sebagai gatekeeper platform; permission mengatur portal + sinkronisasi user
 - [x] `DashboardController@index`: web → `/portal`, mobile → dashboard per role
 - [x] `AdminController`: form buat/edit user pilihan izin modul (`permissions[]`) + `syncPermissions` + jaring pengaman `module.users`

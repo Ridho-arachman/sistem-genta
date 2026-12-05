@@ -60,9 +60,16 @@ Disinkronkan dari `RESPONSIVE.md` (dihapus, isi digabung ke sini).
 - 768×1024 (tablet): sidebar tetap off-canvas; tabel bisa scroll horizontal di container.
 - 1280×800 (laptop): sidebar tampil; `lg:ml-[230px]` aktif.
 
+## Shell web gaya portal (SSO-modul)
+Seluruh halaman web admin & pimpinan (`admin.layouts.app`) memakai **satu shell gaya portal**, sama dengan `/portal` — tanpa sidebar:
+- **Header atas fixed (64px)** `x-portal-header`: logo + nama aplikasi di kiri; **pengalih modul** (dropdown) di tengah — menampilkan modul aktif saat ini dan daftar modul lain yang diizinkan (plus "Semua Modul" → `/portal`); menu akun di kanan (Portal, Pengaturan, Keluar).
+- **Subnav pill horizontal** di bawah header (sticky): item menu modul yang lolos izin (`module.*`, fail-closed — tanpa izin tidak dirender), dengan anak-menu diratakan (mis. Daftar CCTV + Laporan Anomali CCTV). Pill aktif = `bg-[var(--color-primary)]` teks putih.
+- Konten modul di dalam `main` `max-w-[1400px] mx-auto px-4 py-6`; halaman lama tidak diubah isinya.
+- Aplikasi mobile (Capacitor) tetap memakai dock bawah — shell web tidak dipakai di sana.
+
 ## Portal launcher (SSO-modul)
-Halaman `/portal` adalah launcher kartu modul, bukan halaman data:
-- Hanya menampilkan kartu modul yang diizinkan (`Gate::allows('module.*')`); tidak ada angka/record di kartu (metadata aman, tidak membocorkan data).
+Halaman `/portal` memakai shell web yang sama (`admin.layouts.app`) sehingga tampilannya menyatu dengan modul:
+- Sapaan "Selamat datang, {nama}" + hanya menampilkan kartu modul yang diizinkan (`Gate::allows('module.*')`); tidak ada angka/record di kartu (metadata aman, tidak membocorkan data).
 - Setiap kartu: ikon (Heroicon), label, deskripsi 1 baris, dan badge "Izin dimiliki". Kartu yang tidak diizinkan tidak dirender sama sekali.
 - State kosong: "Tidak ada modul yang diizinkan. Hubungi administrator." bila user tidak punya izin apa pun.
 - Tombol "Portal Pegawai" di landing (`/`) mengarah ke `/login` (guest) atau langsung `/portal` (sudah login).

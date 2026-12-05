@@ -168,13 +168,14 @@ test('pimpinan dashboard hides Sistem section and Pengaturan menu', function () 
         ->not->toContain('Pengaturan');
 });
 
-test('admin dashboard still shows Sistem section and Pengaturan menu', function () {
+test('admin dashboard shows portal shell: module switcher, portal link, and Pengaturan menu', function () {
     $admin = User::factory()->admin()->create();
 
     $response = $this->actingAs($admin)->get(route('admin.dashboard'));
 
     $response->assertOk();
     expect($response->getContent())
-        ->toContain('>Sistem<')
-        ->toContain('Pengaturan');
+        ->toContain('Pindah Modul') // pengalih modul di header portal
+        ->toContain(route('portal')) // tautan portal di header + subnav
+        ->toContain('Pengaturan'); // menu akun (modal profil admin)
 });
