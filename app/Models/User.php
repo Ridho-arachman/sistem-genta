@@ -21,6 +21,9 @@ class User extends Authenticatable
     #[Hidden(['password', 'remember_token'])]
     protected $fillable = ['name', 'email', 'password', 'role', 'registered_by', 'dapur_id', 'kabupaten_kota', 'created_by', 'updated_by', 'deleted_by'];
 
+    /** Peran divisi SSO yang memakai aplikasi web/desktop. */
+    const DIVISI_ROLES = ['humas', 'sdm', 'organisasi', 'mitra'];
+
     protected $keyType = 'string';
 
     public $incrementing = false;
@@ -161,6 +164,31 @@ class User extends Authenticatable
     public function isKepalaDapur(): bool
     {
         return $this->role === 'kepala_dapur';
+    }
+
+    public function isHumas(): bool
+    {
+        return $this->role === 'humas';
+    }
+
+    public function isSdm(): bool
+    {
+        return $this->role === 'sdm';
+    }
+
+    public function isOrganisasi(): bool
+    {
+        return $this->role === 'organisasi';
+    }
+
+    public function isMitra(): bool
+    {
+        return $this->role === 'mitra';
+    }
+
+    public function isDivisi(): bool
+    {
+        return in_array($this->role, self::DIVISI_ROLES, true);
     }
 
     public function hasRole(string|array $roles): bool

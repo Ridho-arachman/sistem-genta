@@ -23,6 +23,9 @@ class PermissionSeeder extends Seeder
         'module.cctv_anomalies' => 'Laporan Anomali CCTV',
         'module.reports' => 'Laporan & Inspeksi',
         'module.settings' => 'Pengaturan',
+        'module.berita' => 'Berita',
+        'module.pegawai' => 'Pegawai',
+        'module.organisasi' => 'Organisasi',
     ];
 
     /** Pemetaan peran default ke daftar izin modul. */
@@ -48,6 +51,18 @@ class PermissionSeeder extends Seeder
             'module.dapur',
             'module.cctv',
             'module.settings',
+        ],
+        'humas' => [
+            'module.berita',
+        ],
+        'sdm' => [
+            'module.pegawai',
+        ],
+        'organisasi' => [
+            'module.organisasi',
+        ],
+        'mitra' => [
+            'module.dapur',
         ],
     ];
 
