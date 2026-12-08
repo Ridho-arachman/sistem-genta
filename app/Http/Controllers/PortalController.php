@@ -90,9 +90,8 @@ class PortalController extends Controller
                 'icon' => 'newspaper',
                 'description' => 'Kelola berita dan informasi divisi Humas.',
                 'permission' => 'module.berita',
-                'route' => 'ruang.show',
-                'route_params' => ['divisi' => 'humas'],
-                'match' => ['ruang.show'],
+                'route' => 'ruang.humas.berita.index',
+                'match' => ['ruang.humas.berita*'],
             ],
             [
                 'key' => 'pegawai',

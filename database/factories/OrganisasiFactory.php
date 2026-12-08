@@ -19,7 +19,7 @@ class OrganisasiFactory extends Factory
             'nama' => fake('id_ID')->company(),
             'singkatan' => fake()->unique()->regexify('[A-Z]{2,5}'),
             'deskripsi' => fake('id_ID')->sentence(),
-            'created_by' => null,
+            'author_id' => null,
             'updated_by' => null,
         ];
     }
