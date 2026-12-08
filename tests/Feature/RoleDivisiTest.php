@@ -113,7 +113,7 @@ test('division user can log in via web but not mobile', function () {
 
     $this->withHeaders(['User-Agent' => 'Mozilla/5.0'])
         ->post(route('login'), ['email' => 'humas@test.com', 'password' => 'password123'])
-        ->assertRedirect(route('dashboard'));
+        ->assertRedirect(route('ruang.show', ['divisi' => 'humas']));
 
     $this->get(route('dashboard'))->assertRedirect(route('portal'));
 });

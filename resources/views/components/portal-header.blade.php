@@ -45,8 +45,8 @@
                  @click.outside="open = false">
                 <div class="px-3 pt-1 pb-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">Pindah Modul</div>
                 @forelse ($modules as $module)
-                    @php $moduleActive = request()->routeIs($module['match']); @endphp
-                    <a href="{{ route($module['route']) }}" @click="open = false"
+                    @php $moduleActive = request()->routeIs($module['match']); $routeParams = $module['route_params'] ?? []; @endphp
+                    <a href="{{ route($module['route'], $routeParams) }}" @click="open = false"
                        class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-[var(--color-surface)] {{ $moduleActive ? 'bg-[var(--color-primary)]/10 font-semibold text-[var(--color-primary)]' : '' }}"
                        @if($moduleActive) aria-current="page" @endif>
                         <x-heroicon :name="$module['icon']" class="w-5 h-5 shrink-0" />

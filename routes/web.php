@@ -11,6 +11,7 @@ use App\Http\Controllers\InspeksiController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\PortalController;
+use App\Http\Controllers\RuangKerjaController;
 use Illuminate\Support\Facades\Route;
 
 // ==================== LANDING & AUTH ====================
@@ -164,6 +165,13 @@ Route::middleware(['auth', 'restrict.platform', 'throttle:web'])->group(function
         })->name('settings');
         Route::put('settings/profile', [AuthController::class, 'updatePassword'])->name('settings.profile.update')->middleware('throttle:auth');
     });
+});
+
+// ==================== RUANG KERJA DIVISI ====================
+Route::middleware(['auth', 'restrict.platform'])->prefix('ruang')->name('ruang.')->group(function () {
+    Route::get('{divisi}', [RuangKerjaController::class, 'show'])
+        ->where('divisi', 'humas|sdm|organisasi|mitra')
+        ->name('show');
 });
 
 // ==================== MOBILE API (Sanctum) ====================

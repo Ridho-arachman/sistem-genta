@@ -19,7 +19,8 @@
 @else
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
         @foreach ($modules as $module)
-            <a href="{{ route($module['route']) }}"
+            @php $routeParams = $module['route_params'] ?? []; @endphp
+            <a href="{{ route($module['route'], $routeParams) }}"
                class="group relative block bg-base-100 border border-[var(--color-border)] rounded-xl p-6 hover:border-[var(--color-primary)]/50 hover:shadow-[0_4_12px_rgb(0_0_0_/_0.06)] transition-all duration-200">
                 <div class="w-12 h-12 rounded-lg bg-[var(--color-primary)]/10 flex items-center justify-center mb-3 group-hover:bg-[var(--color-primary)]/20 transition-colors">
                     <x-heroicon :name="$module['icon']" class="w-6 h-6 text-[var(--color-primary)] group-hover:text-[var(--color-secondary)] transition-colors" />
