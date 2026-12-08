@@ -4,9 +4,11 @@
 # Idempoten: worktree yang sudah siap ditandai marker di .git dan dilewati.
 set -euo pipefail
 
-cd "$(dirname "$0")/.."           # repo utama (pemilik .git bersama)
-MAIN_REPO="$(pwd)"
-MARKER_DIR="$MAIN_REPO/.git/worktree-setup"   # di dalam .git: tak pernah dilacak git
+# Aman dipanggil dari worktree mana pun (mis. setup hook Orca): .git worktree itu file,
+# jadi ambil direktori .git bersama + path repo utamanya lewat git, bukan dari pwd.
+COMMON_GIT_DIR="$(git -C "$(dirname "$0")/.." rev-parse --path-format=absolute --git-common-dir)"
+MAIN_REPO="$(dirname "$COMMON_GIT_DIR")"
+MARKER_DIR="$COMMON_GIT_DIR/worktree-setup"   # di dalam .git: tak pernah dilacak git
 mkdir -p "$MARKER_DIR"
 
 # Satu run pada satu waktu: composer/npm install tidak aman diparalelkan di worktree sama.
