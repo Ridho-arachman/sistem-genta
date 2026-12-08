@@ -3,45 +3,64 @@
 @section('page_content')
 <x-kepala-dapur::page-heading title="Monitoring CCTV" subtitle="Kamera CCTV di dapur Anda" />
 
-<x-kepala-dapur::panel title="Kamera CCTV" subtitle="Daftar semua kamera di dapur Anda">
+<x-kepala-dapur::panel title="Kamera CCTV" subtitle="Pilih kamera untuk dipantau · hanya stream yang aktif dijalankan">
     @php
         $user = auth()->user();
-        $dapurs = \App\Models\Dapur::forUser($user)->with('cctvs')->get();
+        $dapurIds = $user->getAccessibleDapurIds();
     @endphp
 
-    @if ($dapurs->count() > 0)
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            @foreach ($dapurs as $dapur)
-                <div class="bg-white border border-[var(--color-border)] rounded-[14px] p-[18px] mb-6">
-                    <div class="flex items-center justify-between mb-4">
-                        <h4 class="font-semibold text-[var(--color-secondary)]">{{ $dapur->nama }}</h4>
-                        <span class="badge {{ $dapur->cctvs->where('status', 'online')->count() === $dapur->cctvs->count() && $dapur->cctvs->count() > 0 ? 'badge-success' : 'badge-warning' }}">
-                            {{ $dapur->cctvs->where('status', 'online')->count() }}/{{ $dapur->cctvs->count() }}
+    @if ($cctvs->count() > 0)
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            @foreach ($cctvs as $cctv)
+                @php
+                    $camNumber = str_pad($cctv->camera_number ?? 1, 2, '0', STR_PAD_LEFT);
+                    $cam = [
+                        'id' => $cctv->id,
+                        'nama' => $cctv->nama ?? 'Kamera',
+                        'dapur' => $cctv->dapur->nama ?? '-',
+                        'camera_number' => $cctv->camera_number,
+                        'status' => $cctv->status,
+                        'stream_url' => $cctv->stream_url,
+                        'web_rtc_url' => $cctv->web_rtc_url,
+                        'show_url' => route('kepala-dapur.cctvs.show', $cctv),
+                    ];
+                    $statusClass = $cam['status'] === 'online' ? 'bg-green-50 text-green-700' : ($cam['status'] === 'offline' ? 'bg-red-50 text-red-700' : 'bg-yellow-50 text-yellow-700');
+                    $statusText = ucfirst($cam['status']);
+                @endphp
+
+                <div class="bg-[var(--color-base-200)] border border-[var(--color-border)] rounded-lg overflow-hidden flex flex-col h-full">
+                    <div class="p-3 border-b border-[var(--color-border)]">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="font-semibold text-[var(--color-secondary)] truncate">{{ $cam['nama'] }}</h4>
+                            <a href="{{ route('kepala-dapur.cctvs.show', $cctv) }}"
+                               class="btn btn-xs text-[var(--color-primary)]">Detail</a>
+                        </div>
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="text-[var(--color-text-muted)] shrink-0 text-xs">CAM-{{ $camNumber }}</span>
+                            <span class="truncate text-sm text-[var(--color-text)]">{{ $cam['dapur'] }}</span>
+                            @if ($cctv->section)
+                                <span class="text-[10px] text-[var(--color-text-muted)] ml-2">{{ $cctv->section }}</span>
+                            @endif
+                        </div>
+                        <span class="mt-2 inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap {{ $statusClass }}">
+                            {{ $statusText }}
                         </span>
                     </div>
-                    @if ($dapur->cctvs->count() > 0)
-                        <div class="space-y-2">
-                            @foreach ($dapur->cctvs as $cctv)
-                                <div class="flex items-center justify-between p-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-base-200)]">
-                                    <div class="flex items-center gap-2 min-w-0">
-                                        <span class="text-[var(--color-text-muted)] shrink-0 text-xs">CAM-{{ str_pad($cctv->camera_number ?? 1, 2, '0', STR_PAD_LEFT) }}</span>
-                                        <span class="truncate text-sm">{{ $cctv->nama }}</span>
-                                        @if ($cctv->section)
-                                            <span class="text-[10px] text-[var(--color-text-muted)] ml-2">{{ $cctv->section }}</span>
-                                        @endif
-                                    </div>
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap"
-                                          :class="{'bg-green-50 text-green-700': '{{ $cctv->status }}' === 'online', 'bg-red-50 text-red-700': '{{ $cctv->status }}' === 'offline', 'bg-yellow-50 text-yellow-700': '{{ $cctv->status }}' !== 'online' && '{{ $cctv->status }}' !== 'offline'}">
-                                        {{ ucfirst($cctv->status) }}
-                                    </span>
-                                </div>
-                            @endforeach
-                        </div>
-                    @else
-                        <p class="text-xs text-[var(--color-text-muted)] italic">Belum ada CCTV</p>
-                    @endif
+
+                    <div class="aspect-video bg-black p-1">
+                        <x-kepala-dapur::cctv-monitor :cam="$cam" />
+                    </div>
+
+                    <div class="px-3 py-2 border-t border-[var(--color-border)]">
+                        <a href="{{ route('kepala-dapur.cctvs.show', $cctv) }}"
+                           class="btn btn-sm w-full text-center">Buka kamera ini</a>
+                    </div>
                 </div>
             @endforeach
+        </div>
+
+        <div class="mt-4">
+            {{ $cctvs->links() }}
         </div>
     @else
         <x-kepala-dapur::empty-state title="Belum Ada CCTV" message="Tidak ada kamera CCTV terdaftar di dapur Anda." />

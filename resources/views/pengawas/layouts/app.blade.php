@@ -1,7 +1,11 @@
 @extends('layouts.base', ['pageTitle' => $pageTitle ?? 'Pengawas Dashboard', 'bodyClass' => 'bg-[var(--color-background)] text-[var(--color-text)]'])
 
+@php
+    $isApp = str_contains(request()->header('User-Agent'), 'GentaCapacitor') || request()->cookie('capacitor_app') === '1';
+@endphp
+
 @section('header')
-@if (str_contains(request()->header('User-Agent'), 'GentaCapacitor') || request()->cookie('capacitor_app') === '1')
+@if ($isApp)
     <x-navbar-app
         :profile-route="'pengawas.settings'"
         brand-logo="icons/icon-512.png"
@@ -22,7 +26,7 @@
 @endsection
 
 @section('content')
-<main class="flex-1 pt-24 sm:pt-28 pb-20 px-4 sm:px-6 lg:px-8 min-w-0">
+<main class="flex-1 {{ $isApp ? 'pt-0' : 'pt-[64px]' }} pb-20 px-4 sm:px-6 lg:px-8 min-w-0">
     @yield('page_content')
 </main>
 

@@ -10,10 +10,13 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InspeksiController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\PortalController;
 use Illuminate\Support\Facades\Route;
 
 // ==================== LANDING & AUTH ====================
 Route::get('/', [LandingController::class, 'home'])->name('home');
+
+Route::get('/portal', [PortalController::class, 'index'])->middleware('auth')->name('portal');
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:auth');
@@ -30,12 +33,16 @@ Route::middleware(['auth', 'restrict.platform', 'throttle:web'])->group(function
     // Dashboard - redirect per peran
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
+    // Portal launcher (wajib login, dipaksa platform lewat restrict.platform)
+    Route::get('/portal', [PortalController::class, 'index'])->name('portal');
+
     // ==================== ADMIN ====================
     Route::middleware(['role:admin'])->prefix('admin')->name('admin.')->group(function () {
         Route::get('dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
 
         // Users
         Route::get('users', [AdminController::class, 'users'])->name('users');
+        Route::get('users/export', [AdminController::class, 'exportUsers'])->name('users.export');
         Route::get('users/create', [AdminController::class, 'createUser'])->name('users.create');
         Route::post('users', [AdminController::class, 'storeUser'])->name('users.store');
         Route::get('users/{user}/edit', [AdminController::class, 'editUser'])->name('users.edit');
@@ -96,6 +103,7 @@ Route::middleware(['auth', 'restrict.platform', 'throttle:web'])->group(function
         Route::get('inspeksi/create', [InspeksiController::class, 'create'])->name('inspeksi.create');
 
         // Laporan Pengawasan
+        Route::get('laporan/export', [LaporanController::class, 'export'])->name('laporan.export');
         Route::get('laporan', [LaporanController::class, 'indexPengawas'])->name('laporan.index');
         Route::get('laporan/{laporan}', [LaporanController::class, 'show'])->name('laporan.show');
         Route::post('laporan', [LaporanController::class, 'store'])->name('laporan.store');

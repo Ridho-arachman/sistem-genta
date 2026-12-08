@@ -38,3 +38,4 @@
 - Perubahan key produksi lewat environment manager / CI secrets, bukan edit manual di server produksi (kecuali darurat).
 - `phpunit.xml` memaksa `CCTV_HLS_BASE=""` dan `CCTV_MEDIAMTX_API=""` (test hermetic).
 - Device API mobile menggunakan `APP_URL` sebagai base; tidak ada variabel `API_BASE_URL` terpisah.
+- Izin modul (Spatie) tidak memerlukan variabel `.env` baru; daftar permission diatur di kode/seeder dan disimpan di tabel `permissions`.

@@ -33,3 +33,44 @@
 - Menulis warna hex bebas di Blade — pakai variabel `--color-*` atau kelas daisyUI.
 - Inline `<style>`/`<script>` besar di view (gunakan modul di `resources/js`).
 - CSS custom di luar `@theme` untuk warna yang sudah ada.
+
+## Responsive
+
+Disinkronkan dari `RESPONSIVE.md` (dihapus, isi digabung ke sini).
+
+**Breakpoint** (sesuai penggunaan nyata di Blade + JS): Tailwind default `sm` (640px), `md` (768px), `lg` (1024px), `xl` (1280px), `2xl`. Paling sering dipakai `sm:`/`md:`/`lg:`; `xl:` dan `2xl:` tidak dipakai. Selain itu ada arbiter `max-[900px]:*` pada sidebar admin (off-canvas di bawah 900px) dan `min-[901px]:translate-x-0`.
+
+**Pola nyata**
+1. Mobile-first dengan kelas `sm:`, `md:`, `lg:` (bukan `max-*` untuk sebagian besar komponen).
+2. Admin shell: sidebar fixed 230px; konten `lg:ml-[230px]`; hamburger `lg:hidden`; konten `pt-[64px]` (navbar fixed 72px, sidebar mulai `top-[72px]`).
+3. Tabel: dibungkus `overflow-x-auto` di panel; halaman list admin tidak horizontal scroll saat < 640px.
+4. Grid stat: `grid-cols-2 lg:grid-cols-4` (dashboard), `grid-cols-1 lg:grid-cols-2` (kartu dapur kepala-dapur).
+5. Form: `grid-cols-1 md:grid-cols-3` untuk input berlabel; label kecil uppercase.
+6. Navbar: brand text disembunyikan di < `sm:` (tinggal logo), nama user dipotong dengan `max-w-[160px] truncate`.
+7. Landing: kelas reveal via Alpine `fade-up`.
+
+**Aturan**
+- Komponen baru: default mobile → `sm:` (tablet kecil) → `md:` (tablet) → `lg:` (desktop). Jangan menambah `xl`/`2xl` kecuali benar-benar perlu.
+- Off-canvas butuh `x-data` dan `max-[900px]:translate-x-full` / `-translate-x-full` flip.
+- Sidebar harus `overflow-y-auto` dan `fixed top-[72px]`; body tidak scroll horizontal.
+- Print style: `@media print` di `app.css` menyembunyikan `header`, `#sidebar`, `#toast` dan menghilangkan background.
+
+**Testing manual minimal**
+- 360×640 (HP kecil): login, dashboard, list dapur → tidak overflow.
+- 768×1024 (tablet): sidebar tetap off-canvas; tabel bisa scroll horizontal di container.
+- 1280×800 (laptop): sidebar tampil; `lg:ml-[230px]` aktif.
+
+## Shell web gaya portal (SSO-modul)
+Seluruh halaman web admin & pimpinan (`admin.layouts.app`) memakai **satu shell gaya portal**, sama dengan `/portal` — tanpa sidebar:
+- **Header atas fixed (64px)** `x-portal-header`: logo + nama aplikasi di kiri; **pengalih modul** (dropdown) di tengah — menampilkan modul aktif saat ini dan daftar modul lain yang diizinkan (plus "Semua Modul" → `/portal`); menu akun di kanan (Portal, Pengaturan, Keluar).
+- **Subnav pill horizontal** di bawah header (sticky): item menu modul yang lolos izin (`module.*`, fail-closed — tanpa izin tidak dirender), dengan anak-menu diratakan (mis. Daftar CCTV + Laporan Anomali CCTV). Pill aktif = `bg-[var(--color-primary)]` teks putih.
+- Konten modul di dalam `main` `max-w-[1400px] mx-auto px-4 py-6`; halaman lama tidak diubah isinya.
+- Aplikasi mobile (Capacitor) tetap memakai dock bawah — shell web tidak dipakai di sana.
+
+## Portal launcher (SSO-modul)
+Halaman `/portal` memakai shell web yang sama (`admin.layouts.app`) sehingga tampilannya menyatu dengan modul:
+- Sapaan "Selamat datang, {nama}" + hanya menampilkan kartu modul yang diizinkan (`Gate::allows('module.*')`); tidak ada angka/record di kartu (metadata aman, tidak membocorkan data).
+- Setiap kartu: ikon (Heroicon), label, deskripsi 1 baris, dan badge "Izin dimiliki". Kartu yang tidak diizinkan tidak dirender sama sekali.
+- State kosong: "Tidak ada modul yang diizinkan. Hubungi administrator." bila user tidak punya izin apa pun.
+- Tombol "Portal Pegawai" di landing (`/`) mengarah ke `/login` (guest) atau langsung `/portal` (sudah login).
+- Konsisten dengan daisyUI `card` + variabel `--color-*`; grid `grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5`.

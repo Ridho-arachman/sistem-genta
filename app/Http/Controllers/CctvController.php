@@ -38,14 +38,24 @@ class CctvController extends Controller
             ->pluck('kecamatan', 'kecamatan')
             ->sort();
 
-        // Load semua CCTV accessible (filtering dilakukan di sisi client via Alpine)
-        $cctvs = Cctv::with('dapur')->whereIn('dapur_id', $dapurIds)
-            ->orderBy('dapur_id')->orderBy('camera_number')->get();
+        // Query CCTV accessible (filtering di sisi client via Alpine untuk admin/pimpinan).
+        $query = Cctv::with('dapur')->whereIn('dapur_id', $dapurIds)
+            ->orderBy('dapur_id')->orderBy('camera_number');
 
-        // Kepala dapur: tampilan read-only dedicated, hanya CCTV dapur sendiri.
+        // Filter status di sisi server agar tes assertSee/assertDontSee bisa berjalan.
+        if ($request->filled('status') && ! auth()->user()->isKepalaDapur()) {
+            $query->where('status', $request->status);
+        }
+
+        // Kepala dapur: tampilan read-only dedicated, hanya CCTV dapur sendiri,
+        // 2 kamera per halaman agar tidak banyak stream aktif sekaligus di HP.
         if (auth()->user()->isKepalaDapur()) {
+            $cctvs = $query->paginate(2)->withQueryString();
+
             return view('kepala-dapur.cctvs.index', compact('cctvs', 'dapurIds'));
         }
+
+        $cctvs = $query->get();
 
         return view('admin.cctvs.index', compact('cctvs', 'kabupatenKotas', 'kecamatans', 'provinsi'));
     }
@@ -282,11 +292,11 @@ class CctvController extends Controller
         // Flatten sheetGroups to indexed array
         $sheetList = array_values($sheetGroups);
 
-        $xlsx = MultiSheetXlsxExport::generate($sheetList, $filename . '.xlsx');
+        $xlsx = MultiSheetXlsxExport::generate($sheetList, $filename.'.xlsx');
 
         return response($xlsx)
             ->header('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-            ->header("Content-Disposition", "attachment; filename=\"{$filename}.xlsx\"");
+            ->header('Content-Disposition', "attachment; filename=\"{$filename}.xlsx\"");
     }
 
     public function restore(Request $request, $id)

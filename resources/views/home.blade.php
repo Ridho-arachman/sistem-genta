@@ -45,14 +45,18 @@
 
                 <div class="flex animate-fade-up flex-col justify-center gap-4 [animation-delay:300ms] motion-reduce:animate-none sm:flex-row">
                     @auth
-                        <a href="{{ route('dashboard') }}" class="btn btn-primary min-w-[200px] gap-2 px-[34px] py-4 text-lg font-semibold shadow-lg hover:shadow-2xl active:scale-95">
-                            <x-heroicon name="home" class="h-5 w-5" />
-                            Buka Dashboard
+                        <a href="{{ route('portal') }}" class="btn btn-primary min-w-[200px] gap-2 px-[34px] py-4 text-lg font-semibold shadow-lg hover:shadow-2xl active:scale-95">
+                            <x-heroicon name="layout-dashboard" class="h-5 w-5" />
+                            Buka Portal Pegawai
                         </a>
                     @else
                         <a href="{{ route('login') }}" class="btn btn-primary min-w-[200px] gap-2 px-[34px] py-4 text-lg font-semibold shadow-lg hover:shadow-2xl active:scale-95">
                             <x-heroicon name="user" class="h-5 w-5" />
                             Masuk
+                        </a>
+                        <a href="{{ route('login') }}" class="btn btn-outline min-w-[200px] gap-2 border-2 px-[34px] py-4 text-lg font-semibold shadow-sm hover:shadow-md active:scale-95">
+                            <x-heroicon name="layout-dashboard" class="h-5 w-5" />
+                            Portal Pegawai
                         </a>
                         <a href="#kontak" class="btn btn-outline min-w-[200px] gap-2 border-2 px-[34px] py-4 text-lg font-semibold shadow-sm hover:shadow-md active:scale-95">
                             <x-heroicon name="mail" class="h-5 w-5" />
