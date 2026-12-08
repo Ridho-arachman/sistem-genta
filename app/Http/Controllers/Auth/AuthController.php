@@ -88,6 +88,11 @@ class AuthController extends Controller
         // Regenerate session AFTER role check to prevent session fixation
         $request->session()->regenerate();
 
+        // Role divisi diarahkan ke ruang kerja divisi-nya; admin & pimpinan ke portal.
+        if ($user->isDivisi()) {
+            return redirect()->route('ruang.show', ['divisi' => $user->role]);
+        }
+
         return redirect()->intended(route('dashboard'));
     }
 

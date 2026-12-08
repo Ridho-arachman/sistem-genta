@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -111,6 +112,21 @@ class User extends Authenticatable
     public function dapurs(): BelongsToMany
     {
         return $this->belongsToMany(Dapur::class, 'dapur_user');
+    }
+
+    public function beritas(): HasMany
+    {
+        return $this->hasMany(Berita::class, 'created_by');
+    }
+
+    public function pegawais(): HasMany
+    {
+        return $this->hasMany(Pegawai::class, 'created_by');
+    }
+
+    public function organisasis(): HasMany
+    {
+        return $this->hasMany(Organisasi::class, 'created_by');
     }
 
     // Helper to get all dapur IDs user can access
