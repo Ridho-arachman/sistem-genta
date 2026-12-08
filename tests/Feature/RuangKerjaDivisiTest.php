@@ -95,7 +95,7 @@ test('kartu ringkasan hitungan denganCount benar untuk setiap divisi', function 
     $user = User::factory()->create(['role' => $role]);
     $this->seed(PermissionSeeder::class);
 
-    $model::factory()->count($count)->create(['author_id' => $user->id]);
+    $model::factory()->count($count)->create();
 
     $response = $this->actingAs($user)
         ->withHeaders(['User-Agent' => 'Mozilla/5.0'])
@@ -124,8 +124,8 @@ test('admin melihat semua kartu ringkasan', function () {
     $admin = User::factory()->admin()->create();
     $this->seed(PermissionSeeder::class);
     Berita::factory()->count(1)->create(['author_id' => $admin->id, 'status' => 'draft']);
-    Pegawai::factory()->count(1)->create(['author_id' => $admin->id]);
-    Organisasi::factory()->count(1)->create(['author_id' => $admin->id]);
+    Pegawai::factory()->count(1)->create(['user_id' => $admin->id]);
+    Organisasi::factory()->count(1)->create();
     Dapur::factory()->count(1)->create();
 
     $response = $this->actingAs($admin)

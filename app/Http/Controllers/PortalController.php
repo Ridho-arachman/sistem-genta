@@ -99,9 +99,8 @@ class PortalController extends Controller
                 'icon' => 'user',
                 'description' => 'Kelola data pegawai divisi SDM.',
                 'permission' => 'module.pegawai',
-                'route' => 'ruang.show',
-                'route_params' => ['divisi' => 'sdm'],
-                'match' => ['ruang.show'],
+                'route' => 'ruang.sdm.pegawai.index',
+                'match' => ['ruang.sdm.pegawai*'],
             ],
             [
                 'key' => 'organisasi',

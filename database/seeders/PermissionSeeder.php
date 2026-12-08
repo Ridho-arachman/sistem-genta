@@ -44,6 +44,7 @@ class PermissionSeeder extends Seeder
             'module.cctv',
             'module.cctv_anomalies',
             'module.reports',
+            'module.pegawai',
         ],
         'pengawas' => [
             'module.reports',

@@ -11,6 +11,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InspeksiController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\PegawaiController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\RuangKerjaController;
 use Illuminate\Support\Facades\Route;
@@ -183,6 +184,21 @@ Route::middleware(['auth', 'restrict.platform'])->prefix('ruang')->name('ruang.'
         Route::get('/{berita}/edit', [BeritaController::class, 'edit'])->name('edit');
         Route::put('/{berita}', [BeritaController::class, 'update'])->name('update');
         Route::delete('/{berita}', [BeritaController::class, 'destroy'])->name('destroy');
+    });
+
+    // ==================== SDM PEGAWAI ====================
+    Route::prefix('sdm/pegawai')->name('sdm.pegawai.')->group(function () {
+        Route::get('/', [PegawaiController::class, 'index'])->name('index');
+        Route::get('/create', [PegawaiController::class, 'create'])->name('create');
+        Route::post('/', [PegawaiController::class, 'store'])->name('store');
+        Route::get('/{pegawai}', [PegawaiController::class, 'show'])->name('show');
+        Route::get('/{pegawai}/edit', [PegawaiController::class, 'edit'])->name('edit');
+        Route::put('/{pegawai}', [PegawaiController::class, 'update'])->name('update');
+        Route::delete('/{pegawai}', [PegawaiController::class, 'destroy'])->name('destroy');
+        Route::get('/import', [PegawaiController::class, 'importForm'])->name('import.form');
+        Route::post('/import', [PegawaiController::class, 'import'])->name('import');
+        Route::get('/export', [PegawaiController::class, 'export'])->name('export');
+        Route::get('/template', [PegawaiController::class, 'downloadTemplate'])->name('template');
     });
 });
 

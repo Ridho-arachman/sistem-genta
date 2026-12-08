@@ -10,13 +10,23 @@ return new class extends Migration
     {
         Schema::create('pegawais', function (Blueprint $table) {
             $table->ulid('id')->primary();
-            $table->foreignUlid('author_id')->nullable()->constrained('users');
+            $table->foreignUlid('user_id')->nullable()->constrained('users');
             $table->string('nama');
             $table->string('nip')->unique()->nullable();
             $table->string('jabatan')->nullable();
+            $table->string('unit')->nullable();
+            $table->enum('status_kepegawaian', ['pns', 'pppk', 'kontrak', 'lainnya'])->nullable();
+            $table->string('email')->nullable();
+            $table->string('telepon')->nullable();
+            $table->date('tanggal_masuk')->nullable();
+            $table->string('foto')->nullable();
             $table->string('updated_by')->nullable();
+            $table->string('deleted_by')->nullable();
             $table->timestamps();
-            $table->index('author_id');
+            $table->softDeletes();
+            $table->index('user_id');
+            $table->index('nip');
+            $table->index('status_kepegawaian');
         });
     }
 
