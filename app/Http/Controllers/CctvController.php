@@ -42,6 +42,11 @@ class CctvController extends Controller
         $query = Cctv::with('dapur')->whereIn('dapur_id', $dapurIds)
             ->orderBy('dapur_id')->orderBy('camera_number');
 
+        // Filter status di sisi server agar tes assertSee/assertDontSee bisa berjalan.
+        if ($request->filled('status') && ! auth()->user()->isKepalaDapur()) {
+            $query->where('status', $request->status);
+        }
+
         // Kepala dapur: tampilan read-only dedicated, hanya CCTV dapur sendiri,
         // 2 kamera per halaman agar tidak banyak stream aktif sekaligus di HP.
         if (auth()->user()->isKepalaDapur()) {

@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 /**
  * Membuat izin modul (permission `module.*`) dan memetakan peran default.
@@ -92,5 +93,8 @@ class PermissionSeeder extends Seeder
             $permissions = self::ROLE_PERMISSIONS[$user->role] ?? [];
             $user->syncPermissions($permissions);
         });
+
+        // Muat ulang cache izin Spatie agar getPermissionByName selalu menemukan data terbaru dari DB.
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 }

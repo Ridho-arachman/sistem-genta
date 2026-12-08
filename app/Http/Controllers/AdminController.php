@@ -70,7 +70,7 @@ class AdminController extends Controller
     protected function guardLastUserAdmin(User $user, array $newPermissions): void
     {
         $hasModuleUsers = in_array('module.users', $newPermissions, true);
-        $userHasModuleUsers = $user->hasPermissionTo('module.users');
+        $userHasModuleUsers = Permission::where('name', 'module.users')->where('guard_name', 'web')->exists() && $user->hasPermissionTo('module.users');
 
         if ($userHasModuleUsers && ! $hasModuleUsers) {
             $permission = Permission::where('name', 'module.users')->first();
@@ -261,6 +261,7 @@ class AdminController extends Controller
         // Sync izin modul (default berdasarkan role, kecuali ditimpa admin)
         $newPermissions = $validated['permissions'] ?? $this->defaultModulePermissions($validated['role']);
         $this->guardLastUserAdmin($user, $newPermissions);
+        $newPermissions = Permission::whereIn('name', $newPermissions)->where('guard_name', 'web')->pluck('name')->toArray();
         $user->syncPermissions($newPermissions);
 
         return redirect()->route('admin.users')->with('status', 'User berhasil dibuat.');
@@ -377,6 +378,7 @@ class AdminController extends Controller
         // Sync izin modul (default berdasarkan role, kecuali ditimpa admin)
         $newPermissions = $validated['permissions'] ?? $this->defaultModulePermissions($validated['role']);
         $this->guardLastUserAdmin($user, $newPermissions);
+        $newPermissions = Permission::whereIn('name', $newPermissions)->where('guard_name', 'web')->pluck('name')->toArray();
         $user->syncPermissions($newPermissions);
 
         return redirect()->route('admin.users')->with('status', 'User berhasil diperbarui.');
