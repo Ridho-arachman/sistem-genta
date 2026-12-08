@@ -10,13 +10,13 @@ return new class extends Migration
     {
         Schema::create('pegawais', function (Blueprint $table) {
             $table->ulid('id')->primary();
-            $table->foreignUlid('created_by')->nullable()->constrained('users');
+            $table->foreignUlid('author_id')->nullable()->constrained('users');
             $table->string('nama');
             $table->string('nip')->unique()->nullable();
             $table->string('jabatan')->nullable();
             $table->string('updated_by')->nullable();
             $table->timestamps();
-            $table->index('created_by');
+            $table->index('author_id');
         });
     }
 

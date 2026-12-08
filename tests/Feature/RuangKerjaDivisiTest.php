@@ -76,8 +76,8 @@ test('pimpinan diweb ditolak akses ruang divisi (403)', function () {
 test('kartu ringkasan ditampilkan sesuai izin modul divisi', function () {
     $humas = User::factory()->create(['role' => 'humas']);
     $this->seed(PermissionSeeder::class);
-    Berita::factory()->count(2)->create(['created_by' => $humas->id, 'status' => 'draft']);
-    Berita::factory()->create(['created_by' => $humas->id, 'status' => 'diterbitkan']);
+    Berita::factory()->count(2)->create(['author_id' => $humas->id, 'status' => 'draft']);
+    Berita::factory()->create(['author_id' => $humas->id, 'status' => 'published']);
 
     $response = $this->actingAs($humas)
         ->withHeaders(['User-Agent' => 'Mozilla/5.0'])
@@ -95,7 +95,7 @@ test('kartu ringkasan hitungan denganCount benar untuk setiap divisi', function 
     $user = User::factory()->create(['role' => $role]);
     $this->seed(PermissionSeeder::class);
 
-    $model::factory()->count($count)->create(['created_by' => $user->id]);
+    $model::factory()->count($count)->create(['author_id' => $user->id]);
 
     $response = $this->actingAs($user)
         ->withHeaders(['User-Agent' => 'Mozilla/5.0'])
@@ -123,9 +123,9 @@ test('kartu dapur terdaftar hitungan denganCount', function () {
 test('admin melihat semua kartu ringkasan', function () {
     $admin = User::factory()->admin()->create();
     $this->seed(PermissionSeeder::class);
-    Berita::factory()->count(1)->create(['created_by' => $admin->id, 'status' => 'draft']);
-    Pegawai::factory()->count(1)->create(['created_by' => $admin->id]);
-    Organisasi::factory()->count(1)->create(['created_by' => $admin->id]);
+    Berita::factory()->count(1)->create(['author_id' => $admin->id, 'status' => 'draft']);
+    Pegawai::factory()->count(1)->create(['author_id' => $admin->id]);
+    Organisasi::factory()->count(1)->create(['author_id' => $admin->id]);
     Dapur::factory()->count(1)->create();
 
     $response = $this->actingAs($admin)

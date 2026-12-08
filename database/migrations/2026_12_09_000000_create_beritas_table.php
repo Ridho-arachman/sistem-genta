@@ -10,16 +10,21 @@ return new class extends Migration
     {
         Schema::create('beritas', function (Blueprint $table) {
             $table->ulid('id')->primary();
-            $table->foreignUlid('created_by')->nullable()->constrained('users');
+            $table->foreignUlid('author_id')->nullable()->constrained('users');
             $table->string('judul');
-            $table->text('konten')->nullable();
-            $table->enum('status', ['draft', 'diterbitkan', 'arsip'])->default('draft');
+            $table->string('slug')->unique();
+            $table->text('ringkasan')->nullable();
+            $table->longText('isi')->nullable();
+            $table->string('gambar')->nullable();
+            $table->enum('status', ['draft', 'published'])->default('draft');
+            $table->timestamp('published_at')->nullable();
             $table->string('updated_by')->nullable();
             $table->string('deleted_by')->nullable();
             $table->timestamps();
             $table->softDeletes();
-            $table->index(['created_by', 'status']);
-            $table->index('created_at');
+            $table->index(['author_id', 'status']);
+            $table->index('slug');
+            $table->index('published_at');
         });
     }
 

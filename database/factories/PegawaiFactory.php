@@ -19,7 +19,7 @@ class PegawaiFactory extends Factory
             'nama' => fake('id_ID')->name(),
             'nip' => fake()->unique()->numerify('############'),
             'jabatan' => fake('id_ID')->jobTitle(),
-            'created_by' => null,
+            'author_id' => null,
             'updated_by' => null,
         ];
     }
