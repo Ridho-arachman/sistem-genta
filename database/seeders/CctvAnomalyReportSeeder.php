@@ -25,14 +25,14 @@ class CctvAnomalyReportSeeder extends Seeder
             return;
         }
 
-        /** @var array<int, array{description: string, severity: string, status: string}> $reports */
+        /** @var array<int, array{description: string}> $reports */
         $reports = [
-            ['description' => 'Gambar kamera area masak berkedip dan sinyal sering terputus.', 'severity' => 'tinggi', 'status' => 'baru'],
-            ['description' => 'Area gudang tertutup keranjang sehingga tidak terpantau.', 'severity' => 'sedang', 'status' => 'diproses'],
-            ['description' => 'Video kamera pintu masuk buram saat malam hari.', 'severity' => 'sedang', 'status' => 'selesai'],
-            ['description' => 'Kamera terputus setelah pemeliharaan jaringan.', 'severity' => 'rendah', 'status' => 'baru'],
-            ['description' => 'Area distribusi terhalang tumpukan karung sehingga pandangan tertutup.', 'severity' => 'sedang', 'status' => 'diproses'],
-            ['description' => 'Kamera gudang mendeteksi pergerakan di luar jam operasional.', 'severity' => 'tinggi', 'status' => 'baru'],
+            ['description' => 'Gambar kamera area masak berkedip dan sinyal sering terputus.'],
+            ['description' => 'Area gudang tertutup keranjang sehingga tidak terpantau.'],
+            ['description' => 'Video kamera pintu masuk buram saat malam hari.'],
+            ['description' => 'Kamera terputus setelah pemeliharaan jaringan.'],
+            ['description' => 'Area distribusi terhalang tumpukan karung sehingga pandangan tertutup.'],
+            ['description' => 'Kamera gudang mendeteksi pergerakan di luar jam operasional.'],
         ];
 
         foreach ($reports as $index => $report) {

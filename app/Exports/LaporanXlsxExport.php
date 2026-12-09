@@ -12,6 +12,10 @@ class LaporanXlsxExport
         protected ?string $endDate = null,
         protected ?string $dapurId = null,
         protected ?string $createdBy = null,
+        protected ?string $status = null,
+        protected ?string $kabupatenKota = null,
+        protected ?string $kecamatan = null,
+        protected ?string $search = null,
     ) {}
 
     public function generate(): string
@@ -74,6 +78,27 @@ class LaporanXlsxExport
 
         if ($this->endDate) {
             $query->whereDate('created_at', '<=', $this->endDate);
+        }
+
+        if ($this->status) {
+            $query->where('status', $this->status);
+        }
+
+        if ($this->kabupatenKota) {
+            $query->whereHas('dapur', fn ($d) => $d->where('kabupaten_kota', $this->kabupatenKota));
+        }
+
+        if ($this->kecamatan) {
+            $query->whereHas('dapur', fn ($d) => $d->where('kecamatan', $this->kecamatan));
+        }
+
+        if ($this->search) {
+            $q = $this->search;
+            $query->where(function ($qry) use ($q) {
+                $qry->whereHas('dapur', fn ($d) => $d->where('nama', 'like', "%{$q}%"))
+                    ->orWhereHas('createdBy', fn ($u) => $u->where('name', 'like', "%{$q}%"))
+                    ->orWhere('catatan', 'like', "%{$q}%");
+            });
         }
 
         return $query;

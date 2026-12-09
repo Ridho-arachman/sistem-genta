@@ -39,7 +39,7 @@
 
 @section('content')
 <div>
-<div class="flex overflow-y-hidden items-start min-h-screen">
+<div class="flex items-start">
 @if (!$isApp)
     <aside
         id="sidebar"
@@ -87,7 +87,7 @@
     </aside>
 @endif
 
-    <main class="flex-1 min-w-0 pt-[64px] px-[28px] pb-0 {{ $isApp ? 'pb-24' : 'pb-0' }} lg:ml-{{ $isApp ? '0' : '[230px]' }}" id="view">
+    <main class="flex-1 min-w-0 pt-[64px] px-4 sm:px-7 pb-0 {{ $isApp ? 'pb-24' : 'pb-0' }} lg:ml-{{ $isApp ? '0' : '[230px]' }}" id="view">
         @yield('page_content')
     </main>
 </div>

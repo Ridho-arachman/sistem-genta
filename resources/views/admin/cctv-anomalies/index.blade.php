@@ -4,17 +4,13 @@
 @php $prefix = strtok(Route::currentRouteName(), '.'); @endphp
 <x-admin::page-heading eyebrow="Genta · Monitoring CCTV" title="Monitoring CCTV" subtitle="Status perangkat dan pratinjau feed kamera">
     <x-slot:actions>
-        <a href="{{ route($prefix.'.cctvs.index') }}" class="btn btn-primary">
-            <svg class="w-5 h-5 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-5 7-5"></path></svg>
-            Kembali
-        </a>
         @if (auth()->user()->isAdmin() || auth()->user()->isPimpinan())
-        <div class="dropdown">
-            <button class="btn btn-primary dropdown-toggle">
+        <div class="dropdown dropdown-end">
+            <button class="btn btn-secondary dropdown-toggle">
                 <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
                 <span>Export</span>
             </button>
-            <ul class="dropdown-content z-[50] mt-2 w-52 rounded-box border border-[var(--color-border)] bg-base-100 py-2 shadow-lg">
+            <ul class="dropdown-content z-[50] mt-2 w-full max-w-[calc(100vw-1rem)] rounded-box border border-[var(--color-border)] bg-base-100 py-2 shadow-lg">
                 <li>
                     <a href="{{ route($prefix.'.cctv-anomalies.export', array_merge(request()->query(), ['format' => 'xlsx'])) }}" class="flex items-center gap-2 px-3 py-2 text-sm hover:bg-[var(--color-base-200)]">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
@@ -119,20 +115,6 @@
                     </template>
                 </x-admin::table>
             </div>
-            <div class="px-6 py-4 border-t border-[var(--color-border)] flex items-center justify-between gap-2">
-                <span class="text-[11px] text-[var(--color-text-muted)]" x-text="rangeText"></span>
-                <div class="flex items-center gap-1">
-                    <button type="button" :disabled="page === 1" @click="page--"
-                            class="px-2 py-1 border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
-                        Sebelumnya
-                    </button>
-                    <span class="text-[11px] text-[var(--color-text-muted)]" x-text="page + ' / ' + totalPages"></span>
-                    <button type="button" :disabled="page >= totalPages" @click="page++"
-                            class="px-2 py-1 border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
-                        Berikutnya
-                    </button>
-                </div>
-            </div>
         </template>
         <template x-if="filteredAnomalies.length === 0">
             <x-admin::empty-state title="Belum Ada Laporan Anomali" message="Belum ada anomali CCTV yang cocok dengan filter">
@@ -148,6 +130,22 @@
         </template>
     </div>
 
+    <template x-if="filteredAnomalies.length > 0">
+        <div class="px-4 py-4 border-t border-[var(--color-border)] flex items-center justify-between gap-2">
+            <span class="text-[11px] text-[var(--color-text-muted)]" x-text="rangeText"></span>
+            <div class="flex items-center gap-1">
+                <button type="button" :disabled="page === 1" @click="page--"
+                        class="px-2 py-1 border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
+                    Sebelumnya
+                </button>
+                <span class="text-[11px] text-[var(--color-text-muted)]" x-text="page + ' / ' + totalPages"></span>
+                <button type="button" :disabled="page >= totalPages" @click="page++"
+                        class="px-2 py-1 border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
+                    Berikutnya
+                </button>
+            </div>
+        </div>
+    </template>
 </x-admin::panel>
 
 </div>

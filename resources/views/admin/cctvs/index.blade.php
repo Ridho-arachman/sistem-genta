@@ -6,12 +6,12 @@
     <x-slot:actions>
         @php $exportPrefix = auth()->user()->isAdmin() ? 'admin' : (auth()->user()->isPimpinan() ? 'pimpinan' : null); @endphp
         @if ($exportPrefix)
-        <div class="dropdown">
+        <div class="dropdown dropdown-end">
             <button class="btn {{ auth()->user()->isPimpinan() ? 'btn-primary' : 'btn-secondary' }} dropdown-toggle">
                 <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
                 <span>Export</span>
             </button>
-            <ul class="dropdown-content z-[50] mt-2 w-52 rounded-box border border-[var(--color-border)] bg-base-100 py-2 shadow-lg">
+            <ul class="dropdown-content z-[50] mt-2 w-full max-w-[calc(100vw-1rem)] rounded-box border border-[var(--color-border)] bg-base-100 py-2 shadow-lg">
                 <li>
                     <a href="{{ route($exportPrefix.'.cctvs.export', array_merge(request()->query(), ['format' => 'xlsx'])) }}" class="flex items-center gap-2 px-3 py-2 text-sm hover:bg-[var(--color-base-200)]">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
@@ -155,10 +155,12 @@
                             <template x-if="isAdmin">
                                 <div class="flex items-center gap-1">
                                     <a :href="prefix + '/' + cctv.id" class="btn btn-sm btn-outline">Lihat detail</a>
+                                    @if (auth()->user()->isAdmin())
                                     <a :href="'{{ url($prefix . '/cctv-anomalies/create') }}' + '?cctv_id=' + cctv.id" class="btn btn-sm btn-error gap-1">
                                         <span>!</span>
                                         <span>Laporkan anomali</span>
                                     </a>
+                                    @endif
                                     <button type="button"
                                             @click="$dispatch('open-delete-modal', { url: prefix + '/' + cctv.id, name: cctv.nama })"
                                             class="w-8 h-8 grid place-items-center rounded-lg bg-[#FEF2F2] text-[#EF4444] hover:bg-[#EF4444] hover:text-white transition-colors ml-1"

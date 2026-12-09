@@ -433,3 +433,144 @@ test('admin laporan index filter berupa provinsi, kabupaten/kota, dan kecamatan'
         ->assertSee('Kota Tangerang Selatan')
         ->assertDontSee('Semua Lokasi');
 });
+
+test('admin laporan index filter tanggal hanya memuat rentang yang dipilih', function () {
+    $dapur = Dapur::factory()->create();
+
+    Laporan::factory()->create(['dapur_id' => $dapur->id, 'created_at' => '2026-11-10 08:00:00']);
+    Laporan::factory()->create(['dapur_id' => $dapur->id, 'created_at' => '2026-11-20 08:00:00']);
+
+    $response = $this->actingAs($this->admin)
+        ->get(route('admin.laporan.index', [
+            'start_date' => '2026-11-15',
+            'end_date' => '2026-11-25',
+        ]))
+        ->assertOk();
+
+    $response->assertSee('20 Nov 2026')
+        ->assertDontSee('10 Nov 2026');
+});
+
+test('admin laporan index pagination perPage 10', function () {
+    $dapur = Dapur::factory()->create();
+
+    Laporan::factory()->count(12)->create(['dapur_id' => $dapur->id]);
+
+    $response = $this->actingAs($this->admin)
+        ->get(route('admin.laporan.index'))
+        ->assertOk();
+
+    $response->assertViewHas('laporans', fn ($p) => $p->perPage() === 10);
+});
+
+test('admin export pdf respects start_date and end_date', function () {
+    $dapur = Dapur::factory()->create();
+
+    Laporan::factory()->create(['dapur_id' => $dapur->id, 'created_at' => '2026-11-10 08:00:00']);
+    Laporan::factory()->create(['dapur_id' => $dapur->id, 'created_at' => '2026-11-20 08:00:00']);
+
+    $response = $this->actingAs($this->admin)
+        ->get(route('admin.laporan.export', [
+            'format' => 'pdf',
+            'start_date' => '2026-11-15',
+            'end_date' => '2026-11-25',
+        ]))
+        ->assertOk();
+
+    $response->assertSee('20/11/2026')
+        ->assertDontSee('10/11/2026');
+});
+
+test('admin export xlsx respects start_date and end_date', function () {
+    $dapur = Dapur::factory()->create();
+
+    Laporan::factory()->create(['dapur_id' => $dapur->id, 'created_at' => '2026-11-10 08:00:00']);
+    Laporan::factory()->create(['dapur_id' => $dapur->id, 'created_at' => '2026-11-20 08:00:00']);
+
+    $response = $this->actingAs($this->admin)
+        ->get(route('admin.laporan.export', [
+            'format' => 'xlsx',
+            'start_date' => '2026-11-15',
+            'end_date' => '2026-11-25',
+        ]))
+        ->assertOk();
+
+    expect($response->headers->get('content-type'))->toContain('spreadsheetml');
+});
+
+test('pengawas can export own laporan as xlsx and pdf', function () {
+    $dapur = Dapur::factory()->create();
+    $this->pengawas->dapurs()->attach($dapur->id);
+
+    Laporan::factory()->create([
+        'dapur_id' => $dapur->id,
+        'created_by' => $this->pengawas->id,
+        'created_at' => '2026-11-01 08:00:00',
+    ]);
+
+    $xlsx = $this->actingAs($this->pengawas)
+        ->withCookie('capacitor_app', '1')
+        ->get(route('pengawas.laporan.export', ['format' => 'xlsx']))
+        ->assertOk();
+
+    expect($xlsx->headers->get('content-type'))->toContain('spreadsheetml');
+
+    $this->actingAs($this->pengawas)
+        ->withCookie('capacitor_app', '1')
+        ->get(route('pengawas.laporan.export', ['format' => 'pdf']))
+        ->assertOk();
+});
+
+test('pengawas export does not contain other pengawas laporan', function () {
+    $dapur = Dapur::factory()->create();
+    $this->pengawas->dapurs()->attach($dapur->id);
+
+    $other = User::factory()->pengawas()->create(['name' => 'Pengawas Lain']);
+    Laporan::factory()->create([
+        'dapur_id' => $dapur->id,
+        'created_by' => $other->id,
+        'catatan' => 'Laporan orang lain.',
+    ]);
+    Laporan::factory()->create([
+        'dapur_id' => $dapur->id,
+        'created_by' => $this->pengawas->id,
+        'catatan' => 'Laporan sendiri.',
+    ]);
+
+    $response = $this->actingAs($this->pengawas)
+        ->withCookie('capacitor_app', '1')
+        ->get(route('pengawas.laporan.export', ['format' => 'pdf']))
+        ->assertOk();
+
+    $response->assertSee('Laporan sendiri.')
+        ->assertDontSee('Laporan orang lain.')
+        ->assertDontSee('Pengawas Lain');
+});
+
+test('pengawas export pdf respects start_date and end_date', function () {
+    $dapur = Dapur::factory()->create();
+    $this->pengawas->dapurs()->attach($dapur->id);
+
+    Laporan::factory()->create([
+        'dapur_id' => $dapur->id,
+        'created_by' => $this->pengawas->id,
+        'created_at' => '2026-11-10 08:00:00',
+    ]);
+    Laporan::factory()->create([
+        'dapur_id' => $dapur->id,
+        'created_by' => $this->pengawas->id,
+        'created_at' => '2026-11-20 08:00:00',
+    ]);
+
+    $response = $this->actingAs($this->pengawas)
+        ->withCookie('capacitor_app', '1')
+        ->get(route('pengawas.laporan.export', [
+            'format' => 'pdf',
+            'start_date' => '2026-11-15',
+            'end_date' => '2026-11-25',
+        ]))
+        ->assertOk();
+
+    $response->assertSee('20/11/2026')
+        ->assertDontSee('10/11/2026');
+});

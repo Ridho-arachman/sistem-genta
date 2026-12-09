@@ -4,11 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Enums\HasilIndikator;
 use App\Enums\LaporanStatus;
+use App\Exports\LaporanXlsxExport;
 use App\Models\Dapur;
 use App\Models\Laporan;
 use App\Models\User;
 use App\Services\CsvExport;
-use App\Services\SimpleXlsxExport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -16,10 +16,45 @@ use Illuminate\Validation\Rule;
 
 class LaporanController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $user = auth()->user();
-        $laporans = Laporan::with(['dapur', 'createdBy'])->latest()->paginate(15);
+        $query = Laporan::with(['dapur', 'createdBy'])->latest();
+
+        if ($request->filled('search')) {
+            $q = $request->search;
+            $query->where(function ($qry) use ($q) {
+                $qry->whereHas('dapur', fn ($d) => $d->where('nama', 'like', "%{$q}%"))
+                    ->orWhereHas('createdBy', fn ($u) => $u->where('name', 'like', "%{$q}%"))
+                    ->orWhere('catatan', 'like', "%{$q}%");
+            });
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        if ($request->filled('dapur_id')) {
+            $query->where('dapur_id', $request->dapur_id);
+        }
+
+        if ($request->filled('kabupaten_kota')) {
+            $query->whereHas('dapur', fn ($d) => $d->where('kabupaten_kota', $request->kabupaten_kota));
+        }
+
+        if ($request->filled('kecamatan')) {
+            $query->whereHas('dapur', fn ($d) => $d->where('kecamatan', $request->kecamatan));
+        }
+
+        if ($request->filled('start_date')) {
+            $query->whereDate('created_at', '>=', $request->start_date);
+        }
+
+        if ($request->filled('end_date')) {
+            $query->whereDate('created_at', '<=', $request->end_date);
+        }
+
+        $laporans = $query->paginate(10)->withQueryString();
 
         $badgeMap = [
             'diperiksa' => 'badge-success',
@@ -237,11 +272,15 @@ class LaporanController extends Controller
     public function export(Request $request)
     {
         $user = $request->user();
-        if (! $user || ! $user->hasRole(['admin', 'pimpinan'])) {
+        if (! $user || ! $user->hasRole(['admin', 'pimpinan', 'pengawas'])) {
             abort(403);
         }
 
         $query = Laporan::with('createdBy', 'dapur')->latest();
+
+        if ($user->isPengawas()) {
+            $query->where('created_by', $user->id);
+        }
 
         if ($request->filled('dapur_id')) {
             $query->where('dapur_id', $request->dapur_id);
@@ -256,33 +295,65 @@ class LaporanController extends Controller
             $query->whereDate('created_at', '<=', $request->end_date);
         }
 
-        $laporans = $query->get();
+        if ($request->filled('kabupaten_kota')) {
+            $query->whereHas('dapur', fn ($d) => $d->where('kabupaten_kota', $request->kabupaten_kota));
+        }
+
+        if ($request->filled('kecamatan')) {
+            $query->whereHas('dapur', fn ($d) => $d->where('kecamatan', $request->kecamatan));
+        }
+
+        if ($request->filled('search')) {
+            $q = $request->search;
+            $query->where(function ($qry) use ($q) {
+                $qry->whereHas('dapur', fn ($d) => $d->where('nama', 'like', "%{$q}%"))
+                    ->orWhereHas('createdBy', fn ($u) => $u->where('name', 'like', "%{$q}%"))
+                    ->orWhere('catatan', 'like', "%{$q}%");
+            });
+        }
+
+        $laporans = $query->latest()->get();
         $filename = 'laporan-pengawasan-'.now()->format('Ymd_His');
         $format = $request->get('format', 'xlsx');
-        $header = ['Tanggal', 'Dapur', 'Pengawas', 'Status', 'Catatan', 'Kebersihan', 'Penyimpanan', 'Pengolahan', 'Distribusi', 'Peralatan', 'Latitude', 'Longitude'];
-        $rows = $laporans->map(fn ($l) => [
-            $l->created_at->format('Y-m-d H:i:s'),
-            $l->dapur->nama ?? '-',
-            $l->createdBy->name ?? '-',
-            $l->status->value ?? '-',
-            $l->catatan ?? '-',
-            $l->kebersihan_sanitasi?->value ?? '-',
-            $l->penyimpanan_bahan?->value ?? '-',
-            $l->proses_pengolahan?->value ?? '-',
-            $l->distribusi_makanan?->value ?? '-',
-            $l->peralatan_fasilitas?->value ?? '-',
-            (string) ($l->latitude ?? '-'),
-            (string) ($l->longitude ?? '-'),
-        ]);
 
         if ($format === 'pdf') {
-            return view('admin.laporan.print', [
-                'laporans' => $laporans,
-                'filename' => $filename,
-            ]);
+            // Group Laporan by Kabupaten/Kota -> Kecamatan -> Dapur untuk PDF
+            $grouped = [];
+            foreach ($laporans as $laporan) {
+                $dapur = $laporan->dapur;
+                $kab = $dapur?->kabupaten_kota ?? '-';
+                $kec = $dapur?->kecamatan ?? '-';
+                $dapurNama = $dapur?->nama ?? '-';
+
+                if (! isset($grouped[$kab])) {
+                    $grouped[$kab] = [];
+                }
+                if (! isset($grouped[$kab][$kec])) {
+                    $grouped[$kab][$kec] = [];
+                }
+                $grouped[$kab][$kec][$dapurNama][] = $laporan;
+            }
+
+            return view('admin.laporan.print', compact('grouped', 'filename'));
         }
 
         if ($format === 'csv') {
+            $header = ['Tanggal', 'Dapur', 'Pengawas', 'Status', 'Catatan', 'Kebersihan', 'Penyimpanan', 'Pengolahan', 'Distribusi', 'Peralatan', 'Latitude', 'Longitude'];
+            $rows = $laporans->map(fn ($l) => [
+                $l->created_at->format('Y-m-d H:i:s'),
+                $l->dapur->nama ?? '-',
+                $l->createdBy->name ?? '-',
+                $l->status->value ?? '-',
+                $l->catatan ?? '-',
+                $l->kebersihan_sanitasi?->value ?? '-',
+                $l->penyimpanan_bahan?->value ?? '-',
+                $l->proses_pengolahan?->value ?? '-',
+                $l->distribusi_makanan?->value ?? '-',
+                $l->peralatan_fasilitas?->value ?? '-',
+                (string) ($l->latitude ?? '-'),
+                (string) ($l->longitude ?? '-'),
+            ]);
+
             $csv = CsvExport::csv($header, $rows);
 
             return response($csv)
@@ -290,9 +361,18 @@ class LaporanController extends Controller
                 ->header('Content-Disposition', "attachment; filename=\"{$filename}.csv\"");
         }
 
-        $xlsx = SimpleXlsxExport::generate($header, $rows, 'Laporan Pengawasan');
+        $exporter = new LaporanXlsxExport(
+            $request->start_date,
+            $request->end_date,
+            $request->dapur_id,
+            $user->isPengawas() ? $user->id : null,
+            $request->status,
+            $request->kabupaten_kota,
+            $request->kecamatan,
+            $request->search,
+        );
 
-        return response($xlsx)
+        return response($exporter->generate())
             ->header('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
             ->header('Content-Disposition', "attachment; filename=\"{$filename}.xlsx\"");
     }

@@ -9,7 +9,7 @@
     <div class="card-body">
         {{-- Filter Form --}}
         <div class="bg-[var(--color-surface)] p-4 rounded-lg mb-6">
-            <form method="GET" action="{{ route('pengawas.laporan.index') }}" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <form id="laporanFilter" method="GET" action="{{ route('pengawas.laporan.index') }}" class="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div>
                     <label class="block text-sm font-medium text-[var(--color-text-muted)] mb-1">Dapur</label>
                     <select name="dapur_id" class="select select-bordered w-full">
