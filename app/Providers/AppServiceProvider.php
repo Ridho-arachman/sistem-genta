@@ -2,10 +2,18 @@
 
 namespace App\Providers;
 
+use App\Models\Berita;
 use App\Models\CctvAnomalyReport;
+use App\Models\Dapur;
 use App\Models\Laporan;
+use App\Models\ProgramPembinaan;
+use App\Models\UnitOrganisasi;
+use App\Policies\BeritaPolicy;
 use App\Policies\CctvAnomalyReportPolicy;
+use App\Policies\DapurPolicy;
 use App\Policies\LaporanPolicy;
+use App\Policies\ProgramPembinaanPolicy;
+use App\Policies\UnitOrganisasiPolicy;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
@@ -17,8 +25,12 @@ use Illuminate\Support\Str;
 class AppServiceProvider extends ServiceProvider
 {
     protected $policies = [
+        Berita::class => BeritaPolicy::class,
         CctvAnomalyReport::class => CctvAnomalyReportPolicy::class,
+        Dapur::class => DapurPolicy::class,
         Laporan::class => LaporanPolicy::class,
+        ProgramPembinaan::class => ProgramPembinaanPolicy::class,
+        UnitOrganisasi::class => UnitOrganisasiPolicy::class,
     ];
 
     /**

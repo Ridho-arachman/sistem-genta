@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Api\MobileController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\BeritaController;
 use App\Http\Controllers\CctvAnomalyReportController;
 use App\Http\Controllers\CctvController;
 use App\Http\Controllers\DapurController;
@@ -186,6 +187,17 @@ Route::middleware(['auth', 'restrict.platform', 'throttle:web'])->group(function
         Route::get('/program/{program}/edit', [OrganisasiController::class, 'programEdit'])->name('program.edit');
         Route::put('/program/{program}', [OrganisasiController::class, 'programUpdate'])->name('program.update');
         Route::delete('/program/{program}', [OrganisasiController::class, 'programDestroy'])->name('program.destroy');
+    });
+
+    // ==================== HUMAS BERITA ====================
+    Route::prefix('humas/berita')->name('humas.berita.')->group(function () {
+        Route::get('/', [BeritaController::class, 'index'])->name('index');
+        Route::get('/create', [BeritaController::class, 'create'])->name('create');
+        Route::post('/', [BeritaController::class, 'store'])->name('store');
+        Route::get('/{berita}', [BeritaController::class, 'show'])->name('show');
+        Route::get('/{berita}/edit', [BeritaController::class, 'edit'])->name('edit');
+        Route::put('/{berita}', [BeritaController::class, 'update'])->name('update');
+        Route::delete('/{berita}', [BeritaController::class, 'destroy'])->name('destroy');
     });
 
     // ==================== MITRA ====================
