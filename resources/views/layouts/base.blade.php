@@ -33,7 +33,7 @@
     @yield('header')
 
     {{-- Content diatur oleh role layout masing-masing (admin, pengawas, dll.) --}}
-    <main class="flex-1 w-full py-8">
+    <main class="flex-1 w-full {{ $mainClass ?? 'py-8' }}">
         @yield('content')
     </main>
 

@@ -1,4 +1,4 @@
-// Select status yang minta konfirmasi sebelum submit (sp-warnings & cctv-anomalies)
+// Select status yang minta konfirmasi sebelum submit (cctv-anomalies)
 document.addEventListener('alpine:init', () => {
     Alpine.data('confirmSubmit', () => ({
         confirmStatus(message) {

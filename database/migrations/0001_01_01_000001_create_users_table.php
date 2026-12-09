@@ -16,7 +16,7 @@ return new class extends Migration
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
             $table->rememberToken();
-            $table->enum('role', ['admin', 'pengawas', 'manajerial', 'kepala_dapur'])->default('pengawas');
+            $table->enum('role', ['admin', 'pengawas', 'pimpinan', 'kepala_dapur'])->default('pengawas');
             $table->foreignUlid('registered_by')->nullable();
             $table->foreignUlid('dapur_id')->nullable()->constrained('dapurs')->nullOnDelete();
             $table->foreignUlid('created_by')->nullable();
@@ -36,7 +36,7 @@ return new class extends Migration
         if (DB::getDriverName() === 'pgsql') {
             DB::statement('ALTER TABLE users ALTER COLUMN role TYPE varchar(20)');
             DB::statement('ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check');
-            DB::statement("ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('admin', 'pengawas', 'manajerial', 'kepala_dapur'))");
+            DB::statement("ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('admin', 'pengawas', 'pimpinan', 'kepala_dapur'))");
         }
 
         Schema::create('password_reset_tokens', function (Blueprint $table) {

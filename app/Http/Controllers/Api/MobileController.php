@@ -5,10 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Dapur;
 use App\Models\FcmToken;
-use App\Models\Laporan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 
 class MobileController extends Controller
 {
@@ -44,7 +42,11 @@ class MobileController extends Controller
     }
 
     /**
-     * Auto check-in via geofence trigger - now creates Laporan instead of Absensi.
+     * Auto check-in via geofence trigger.
+     *
+     * Geofence hanya mencatat status kehadiran dan TIDAK menulis baris `laporans`,
+     * karena baris laporan harus lengkap (foto + GPS + 5 indikator) dan tidak boleh
+     * ada placeholder kosong.
      */
     public function autoCheckin(Request $request)
     {
@@ -59,47 +61,21 @@ class MobileController extends Controller
             return response()->json(['status' => 'ignored']);
         }
 
-        // Transaksi: check-then-insert supaya geofence yang terkirim berulang tidak membuat laporan ganda.
-        return DB::transaction(function () use ($validated) {
-            $dapur = Dapur::findOrFail($validated['dapur_id']);
+        $dapur = Dapur::findOrFail($validated['dapur_id']);
 
-            // Sama seperti form web: pengawas hanya boleh lapor untuk dapur yang ditugaskan.
-            abort_unless(Auth::user()->canAccessDapur($dapur->id), 403);
+        // Sama seperti form web: pengawas hanya boleh lapor untuk dapur yang ditugaskan.
+        abort_unless(Auth::user()->canAccessDapur($dapur->id), 403);
 
-            $laporan = Laporan::where('created_by', Auth::id())
-                ->where('dapur_id', $dapur->id)
-                ->whereDate('created_at', today())
-                ->lockForUpdate()->first();
-
-            if ($validated['trigger'] === 'entry') {
-                if ($laporan) {
-                    return response()->json(['status' => 'already_checked_in']);
-                }
-
-                $laporan = Laporan::create([
-                    'created_by' => Auth::id(),
-                    'dapur_id' => $dapur->id,
-                    'latitude' => $validated['lat'],
-                    'longitude' => $validated['lng'],
-                    'status' => 'diperiksa',
-                ]);
-
-                return response()->json([
-                    'status' => 'checked_in',
-                    'laporan_id' => $laporan->id,
-                ]);
-            }
-
-            if (! $laporan || $laporan->status === 'selesai') {
-                return response()->json(['status' => 'no_active_checkin']);
-            }
-
-            $laporan->update(['status' => 'selesai']);
-
+        if ($validated['trigger'] === 'entry') {
             return response()->json([
-                'status' => 'checked_out',
-                'laporan_id' => $laporan->id,
+                'status' => 'checked_in',
+                'dapur_id' => $dapur->id,
             ]);
-        });
+        }
+
+        return response()->json([
+            'status' => 'checked_out',
+            'dapur_id' => $dapur->id,
+        ]);
     }
 }

@@ -10,18 +10,22 @@
 ## Tabel aktif
 | Tabel | PK | Isi utama |
 |---|---|---|
-| `users` | ULID | `name, email, password(hashed), role(admin/manajerial/pengawas/kepala_dapur), registered_by, dapur_id, created_by/updated_by/deleted_by, deleted_at` (soft deletes) |
+| `users` | ULID | `name, email, password(hashed), role(admin/pimpinan/pengawas/kepala_dapur/humas/sdm/organisasi/mitra), registered_by, dapur_id, created_by/updated_by/deleted_by, deleted_at` (soft deletes) |
 | `dapurs` | ULID | `nama, alamat, kecamatan, kabupaten_kota, provinsi, map_embed_url` |
 | `dapur_user` | composite (`dapur_id`,`user_id`) | pivot assignment pengawas ↔ dapur |
 | `cctvs` | ULID | `dapur_id, nama, rtsp_url, status(online/offline/maintenance), section, camera_number, stream_key(ULID, unik-ish), last_checked_at` — `stream_url` (HLS) dan `web_rtc_url` (WHEP) adalah atribut turunan, bukan kolom |
 | `laporans` | ULID | `dapur_id, status, catatan, selfie_photo(path di storage, fallback data URL), latitude/longitude, address, created_by` |
 | `laporan_hasil` | ULID | `laporan_id, indikator, hasil, created_by` (satu baris per indikator) |
-| `sp_warnings` | ULID | `user_id, admin_id, level(smallint), reason, status, issued_at` |
 | `cctv_anomaly_reports` | ULID | `cctv_id, admin_id, description, severity, status` |
 | `fcm_tokens` | ULID | `user_id, token, platform, last_used_at` |
 | `settings` | ULID | key-value pengaturan aplikasi |
 | `personal_access_tokens` | bigint | token Sanctum untuk mobile |
 | `password_reset_tokens` | — | token reset password (migrasi bawaan Laravel) |
+| `permissions` | int | izin modul (`module.users`, `module.dapur`, `module.cctv`, `module.cctv_anomalies`, `module.reports`, `module.settings`, `module.berita`, `module.pegawai`, `module.organisasi`) — paket `spatie/laravel-permission` |
+| `roles` | int | role Spatie (`admin`, `pimpinan`, `pengawas`, `kepala_dapur`, `humas`, `sdm`, `organisasi`, `mitra`) |
+| `model_has_permissions` | — | pivot user ↔ permission (model_id string ULID) |
+| `model_has_roles` | — | pivot user ↔ role (model_id string ULID) |
+| `role_has_permissions` | — | pivot role ↔ permission |
 | `jobs` | bigint | antrean queue |
 | `job_batches` | — | batch queue (migrasi bawaan Laravel) |
 | `failed_jobs` | bigint | job gagal |
@@ -38,6 +42,7 @@ Sejak 2026-11-24 migrasi lama dikonsolidasikan ke `database/migrations/` (tanpa 
 - `jobs`/`failed_jobs` PK → bigint auto-increment (hanya jika tabel kosong).
 - Kolom legacy `cctvs.ip_address` dan `cctvs.hls_url` dihapus; `stream_url` turunan `CCTV_HLS_BASE + stream_key` dan `web_rtc_url` turunan `CCTV_WEBRTC_BASE + stream_key` (keduanya atribut model, bukan kolom).
 - Indeks performa: `laporans(dapur_id,status)`, `laporans(created_by)`, `laporans(created_at)`, `dapur_user(user_id)`.
+- Mapping izin default per role (seed idempoten via `PermissionSeeder`): `admin` → semua 6 modul awal; `pimpinan` → dapur/CCTV/anomali/laporan; `pengawas` → laporan; `kepala_dapur` → dapur/CCTV/pengaturan; `humas` → berita; `sdm` → pegawai; `organisasi` → organisasi; `mitra` → dapur. Modul baru tidak otomatis ke admin; jaring pengaman menolak kondisi sampai 0 akun punya `module.users`.
 
 ## Indeks yang sudah ada
 `cctvs` (bawaan), `dapur_user(dapur_id+user_id)`, indeks performa di atas. Belum ada: `laporans(status)` terpisah, indeks pada `created_at` di tabel lain. Catat N+1: sebagian besar list view sudah eager-load; satu mismatch (`admin/dashboard` `->user` vs `createdBy`) sudah diperbaiki.

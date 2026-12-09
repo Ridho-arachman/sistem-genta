@@ -4,8 +4,11 @@
 
 ## 1. Login & hak akses
 1. `GET /login` → form. `POST /login` dibatasi limiter `auth`: 5/menit per IP dan 30/menit per email (429). Untuk yang sudah login: 5/menit per user.
-2. Setelah sukses, redirect `/dashboard` yang memilih halaman berdasarkan `role`:
-   - admin → `admin.dashboard`; manajerial → `manajerial.dashboard`; kepala_dapur → `kepala-dapur.dashboard`; pengawas → dibatasi (`restrict.pengawas`) ke alur mobile/inspeksi.
+2. Setelah sukses, redirect `/dashboard`:
+   - admin & pimpinan (web) → `portal` (launcher modul, pintu tunggal).
+   - kepala_dapur & pengawas (mobile/Capacitor) → dashboard per peran (`kepala-dapur.dashboard` / `pengawas.dashboard`).
+   Akses platform dibatasi oleh `restrict.platform`: `pengawas` & `kepala_dapur` hanya lewat aplikasi mobile Capacitor, `admin` & `pimpinan` hanya lewat web/desktop.
+2.1. `GET /portal` (wajib login + `restrict.platform`): menampilkan hanya kartu modul yang diizinkan akun (`Gate::allows('module.*')`). Klik kartu → belum login diarahkan ke `/login` lalu `redirect()->intended()` ke modul tujuan; sudah login tapi tidak punya izin → 403. Berpindah antar modul yang diizinkan tidak perlu login ulang (satu sesi).
 3. Soft-deleted (`deleted_at`) ditolak dengan pesan "Akun dinonaktifkan".
 4. Logout `POST /logout` → kembali ke landing.
 
@@ -21,8 +24,8 @@
 ## 4. Laporan pengawasan (semua peran, via mobile/web)
 `pengawas/laporan` atau `admin/laporan` — list + detail + export. Isi: `laporan_hasil` per indikator, `selfie_photo` (path di disk privat; data URL lama ditoleransi), `latitude/longitude/address` (foto tidak menyimpan lat/long sendiri setelah migrasi Drop). Inspeksi check-in/out + export tersedia di `admin/inspeksi` dan `pengawas/inspeksi`.
 
-## 5. Anomali & SP
-Anomali CCTV: `admin/cctv-anomalies` (create/list/show). SP: `admin/sp-warnings` terikat ke `user_id`, ada level, status, export.
+## 5. Anomali CCTV
+`admin/cctv-anomalies` (create/list/show).
 
 ## 6. API mobile (`/api/mobile`, Sanctum)
 - `POST /fcm-token` — simpan token FCM device.
@@ -33,7 +36,35 @@ Anomali CCTV: `admin/cctv-anomalies` (create/list/show). SP: `admin/sp-warnings`
 - 403 (peran tidak sesuai) → halaman 403/redirect login.
 - 429 (rate limit) → halaman 429, dengan header `Retry-After`. Terjadi pada endpoint kredensial dan API mobile saat melebihi batas.
 - Kamera offline → status per kamera di UI + notifikasi FCM admin.
-- Mobile: error ditampilkan inline (lihat `ERROR_STATES.md`).
+- Mobile: error ditampilkan inline.
+
+### 7.1 Tabel status error
+
+| Kelas | Trigger | Respons | Di mana |
+|---|---|---|---|
+| Login gagal | kredensial salah | redirect back + `errors` (email) | `AuthController@login` |
+| Akun nonaktif | `deleted_at` terisi | `Email atau password salah` (pesan generik) | `AuthController@login`, `sendResetLink`, `reset` |
+| 429 | melebihi batas rate limit | halaman 429 + header `Retry-After` | limiter `auth` / `mobile` / `web` |
+| 403 | peran tidak sesuai | halaman 403 | middleware |
+| Validasi form | `validate()` gagal | kembali ke form + `withErrors` + `withInput` | semua controller |
+| CCTV tidak reachable | MediaMTX/HLS tidak menjawab | status `offline`, `last_checked_at` terisi, FCM saat transisi | `CctvHealthCheckJob` |
+| MediaMTX down | API `:9997` mati | `syncStreamPath` log warning, publish jalan terus | `MediaMtxClient` |
+| Mobile 401 | token Sanctum invalid | aplikasi mobile → login ulang | `auth:sanctum` |
+| Mobile 422 | validasi gagal | error per field | controller |
+| View hilang | route menunjuk view tidak ada | 500 `View [x] not found` | dideteksi di test |
+| Queue gagal | job error | `failed_jobs`, coba ulang (tries=3, backoff) | `CctvHealthCheckJob` |
+
+**Pola validasi inline**
+- Blade: `@error('field') ... @enderror` atau `old('field')` untuk isi ulang.
+- 422 JSON untuk mobile: `{ "message": "...", "errors": { "field": ["..."] } }` (default Laravel).
+
+**Cek manual**
+- `php artisan cctv:health-check` → lihat `last_checked_at` terisi & job gagal di `failed_jobs`.
+- `storage/logs/laravel.log` (mode debug) untuk stack 500 — **jangan tayang di produksi (`APP_DEBUG=false`)**.
+
+**Belum ada**
+- Halaman error custom (404/500) belum dibuat — error umum memakai default Laravel.
+- Tidak ada alert lintas halaman (mis. notif banner "sistem dalam pemeliharaan") selain toast inline.
 
 ## 8. Yang TIDAK ada (jangan diharapkan di kode)
 - Tidak ada route `/register`.

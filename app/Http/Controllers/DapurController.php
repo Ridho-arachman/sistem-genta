@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Cctv;
 use App\Models\Dapur;
+use App\Services\MultiSheetXlsxExport;
 use Illuminate\Http\Request;
 
 class DapurController extends Controller
@@ -12,7 +13,7 @@ class DapurController extends Controller
     {
         $user = auth()->user();
 
-        if (! $user->hasRole(['admin', 'manajerial', 'pengawas', 'kepala_dapur'])) {
+        if (! $user->hasRole(['admin', 'pimpinan', 'pengawas', 'kepala_dapur'])) {
             abort(403);
         }
 
@@ -30,6 +31,12 @@ class DapurController extends Controller
 
         $dapurs = $query->latest()->paginate(10);
 
+        // Kepala dapur punya 1 dapur saja: redirect ke halaman detail agar
+        // tidak membuka halaman daftar yang cuma 1 item (tanpa pencarian/filter).
+        if ($user->isKepalaDapur() && $dapurs->total() === 1) {
+            return redirect()->route('kepala-dapur.dapurs.show', $dapurs->first()->id);
+        }
+
         // Prepare dapur data for Alpine.js component (dipakai admin & role read-only yang share view ini)
         $dapurData = $dapurs->getCollection()->map(function ($d) {
             $pengawas = $d->pengawas->map(fn ($p) => ['id' => $p->id, 'name' => $p->name])->toArray();
@@ -37,13 +44,6 @@ class DapurController extends Controller
             $totalCctvs = $d->cctvs_count ?? 0;
             $onlineCctvs = $d->cctvs_online_count ?? 0;
             $progress = $d->progress;
-
-            $status = ucfirst(str_replace('_', ' ', $d->status));
-            $statusClass = match ($d->status) {
-                'operasional' => 'ok',
-                'perlu_perhatian' => 'warn',
-                default => 'off',
-            };
 
             // Build wilayahPengawas string
             $wilayahPengawas = $d->wilayah ?? '—';
@@ -64,8 +64,8 @@ class DapurController extends Controller
                 'cctvs_count_total' => $totalCctvs,
                 'cctvs_count_online' => $onlineCctvs,
                 'progress' => $progress,
-                'status' => $status,
-                'statusClass' => $statusClass,
+                'status' => $d->status_label,
+                'statusClass' => $d->status_badge,
             ];
         })->toArray();
 
@@ -83,7 +83,7 @@ class DapurController extends Controller
             ];
         }
 
-        // Manajerial & kepala dapur memakai tampilan admin (read-only via guard tombol di view).
+        // Pimpinan & kepala dapur memakai tampilan admin (read-only via guard tombol di view).
         return view('admin.dapurs.index', compact('dapurs', 'dapurData', 'filterOptions', 'allKecamatanMap'));
     }
 
@@ -128,7 +128,7 @@ class DapurController extends Controller
     {
         $user = auth()->user();
 
-        if (! $user->hasRole(['admin', 'manajerial', 'pengawas', 'kepala_dapur'])) {
+        if (! $user->hasRole(['admin', 'pimpinan', 'pengawas', 'kepala_dapur'])) {
             abort(403);
         }
 
@@ -143,7 +143,12 @@ class DapurController extends Controller
             return view('pengawas.dapurs.show', compact('dapur'));
         }
 
-        // Manajerial & kepala dapur: tampilan admin read-only (tombol tulis disembunyikan di view).
+        // Kepala dapur: tampilan read-only dedicated.
+        if ($user->isKepalaDapur()) {
+            return view('kepala-dapur.dapurs.show', compact('dapur'));
+        }
+
+        // Pimpinan: tampilan admin read-only (tombol tulis disembunyikan di view).
         return view('admin.dapurs.show', compact('dapur'));
     }
 
@@ -200,26 +205,102 @@ class DapurController extends Controller
         return redirect()->route('admin.dapurs.index')->with('status', 'Dapur dan CCTV terkait berhasil diarsipkan.');
     }
 
-    public function archive(Request $request)
+    public function archive()
     {
         if (! auth()->user()->isAdmin()) {
             abort(403);
         }
 
-        $query = Dapur::onlyTrashed()
+        $dapurs = Dapur::onlyTrashed()
             ->withCount(['cctvs as cctvs_count' => fn ($q) => $q->withTrashed()])
-            ->withCount(['cctvs as cctvs_online_count' => fn ($q) => $q->withTrashed()->where('status', 'online')]);
+            ->withCount(['cctvs as cctvs_online_count' => fn ($q) => $q->withTrashed()->where('status', 'online')])
+            ->latest()
+            ->paginate(10);
 
-        if ($request->filled('search')) {
-            $query->where(function ($q) use ($request) {
-                $q->where('nama', 'like', "%{$request->search}%")
-                    ->orWhere('alamat', 'like', "%{$request->search}%");
-            });
+        // Data untuk filter client-side (komponen Alpine dapurList, sama dengan index).
+        $dapurData = $dapurs->getCollection()->map(fn ($d) => [
+            'id' => $d->id,
+            'nama' => $d->nama,
+            'alamat' => $d->alamat,
+            'provinsi' => $d->provinsi,
+            'kabupaten_kota' => $d->kabupaten_kota,
+            'kecamatan' => $d->kecamatan,
+            'wilayahPengawas' => $d->wilayah ?? '—',
+            'deletedAt' => $d->deleted_at->format('d M Y H:i'),
+            'restoreUrl' => route('admin.dapurs.restore', $d->id),
+            'pengawas' => [],
+            'kepalaDapur' => null,
+        ])->toArray();
+
+        $allKecamatanMap = collect(config('banten.kabupaten_kota'))->mapWithKeys(fn ($kab) => [
+            $kab => collect(config('banten.kecamatan')[$kab] ?? [])->values(),
+        ]);
+
+        $filterOptions = [
+            'kabupaten_kota' => collect(config('banten.kabupaten_kota'))->sort()->values(),
+        ];
+
+        return view('admin.dapurs.archive', compact('dapurs', 'dapurData', 'allKecamatanMap', 'filterOptions'));
+    }
+
+    public function export(Request $request)
+    {
+        $user = auth()->user();
+        if (! $user || ! $user->hasRole(['admin', 'pimpinan'])) {
+            abort(403);
         }
 
-        $dapurs = $query->latest()->paginate(15)->withQueryString();
+        $query = Dapur::forUser($user)->with(['pengawas', 'kepalaDapur'])->withCount('cctvs');
+        $dapurs = $query->get()->sortBy(fn ($d) => [
+            $d->kabupaten_kota ?? '',
+            $d->kecamatan ?? '',
+            $d->nama,
+        ]);
+        $filename = 'data-dapur-'.now()->format('Ymd_His');
+        $format = $request->get('format', 'xlsx');
 
-        return view('admin.dapurs.archive', compact('dapurs'));
+        // Group by Kabupaten/Kota -> Kecamatan -> daftar dapur
+        $grouped = [];
+        foreach ($dapurs as $dapur) {
+            $kab = $dapur->kabupaten_kota ?? '-';
+            $kec = $dapur->kecamatan ?? '-';
+            $grouped[$kab][$kec][] = $dapur;
+        }
+
+        if ($format === 'pdf') {
+            return view('admin.dapurs.print', compact('grouped', 'filename'));
+        }
+
+        // Excel: satu sheet per Kabupaten/Kota, header Kecamatan, baris = dapur
+        $columns = ['Nama', 'Kelurahan', 'Alamat', 'Kepala Dapur', 'Jumlah Pengawas', 'Jumlah CCTV'];
+        $sheetList = [];
+        foreach ($grouped as $kab => $kecamatans) {
+            $sheetGroup = ['name' => $kab, 'groups' => []];
+            foreach ($kecamatans as $kec => $dapurList) {
+                $rows = [];
+                foreach ($dapurList as $dapur) {
+                    $rows[] = [
+                        'values' => [
+                            $dapur->nama,
+                            $dapur->kelurahan ?? '-',
+                            $dapur->alamat ?? '-',
+                            $dapur->kepalaDapur->name ?? '-',
+                            (string) $dapur->pengawas->count(),
+                            (string) $dapur->cctvs_count,
+                        ],
+                        'style' => null,
+                    ];
+                }
+                $sheetGroup['groups'][] = ['name' => $kec, 'rows' => $rows];
+            }
+            $sheetList[] = $sheetGroup;
+        }
+
+        $xlsx = MultiSheetXlsxExport::generate($sheetList, $filename.'.xlsx', $columns);
+
+        return response($xlsx)
+            ->header('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+            ->header('Content-Disposition', "attachment; filename=\"{$filename}.xlsx\"");
     }
 
     public function restore(Request $request, $id)

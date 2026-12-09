@@ -69,7 +69,7 @@ class Dapur extends Model
     // Scope for user-based dapur filtering
     public function scopeForUser(Builder $query, User $user): Builder
     {
-        if ($user->isAdmin() || $user->isManajerial()) {
+        if ($user->isAdmin() || $user->isPimpinan()) {
             return $query;
         }
 
@@ -121,5 +121,29 @@ class Dapur extends Model
         }
 
         return $online < $total ? 'perlu_perhatian' : 'operasional';
+    }
+
+    /**
+     * Label yang ditampilkan pada UI: Operasional | Perlu perhatian | Kamera bermasalah.
+     */
+    public function getStatusLabelAttribute(): string
+    {
+        return match ($this->status) {
+            'operasional' => 'Operasional',
+            'perlu_perhatian' => 'Perlu perhatian',
+            default => 'Kamera bermasalah',
+        };
+    }
+
+    /**
+     * Kelas badge yang diterima <x-status-badge>: ok | warn | off.
+     */
+    public function getStatusBadgeAttribute(): string
+    {
+        return match ($this->status) {
+            'operasional' => 'ok',
+            'perlu_perhatian' => 'warn',
+            default => 'off',
+        };
     }
 }

@@ -1,5 +1,6 @@
 @props([
-    'profileRoute' => 'admin.settings.profile',
+    'profileRoute' => null,
+    'profileModal' => false,
     'showHamburger' => true,
     'showModeBadge' => false,
     'topbarClass' => '',
@@ -27,7 +28,7 @@
         <div class="w-10 h-10 rounded-[13px] bg-white p-2 overflow-hidden">
             <img src="{{ asset($brandLogo) }}" alt="{{ $brandAlt }}" class="h-full w-full object-contain">
         </div>
-        <div class="hidden font-extrabold tracking-tight tracking-[-0.3px] sm:block">{{ $brandText }} <small class="text-[11px] font-semibold tracking-wide opacity-75 mt-1 block">{{ $brandSubText }}</small></div>
+        <div class="block text-[12px] font-extrabold tracking-tight tracking-[-0.3px] sm:text-base leading-tight">{{ $brandText }} <small class="block text-[9px] sm:text-[11px] font-semibold tracking-wide opacity-75 mt-0">{{ $brandSubText }}</small></div>
     </div>
     <div class="navbar-end gap-3">
         @if($showModeBadge)
@@ -47,7 +48,13 @@
                 <div class="w-9 h-9 rounded-full bg-red-100 text-[var(--color-primary)] grid place-items-center font-extrabold text-sm">{{ $_initials }}</div>
             </button>
             <div id="profileDropdown" class="dropdown-content z-[1002] mt-2 w-48 rounded-box border border-[var(--color-border)] bg-base-100 py-1 shadow-lg" x-show="open" x-cloak x-transition:enter="transition ease-out duration-100" x-transition:enter-start="transform opacity-0 scale-y-95" x-transition:enter-end="transform opacity-100 scale-y-100" x-transition:leave="transition ease-in duration-75" x-transition:leave-start="transform opacity-100 scale-y-100" x-transition:leave-end="transform opacity-0 scale-y-95" @click.outside="open = false">
-                <a href="{{ route($profileRoute) }}" class="block px-4 py-2 text-sm text-[var(--color-text)] hover:bg-[var(--color-surface)]">Pengaturan</a>
+                @if($profileRoute)
+                    @if($profileModal)
+                        <button type="button" class="block w-full text-left px-4 py-2 text-sm text-[var(--color-text)] hover:bg-[var(--color-surface)]" @click="open = false; $dispatch('open-profile-modal')">Pengaturan</button>
+                    @else
+                        <a href="{{ route($profileRoute) }}" class="block px-4 py-2 text-sm text-[var(--color-text)] hover:bg-[var(--color-surface)]">Pengaturan</a>
+                    @endif
+                @endif
                 <form action="{{ route('logout') }}" method="POST">
                     @csrf
                     <button type="submit" class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-[var(--color-surface)]">Keluar</button>

@@ -19,12 +19,7 @@ test('pengawas can auto check-in to an assigned dapur', function () {
             'trigger' => 'entry',
         ])
         ->assertOk()
-        ->assertJson(['status' => 'checked_in']);
-
-    $this->assertDatabaseHas('laporans', [
-        'dapur_id' => $dapur->id,
-        'created_by' => $pengawas->id,
-    ]);
+        ->assertJson(['status' => 'checked_in', 'dapur_id' => $dapur->id]);
 });
 
 test('pengawas cannot auto check-in to a dapur they are not assigned to', function () {
@@ -39,11 +34,9 @@ test('pengawas cannot auto check-in to a dapur they are not assigned to', functi
             'trigger' => 'entry',
         ])
         ->assertForbidden();
-
-    $this->assertDatabaseCount('laporans', 0);
 });
 
-test('repeated geofence entry does not create a second laporan', function () {
+test('repeated geofence entry returns checked_in each time', function () {
     $pengawas = User::factory()->pengawas()->create();
     $dapur = Dapur::factory()->create();
     $pengawas->dapurs()->attach($dapur->id);
@@ -60,9 +53,7 @@ test('repeated geofence entry does not create a second laporan', function () {
     $this->actingAs($pengawas, 'sanctum')
         ->postJson('/api/mobile/absensi/auto-checkin', $payload)
         ->assertOk()
-        ->assertJson(['status' => 'already_checked_in']);
-
-    $this->assertDatabaseCount('laporans', 1);
+        ->assertJson(['status' => 'checked_in', 'dapur_id' => $dapur->id]);
 });
 
 test('api mobile dibatasi tiga puluh permintaan per menit per user', function () {

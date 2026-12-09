@@ -220,3 +220,34 @@ test('dapur show loads cctvs relationship', function () {
         ->assertOk()
         ->assertSee($cctv->nama);
 });
+
+test('admin can export dapurs as xlsx', function () {
+    Dapur::factory()->create(['nama' => 'Dapur Eksport', 'kabupaten_kota' => 'Kota Serang', 'kecamatan' => 'Curug']);
+
+    $response = $this->actingAs($this->admin)
+        ->get(route('admin.dapurs.export', ['format' => 'xlsx']))
+        ->assertOk();
+
+    expect($response->headers->get('content-type'))->toContain('spreadsheetml');
+
+    $tempFile = tempnam(sys_get_temp_dir(), 'xlsx');
+    file_put_contents($tempFile, $response->getContent());
+    $zip = new ZipArchive;
+    $zip->open($tempFile);
+    $sheet = (string) $zip->getFromName('xl/worksheets/sheet1.xml');
+    $shared = (string) $zip->getFromName('xl/sharedStrings.xml');
+    $zip->close();
+    unlink($tempFile);
+
+    expect($shared)->toContain('Dapur Eksport');
+});
+
+test('admin can export dapurs as pdf', function () {
+    Dapur::factory()->create(['nama' => 'Dapur Cetak', 'kabupaten_kota' => 'Kota Serang', 'kecamatan' => 'Curug']);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.dapurs.export', ['format' => 'pdf']))
+        ->assertOk()
+        ->assertSee('Dapur Cetak')
+        ->assertSee('logo.png');
+});

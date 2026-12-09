@@ -8,12 +8,89 @@ use App\Models\Dapur;
 use App\Models\Laporan;
 use App\Models\Settings;
 use App\Models\User;
+use App\Services\MultiSheetXlsxExport;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
+use Spatie\Permission\Models\Permission;
 
 class AdminController extends Controller
 {
+    /** Izin modul yang dapat diatur melalui Manajemen Pengguna. */
+    const MODULE_PERMISSIONS = [
+        'module.users' => 'Manajemen Pengguna',
+        'module.dapur' => 'Dapur',
+        'module.cctv' => 'CCTV',
+        'module.cctv_anomalies' => 'Laporan Anomali CCTV',
+        'module.reports' => 'Laporan & Inspeksi',
+        'module.settings' => 'Pengaturan',
+    ];
+
+    /** Default izin modul per role (digunakan saat membuat/mengubah user). */
+    const ROLE_MODULE_PERMISSIONS = [
+        'admin' => [
+            'module.users',
+            'module.dapur',
+            'module.cctv',
+            'module.cctv_anomalies',
+            'module.reports',
+            'module.settings',
+        ],
+        'pimpinan' => [
+            'module.dapur',
+            'module.cctv',
+            'module.cctv_anomalies',
+            'module.reports',
+        ],
+        'pengawas' => [
+            'module.reports',
+        ],
+        'kepala_dapur' => [
+            'module.dapur',
+            'module.cctv',
+            'module.settings',
+        ],
+    ];
+
+    /**
+     * Default izin modul untuk role.
+     */
+    protected function defaultModulePermissions(string $role): array
+    {
+        return self::ROLE_MODULE_PERMISSIONS[$role] ?? [];
+    }
+
+    /**
+     * Jaring pengaman: tolak perubahan yang membuat tidak ada satu pun user
+     * yang masih punya izin `module.users`.
+     */
+    protected function guardLastUserAdmin(User $user, array $newPermissions): void
+    {
+        $hasModuleUsers = in_array('module.users', $newPermissions, true);
+        $userHasModuleUsers = Permission::where('name', 'module.users')->where('guard_name', 'web')->exists() && $user->hasPermissionTo('module.users');
+
+        if ($userHasModuleUsers && ! $hasModuleUsers) {
+            $permission = Permission::where('name', 'module.users')->first();
+
+            $remaining = $permission
+                ? DB::table('model_has_permissions')
+                    ->where('permission_id', $permission->id)
+                    ->where('model_id', '!=', $user->getKey())
+                    ->where('model_type', User::class)
+                    ->count()
+                : 0;
+
+            if ($remaining === 0) {
+                throw ValidationException::withMessages([
+                    'permissions' => 'Tidak dapat mencabut izin Manajemen Pengguna: minimal harus tetap ada satu akun yang memiliki izin tersebut.',
+                ]);
+            }
+        }
+    }
+
     // User Management
     public function users(Request $request)
     {
@@ -32,9 +109,72 @@ class AdminController extends Controller
             });
         }
 
-        $users = $query->paginate(15)->withQueryString();
+        $users = $query->paginate(10)->withQueryString();
 
         return view('admin.users.index', compact('users'));
+    }
+
+    public function exportUsers(Request $request)
+    {
+        if (! auth()->user()?->isAdmin()) {
+            abort(403);
+        }
+
+        $query = User::with(['registeredBy', 'dapur', 'dapurs'])->latest();
+
+        if ($request->filled('role')) {
+            $query->where('role', $request->role);
+        }
+
+        if ($request->filled('search')) {
+            $query->where(function ($q) use ($request) {
+                $q->where('name', 'like', "%{$request->search}%")
+                    ->orWhere('email', 'like', "%{$request->search}%");
+            });
+        }
+
+        if ($request->filled('status')) {
+            match ($request->status) {
+                'active' => $query->whereNull('deleted_at'),
+                'inactive' => $query->whereNull('deleted_at')->whereNull('email_verified_at'),
+                'deleted' => $query->whereNotNull('deleted_at'),
+                default => $query->whereNull('deleted_at'),
+            };
+        } else {
+            $query->whereNull('deleted_at');
+        }
+
+        $users = $query->get();
+        $format = $request->get('format', 'xlsx');
+        $filename = 'data-user-'.now()->format('Ymd_His');
+
+        if ($format === 'pdf') {
+            return view('admin.users.print', compact('users', 'filename'));
+        }
+
+        $columns = ['Nama', 'Email', 'Role', 'Dapur', 'Akses', 'Status', 'Terdaftar'];
+        $rows = [];
+        foreach ($users as $u) {
+            $rows[] = [
+                'values' => [
+                    $u->name,
+                    $u->email,
+                    $u->role_label ?? $u->role,
+                    $u->dapur?->nama ?? ($u->dapurs->count() > 0 ? $u->dapurs->pluck('nama')->implode(', ') : '-'),
+                    $u->access_description ?? '-',
+                    $u->status_label,
+                    $u->created_at->format('d/m/Y H:i'),
+                ],
+                'style' => null,
+            ];
+        }
+
+        $sheetList = [['name' => 'User', 'groups' => [['name' => 'Semua User', 'rows' => $rows]]]];
+        $xlsx = MultiSheetXlsxExport::generate($sheetList, $filename.'.xlsx', $columns);
+
+        return response($xlsx)
+            ->header('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+            ->header('Content-Disposition', "attachment; filename=\"{$filename}.xlsx\"");
     }
 
     public function createUser()
@@ -44,10 +184,14 @@ class AdminController extends Controller
             'id' => $d->id,
             'nama' => $d->nama,
             'wilayah' => $d->wilayah,
+            'kabupaten_kota' => $d->kabupaten_kota,
+            'kecamatan' => $d->kecamatan,
             'kepala_dapur_name' => $d->kepalaDapur ? $d->kepalaDapur->name : null,
+            'kepala_dapur_id' => $d->kepalaDapur ? $d->kepalaDapur->id : null,
         ])->toArray();
 
-        return view('admin.users.create', compact('dapurs', 'dapurData'));
+        return view('admin.users.create', compact('dapurs', 'dapurData'))
+            ->with('kabupatenKota', config('banten.kabupaten_kota'));
     }
 
     public function storeUser(Request $request)
@@ -56,10 +200,13 @@ class AdminController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password' => ['required', 'confirmed', Password::defaults()],
-            'role' => ['required', 'in:pengawas,manajerial,kepala_dapur'],
+            'role' => ['required', 'in:pengawas,pimpinan,kepala_dapur'],
             'dapur_id' => ['nullable', 'exists:dapurs,id'],
             'dapur_ids' => ['nullable', 'array'],
             'dapur_ids.*' => ['exists:dapurs,id'],
+            'kabupaten_kota' => ['nullable', 'string', Rule::in(config('banten.kabupaten_kota'))],
+            'permissions' => ['nullable', 'array'],
+            'permissions.*' => ['in:module.users,module.dapur,module.cctv,module.cctv_anomalies,module.reports,module.settings'],
         ]); // Pesan khusus dapur_id/dapur_ids ada di blok role-specific di bawah (di sini nullable, jadi tak pernah memicu).
 
         // Role-specific validation
@@ -76,18 +223,23 @@ class AdminController extends Controller
                 ->first();
             if ($existingKepala) {
                 return back()->withErrors([
-                    'dapur_id' => 'Dapur ini sudah memiliki Kepala Dapur: '.$existingKepala->name.'. Menimpa akan mengubah assignment.',
+                    'dapur_id' => 'Dapur ini sudah memiliki Kepala Dapur: '.$existingKepala->name.'. Ubah atau hapus Kepala Dapur lama terlebih dahulu sebelum menetapkan Kepala Dapur baru.',
                 ])->withInput();
             }
         }
 
         if ($validated['role'] === 'pengawas') {
+            $kabupatenKota = $validated['kabupaten_kota'];
             $request->validate([
-                'dapur_ids' => ['required', 'array', 'min:1'],
-                'dapur_ids.*' => ['exists:dapurs,id'],
+                'kabupaten_kota' => ['required', Rule::in(config('banten.kabupaten_kota'))],
+                'dapur_ids' => ['required', 'array', 'min:1', 'max:5'],
+                'dapur_ids.*' => [Rule::exists('dapurs', 'id')->where('kabupaten_kota', $kabupatenKota)],
             ], [
+                'kabupaten_kota.required' => 'Kabupaten/Kota wajib dipilih untuk Pengawas.',
+                'kabupaten_kota.in' => 'Kabupaten/Kota tidak valid.',
                 'dapur_ids.required' => 'Minimal 1 dapur wajib dipilih untuk Pengawas.',
                 'dapur_ids.min' => 'Minimal 1 dapur wajib dipilih untuk Pengawas.',
+                'dapur_ids.max' => 'Maksimal 5 dapur yang boleh ditugaskan kepada satu Pengawas.',
             ]);
         }
 
@@ -98,12 +250,19 @@ class AdminController extends Controller
             'role' => $validated['role'],
             'registered_by' => auth()->id(),
             'dapur_id' => $validated['dapur_id'] ?? null,
+            'kabupaten_kota' => $validated['role'] === 'pengawas' ? ($validated['kabupaten_kota'] ?? null) : null,
         ]);
 
         // Sync multi-dapur for pengawas
         if ($user->isPengawas() && ! empty($validated['dapur_ids'])) {
-            $user->dapurs()->sync($validated['dapur_ids']);
+            $user->dapurs()->sync(array_map(fn ($id) => (string) $id, $validated['dapur_ids']));
         }
+
+        // Sync izin modul (default berdasarkan role, kecuali ditimpa admin)
+        $newPermissions = $validated['permissions'] ?? $this->defaultModulePermissions($validated['role']);
+        $this->guardLastUserAdmin($user, $newPermissions);
+        $newPermissions = Permission::whereIn('name', $newPermissions)->where('guard_name', 'web')->pluck('name')->toArray();
+        $user->syncPermissions($newPermissions);
 
         return redirect()->route('admin.users')->with('status', 'User berhasil dibuat.');
     }
@@ -122,10 +281,14 @@ class AdminController extends Controller
             'id' => $d->id,
             'nama' => $d->nama,
             'wilayah' => $d->wilayah,
+            'kabupaten_kota' => $d->kabupaten_kota,
+            'kecamatan' => $d->kecamatan,
             'kepala_dapur_name' => $d->kepalaDapur ? $d->kepalaDapur->name : null,
+            'kepala_dapur_id' => $d->kepalaDapur ? $d->kepalaDapur->id : null,
         ])->toArray();
 
-        return view('admin.users.edit', compact('user', 'dapurs', 'dapurData'));
+        return view('admin.users.edit', compact('user', 'dapurs', 'dapurData'))
+            ->with('kabupatenKota', config('banten.kabupaten_kota'));
     }
 
     public function updateUser(Request $request, User $user)
@@ -140,10 +303,13 @@ class AdminController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,'.$user->id],
-            'role' => ['required', 'in:pengawas,manajerial,kepala_dapur'],
+            'role' => ['required', 'in:pengawas,pimpinan,kepala_dapur'],
             'dapur_id' => ['nullable', 'exists:dapurs,id'],
             'dapur_ids' => ['nullable', 'array'],
             'dapur_ids.*' => ['exists:dapurs,id'],
+            'kabupaten_kota' => ['nullable', 'string', Rule::in(config('banten.kabupaten_kota'))],
+            'permissions' => ['nullable', 'array'],
+            'permissions.*' => ['in:module.users,module.dapur,module.cctv,module.cctv_anomalies,module.reports,module.settings'],
             'password' => ['nullable', 'confirmed', Password::defaults()],
         ], [
             'dapur_id.required' => 'Dapur wajib dipilih untuk Kepala Dapur.',
@@ -166,18 +332,23 @@ class AdminController extends Controller
                 ->first();
             if ($existingKepala) {
                 return back()->withErrors([
-                    'dapur_id' => 'Dapur ini sudah memiliki Kepala Dapur: '.$existingKepala->name.'. Menimpa akan mengubah assignment.',
+                    'dapur_id' => 'Dapur ini sudah memiliki Kepala Dapur: '.$existingKepala->name.'. Ubah atau hapus Kepala Dapur lama terlebih dahulu sebelum menetapkan Kepala Dapur baru.',
                 ])->withInput();
             }
         }
 
         if ($validated['role'] === 'pengawas') {
+            $kabupatenKota = $validated['kabupaten_kota'];
             $request->validate([
-                'dapur_ids' => ['required', 'array', 'min:1'],
-                'dapur_ids.*' => ['exists:dapurs,id'],
+                'kabupaten_kota' => ['required', Rule::in(config('banten.kabupaten_kota'))],
+                'dapur_ids' => ['required', 'array', 'min:1', 'max:5'],
+                'dapur_ids.*' => [Rule::exists('dapurs', 'id')->where('kabupaten_kota', $kabupatenKota)],
             ], [
+                'kabupaten_kota.required' => 'Kabupaten/Kota wajib dipilih untuk Pengawas.',
+                'kabupaten_kota.in' => 'Kabupaten/Kota tidak valid.',
                 'dapur_ids.required' => 'Minimal 1 dapur wajib dipilih untuk Pengawas.',
                 'dapur_ids.min' => 'Minimal 1 dapur wajib dipilih untuk Pengawas.',
+                'dapur_ids.max' => 'Maksimal 5 dapur yang boleh ditugaskan kepada satu Pengawas.',
             ]);
         }
 
@@ -186,6 +357,7 @@ class AdminController extends Controller
             'email' => $validated['email'],
             'role' => $validated['role'],
             'dapur_id' => $validated['dapur_id'] ?? null,
+            'kabupaten_kota' => $validated['role'] === 'pengawas' ? ($validated['kabupaten_kota'] ?? null) : null,
         ];
 
         // Password baru dari form edit user.
@@ -197,11 +369,17 @@ class AdminController extends Controller
 
         // Sync multi-dapur for pengawas
         if ($user->isPengawas()) {
-            $user->dapurs()->sync($validated['dapur_ids'] ?? []);
+            $user->dapurs()->sync(array_map(fn ($id) => (string) $id, $validated['dapur_ids'] ?? []));
         } elseif ($user->isKepalaDapur()) {
             // Kepala dapur hanya punya 1 dapur (dapur_id)
             $user->dapurs()->detach();
         }
+
+        // Sync izin modul (default berdasarkan role, kecuali ditimpa admin)
+        $newPermissions = $validated['permissions'] ?? $this->defaultModulePermissions($validated['role']);
+        $this->guardLastUserAdmin($user, $newPermissions);
+        $newPermissions = Permission::whereIn('name', $newPermissions)->where('guard_name', 'web')->pluck('name')->toArray();
+        $user->syncPermissions($newPermissions);
 
         return redirect()->route('admin.users')->with('status', 'User berhasil diperbarui.');
     }
@@ -236,7 +414,7 @@ class AdminController extends Controller
             });
         }
 
-        $users = $query->paginate(15)->withQueryString();
+        $users = $query->paginate(10)->withQueryString();
 
         return view('admin.users.archive', compact('users'));
     }
@@ -276,17 +454,17 @@ class AdminController extends Controller
         $totalCctv = Cctv::count();
         $cctvOnline = Cctv::where('status', 'online')->count();
         $laporanHariIni = Laporan::whereDate('created_at', today())->count();
-        $laporanHariIniSelesai = Laporan::whereDate('created_at', today())->where('status', 'selesai')->count();
+        $laporanHariIniSelesai = Laporan::whereDate('created_at', today())->where('status', 'diperiksa')->count();
 
         $stats = [
             'total_dapur' => Dapur::count(),
             'total_cctv' => $totalCctv,
             'cctv_online' => $cctvOnline,
-            'anomaly_reports_open' => CctvAnomalyReport::where('status', '!=', 'selesai')->count(),
+            'anomaly_reports_open' => CctvAnomalyReport::count(),
             'laporan_hari_ini' => $laporanHariIni,
             'laporan_hari_ini_selesai' => $laporanHariIniSelesai,
             'total_pengawas' => User::where('role', 'pengawas')->active()->count(),
-            'total_manajerial' => User::where('role', 'manajerial')->active()->count(),
+            'total_pimpinan' => User::where('role', 'pimpinan')->active()->count(),
             'total_kepala_dapur' => User::where('role', 'kepala_dapur')->active()->count(),
             'pengawas_without_dapur' => User::where('role', 'pengawas')
                 ->active()
@@ -364,7 +542,7 @@ class AdminController extends Controller
         // 4 tipe real (tanpa palsukan riwayat status kamera yang tidak ada di DB):
         //  1. Laporan inspeksi dikirim     ✓ hijau  (Laporan baru, status diperiksa)
         //  2. Temuan perlu tindak lanjut   ⚑ kuning (Laporan status temuan/tindak lanjut)
-        //  3. Laporan inspeksi diperiksa   ▤ ungu   (Laporan status selesai)
+        //  3. Laporan inspeksi ditutup    ▤ ungu   (Laporan status selesai)
         //  4. Temuan anomali CCTV          ▣ biru   (CctvAnomalyReport baru)
         $activities = collect();
         foreach ($recentLaporans as $laporan) {
@@ -372,9 +550,9 @@ class AdminController extends Controller
             if ($status === 'selesai') {
                 $activities->push([
                     'type' => 'laporan_diperiksa',
-                    'title' => 'Laporan inspeksi diperiksa',
+                    'title' => 'Laporan inspeksi ditutup',
                     'subtitle' => ($laporan->createdBy?->name ?? 'Admin').' · '.($laporan->dapur?->nama ?? 'Dapur'),
-                    'time' => $laporan->updated_at ?? $laporan->created_at,
+                    'time' => $laporan->created_at,
                     'icon' => '▤',
                     'color' => 'purple',
                 ]);
@@ -409,9 +587,29 @@ class AdminController extends Controller
                 'color' => 'blue',
             ]);
         }
-        $recentActivities = $activities->sortByDesc('time')->take(6)->values();
+        $recentActivities = $activities->sortByDesc('time')->take(4)->values();
 
-        return view('admin.dashboard', compact('stats', 'dapurs', 'pengawas', 'recentLaporans', 'recentAnomalies', 'previewCctvs', 'recentActivities'));
+        // Grafik aktivitas: laporan inspeksi 7 hari terakhir.
+        $sevenDaysAgo = today()->subDays(6);
+        $laporanPerHari = Laporan::whereDate('created_at', '>=', $sevenDaysAgo)
+            ->selectRaw('DATE(created_at) as tanggal, COUNT(*) as jumlah')
+            ->groupBy('tanggal')
+            ->pluck('jumlah', 'tanggal')
+            ->all();
+        $chartLaporan = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $tgl = today()->subDays($i)->format('Y-m-d');
+            $chartLaporan[$tgl] = (int) ($laporanPerHari[$tgl] ?? 0);
+        }
+
+        // Grafik komposisi: CCTV menurut status.
+        $chartCctv = [
+            'online' => Cctv::where('status', 'online')->count(),
+            'offline' => Cctv::where('status', 'offline')->count(),
+            'maintenance' => Cctv::where('status', 'maintenance')->count(),
+        ];
+
+        return view('admin.dashboard', compact('stats', 'dapurs', 'pengawas', 'recentLaporans', 'recentAnomalies', 'previewCctvs', 'recentActivities', 'chartLaporan', 'chartCctv'));
     }
 
     // Settings

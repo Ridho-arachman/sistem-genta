@@ -1,6 +1,24 @@
 @extends('admin.layouts.app', ['pageTitle' => 'Dashboard Admin'])
 
 @section('page_content')
+@push('styles')
+<style>
+    .chart-draw { animation: chartDraw 1.1s ease-out both; }
+    .chart-fade { animation: chartFade 0.7s ease-out both; }
+    @keyframes chartDraw {
+        from { stroke-dasharray: 900; stroke-dashoffset: 900; }
+        to { stroke-dasharray: 900; stroke-dashoffset: 0; }
+    }
+    @keyframes chartFade {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .chart-draw, .chart-fade { animation: none !important; }
+    }
+</style>
+@endpush
+
 <x-admin::page-heading title="Dashboard Admin" subtitle="Ringkasan kondisi sistem dan pengawasan">
     <x-slot:actions>
         <a href="{{ route('admin.dapurs.create') }}" class="btn btn-primary">
@@ -23,8 +41,142 @@
     <x-admin::stat-card label="Temuan Terbuka" :value="$stats['anomaly_reports_open']" note="Perlu ditinjau oleh admin" icon="⚑" value-class="text-red-800" icon-class="bg-red-100 text-red-800" />
 </div>
 
+<div class="mb-4">
+    <x-admin::panel title="Aktivitas Laporan & Status CCTV" subtitle="Tren mingguan dan komposisi perangkat" :divider="false">
+        <div class="grid gap-4 md:grid-cols-2">
+            {{-- Area chart: laporan 7 hari terakhir --}}
+            <div class="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl p-5 min-h-[250px] flex flex-col">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="text-sm font-bold text-[var(--color-secondary)]">Laporan Mingguan</h3>
+                        <p class="text-[10px] text-[var(--color-text-muted)] leading-none">Jumlah laporan inspeksi 7 hari terakhir</p>
+                    </div>
+                    <span class="text-xs font-bold text-[var(--color-secondary)] px-2 py-1 rounded bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
+                        {{ array_sum($chartLaporan) }} laporan
+                    </span>
+                </div>
+                <div class="flex-1 relative">
+                    @php
+                        $maxLaporan = max(array_merge(array_values($chartLaporan), [1]));
+                        $dates = array_keys($chartLaporan);
+                        $values = array_values($chartLaporan);
+                        $n = count($dates);
+                        $px = 38; $pyBottom = 108; $pyTop = 20;
+                        $pw = 292;
+                        $xs = []; $ys = [];
+                        for ($i = 0; $i < $n; $i++) {
+                            $xs[$i] = $px + ($i / ($n - 1)) * $pw;
+                            $ys[$i] = $pyBottom - ($values[$i] / $maxLaporan) * ($pyBottom - $pyTop);
+                        }
+                        $linePath = '';
+                        for ($i = 0; $i < $n; $i++) {
+                            if ($i === 0) {
+                                $linePath .= "M " . number_format($xs[$i], 1) . " " . number_format($ys[$i], 1);
+                            } else {
+                                $dx = $xs[$i] - $xs[$i - 1];
+                                $linePath .= " C " . number_format($xs[$i - 1] + $dx / 3, 1) . " " . number_format($ys[$i - 1], 1) . " " .
+                                    number_format($xs[$i] - $dx / 3, 1) . " " . number_format($ys[$i], 1) . " " .
+                                    number_format($xs[$i], 1) . " " . number_format($ys[$i], 1);
+                            }
+                        }
+                        $fillPath = $linePath . " L " . number_format($xs[$n - 1], 1) . " " . $pyBottom . " L " . number_format($xs[0], 1) . " " . $pyBottom . " Z";
+                        $ticks = array_unique([0, (int) floor($maxLaporan / 2), $maxLaporan]);
+                        sort($ticks);
+                    @endphp
+                    <svg class="w-full h-[110px] text-[var(--color-primary)]" viewBox="0 0 352 140" preserveAspectRatio="none">
+                        <defs>
+                            <linearGradient id="gradLaporan" x1="0" x2="0" y1="0" y2="1">
+                                <stop offset="0%" stop-color="currentColor" stop-opacity="0.4"/>
+                                <stop offset="100%" stop-color="currentColor" stop-opacity="0"/>
+                            </linearGradient>
+                        </defs>
+                        <path d="M {{ $px }} {{ $pyBottom }} H {{ $px + $pw }}" stroke="var(--color-border)" stroke-width="1" stroke-dasharray="4" fill="none"/>
+                        @foreach ($ticks as $tick)
+                            @if ($tick > 0)
+                                @php
+                                    $ty = $pyBottom - ($tick / $maxLaporan) * ($pyBottom - $pyTop);
+                                @endphp
+                                <path d="M {{ $px }} {{ number_format($ty, 1) }} H {{ $px + $pw }}" stroke="var(--color-border)" stroke-width="3" stroke-dasharray="6" fill="none"/>
+                            @endif
+                            <text x="{{ number_format($px - 6, 1) }}" y="{{ number_format($pyBottom - ($tick / $maxLaporan) * ($pyBottom - $pyTop) + 3, 1) }}" text-anchor="end" font-size="9" fill="var(--color-text-muted)">{{ $tick }}</text>
+                        @endforeach
+                        <path d="{{ $fillPath }}" fill="url(#gradLaporan)" class="chart-fade"/>
+                        <path d="{{ $linePath }}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="chart-draw"/>
+                        @foreach ($dates as $i => $tgl)
+                            <circle cx="{{ number_format($xs[$i], 1) }}" cy="{{ number_format($ys[$i], 1) }}" r="3" fill="#fff" stroke="currentColor" stroke-width="2" class="hover:r-4 transition-r" title="{{ $values[$i] }} laporan"/>
+                        @endforeach
+                    </svg>
+                    <div class="mt-2 flex justify-between text-[10px] text-[var(--color-text-muted)] leading-none">
+                        @foreach ($dates as $tgl => $jumlah)
+                            <span class="text-center w-full">{{ \Carbon\Carbon::parse($tgl)->format('d M') }}</span>
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+
+            {{-- Donut chart: CCTV status --}}
+            <div class="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl p-5 min-h-[250px] flex flex-col">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="text-sm font-bold text-[var(--color-secondary)]">Status CCTV</h3>
+                        <p class="text-[10px] text-[var(--color-text-muted)] leading-none">Komposisi perangkat menurut status</p>
+                    </div>
+                    <span class="text-xs font-bold text-[var(--color-secondary)] px-2 py-1 rounded bg-[var(--color-secondary)]/10 text-[var(--color-secondary)]">
+                        {{ array_sum($chartCctv) }} kamera
+                    </span>
+                </div>
+                <div class="flex-1 flex flex-col md:flex-row items-center justify-center gap-4">
+                    <div class="relative w-[150px] h-[150px]">
+                        @php
+                            $statuses = [
+                                'online' => ['label' => 'Online', 'color' => '#22c55e'],
+                                'offline' => ['label' => 'Offline', 'color' => '#ef4444'],
+                                'maintenance' => ['label' => 'Maintenance', 'color' => '#f59e0b'],
+                            ];
+                            $totalCctv = array_sum($chartCctv);
+                            $circumference = 2 * M_PI * 50;
+                            $angle = -90;
+                        @endphp
+                        <svg class="w-full h-full" viewBox="0 0 140 140">
+                            <circle cx="70" cy="70" r="50" stroke="var(--color-border)" stroke-width="10" fill="none"/>
+                            @foreach ($statuses as $key => $s)
+                                @php
+                                    $pct = $totalCctv > 0 ? ($chartCctv[$key] / $totalCctv) * 100 : 0;
+                                    $sweep = $totalCctv > 0 ? ($chartCctv[$key] / $totalCctv) * 360 : 0;
+                                    $dash = $sweep > 0 ? number_format($circumference * ($sweep / 360), 2) . " " . number_format($circumference, 2) : "0 " . number_format($circumference, 2);
+                                    $offset = $totalCctv > 0 ? number_format($circumference * (1 - ($angle + 90) / 360), 2) : 0;
+                                    $angle += $sweep;
+                                @endphp
+                                <circle cx="70" cy="70" r="50" stroke="{{ $s['color'] }}" stroke-width="10" fill="none" stroke-linecap="round"
+                                        stroke-dasharray="{{ $dash }}" stroke-dashoffset="{{ $offset }}"
+                                        class="chart-draw transition-opacity hover:opacity-80"
+                                        title="{{ $s['label'] }}: {{ $chartCctv[$key] }} ({{ number_format($pct, 0) }}%)"/>
+                            @endforeach
+                            <circle cx="70" cy="70" r="34" fill="var(--color-surface)" stroke="var(--color-border)" stroke-width="1"/>
+                            <text x="70" y="68" text-anchor="middle" font-size="16" font-weight="bold" fill="var(--color-secondary)">{{ $totalCctv }}</text>
+                            <text x="70" y="88" text-anchor="middle" font-size="11" fill="var(--color-text-muted)">kamera</text>
+                        </svg>
+                    </div>
+                    <div class="flex-1">
+                        @foreach ($statuses as $key => $s)
+                            @php $pct = $totalCctv > 0 ? ($chartCctv[$key] / $totalCctv) * 100 : 0; @endphp
+                            <div class="flex items-center gap-2 mb-2 text-[11px]">
+                                <span class="w-2.5 h-2.5 rounded-full" style="background: {{ $s['color'] }}"></span>
+                                <span class="font-medium text-[var(--color-secondary)]">{{ $s['label'] }}</span>
+                                <span class="ml-auto text-[var(--color-text-muted)]">{{ number_format($pct, 0) }}%</span>
+                                <span class="font-bold text-[var(--color-text)]">{{ $chartCctv[$key] }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+        </div>
+    </x-admin::panel>
+</div>
+
 <x-admin::panel title="Ekspor Data Inspeksi" subtitle="Filter dengan range tanggal, pilih format" :divider="false" class="mb-4 border-l-3 border-l-[var(--color-primary)]">
-    <form method="GET" action="{{ route('admin.inspeksi.export') }}" class="space-y-4" id="exportForm" x-data="exportForm(@js(request('start_date')), @js(request('end_date')))" @submit="if (dateError) { $event.preventDefault(); } else { loading = true; }">
+    {{-- shortcut: fallback reset loading karena download file tidak memicu navigasi halaman, spinner bisa nyangkut tanpa timeout --}}
+    <form method="GET" action="{{ route('admin.inspeksi.export') }}" class="space-y-4" id="exportForm" x-data="exportForm(@js(request('start_date')), @js(request('end_date')))" @submit="if (dateError) { $event.preventDefault(); } else { loading = true; setTimeout(() => loading = false, 4000); }">
         {{-- Date Presets --}}
         <div class="flex gap-2 flex-wrap mb-4 pb-4 border-b border-[var(--color-border)]" role="group" aria-label="Pilihan cepat rentang tanggal">
             <button type="button" :class="activePreset === 'today' ? 'btn-primary' : 'btn-outline'" class="btn btn-sm rounded-full" @click="applyPreset('today')" title="Hari ini">Hari ini</button>
@@ -41,10 +193,7 @@
                     <svg class="w-3.5 h-3.5 text-[var(--color-primary)] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
                     Tanggal Mulai
                 </label>
-                <div class="relative">
-                    <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[var(--color-text-muted)] pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-                    <input type="date" name="start_date" id="start_date" x-model="startDate" class="input input-bordered pl-[44px] w-full placeholder-[var(--color-text-muted)]" placeholder="Pilih tanggal" aria-describedby="startDateHelp">
-                </div>
+                <input type="date" name="start_date" id="start_date" x-model="startDate" class="input input-bordered w-full placeholder-[var(--color-text-muted)]" placeholder="Pilih tanggal" aria-describedby="startDateHelp">
                 <span id="startDateHelp" class="text-[11px] text-[var(--color-text-muted)] mt-0.5" x-text="startHint"></span>
             </div>
 
@@ -53,10 +202,7 @@
                     <svg class="w-3.5 h-3.5 text-[var(--color-primary)] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2-2v12a2 2 0 002 2z"></path></svg>
                     Tanggal Akhir
                 </label>
-                <div class="relative">
-                    <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[var(--color-text-muted)] pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2-2v12a2 2 0 002 2z"></path></svg>
-                    <input type="date" name="end_date" id="end_date" x-model="endDate" class="input input-bordered pl-[44px] w-full placeholder-[var(--color-text-muted)]" placeholder="Pilih tanggal" aria-describedby="endDateHelp" max="{{ \Carbon\Carbon::today()->format('Y-m-d') }}">
-                </div>
+                <input type="date" name="end_date" id="end_date" x-model="endDate" class="input input-bordered w-full placeholder-[var(--color-text-muted)]" placeholder="Pilih tanggal" aria-describedby="endDateHelp" max="{{ \Carbon\Carbon::today()->format('Y-m-d') }}">
                 <span id="endDateHelp" class="text-[11px] text-[var(--color-text-muted)] mt-0.5" x-text="endHint"></span>
             </div>
 
@@ -65,14 +211,11 @@
                     <svg class="w-3.5 h-3.5 text-[var(--color-primary)] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
                     Format
                 </label>
-                <div class="relative">
-                    <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[var(--color-text-muted)] pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
-                    <select name="format" id="format" class="select select-bordered w-full pl-[44px]">
-                        <option value="xlsx" {{ request('format') === 'xlsx' ? 'selected' : '' }}>Excel (.xlsx)</option>
-                        <option value="pdf" {{ request('format') === 'pdf' ? 'selected' : '' }}>PDF</option>
-                        <option value="csv" {{ request('format') === 'csv' ? 'selected' : '' }}>CSV</option>
-                    </select>
-                </div>
+                <select name="format" id="format" class="select select-bordered w-full">
+                    <option value="xlsx" {{ request('format') === 'xlsx' ? 'selected' : '' }}>Excel (.xlsx)</option>
+                    <option value="pdf" {{ request('format') === 'pdf' ? 'selected' : '' }}>PDF</option>
+                    <option value="csv" {{ request('format') === 'csv' ? 'selected' : '' }}>CSV</option>
+                </select>
             </div>
         </div>
 
@@ -92,11 +235,7 @@
                     Menyiapkan...
                 </span>
             </button>
-            <a href="{{ route('admin.inspeksi.export', array_merge(request()->query(), ['format' => 'xlsx'])) }}" class="btn btn-secondary">
-                <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                <span>Excel Cepat</span>
-            </a>
-            <button type="button" class="btn btn-ghost" id="clearFilters" title="Bersihkan filter" @click="clearFilters()">
+            <button type="button" class="btn btn-ghost ml-auto" id="clearFilters" title="Bersihkan filter" @click="clearFilters()">
                 <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                 <span>Bersihkan</span>
             </button>
@@ -126,7 +265,7 @@
                                 <span>{{ $dapur->progress ?? 0 }}%</span>
                             </div>
                         </div>
-                        <x-status-badge :status="$dapur->status === 'operasional' ? 'ok' : ($dapur->status === 'perlu_perhatian' ? 'warn' : 'off')" :label="ucfirst($dapur->status)" />
+                        <x-status-badge :status="$dapur->status_badge" :label="$dapur->status_label" />
                     </div>
                 @empty
                     <div class="text-center py-8 text-[var(--color-text-muted)]">
@@ -176,9 +315,7 @@
                                      class="w-full h-full flex items-center justify-center relative">
                                     @if ($cctv['stream_url'] || $cctv['web_rtc_url'])
                                         <video class="absolute inset-0 w-full h-full object-cover" controls autoplay muted playsinline crossorigin="anonymous" preload="none"></video>
-                                        <span class="absolute top-2 right-2 z-20 inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-tightest whitespace-nowrap"
-                                              :class="status === 'online' ? 'bg-green-50 text-green-700' : (status === 'offline' ? 'bg-red-50 text-red-700' : 'bg-yellow-50 text-yellow-700')"
-                                              x-text="status.charAt(0).toUpperCase() + status.slice(1)">
+                                        <span class="absolute top-2 right-2 z-20 inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-tightest whitespace-nowrap {{ $cctv['status'] === 'online' ? 'bg-green-50 text-green-700' : ($cctv['status'] === 'offline' ? 'bg-red-50 text-red-700' : 'bg-yellow-50 text-yellow-700') }}">
                                             {{ ucfirst($cctv['status']) }}
                                         </span>
                                         <div class="absolute inset-0 z-10 flex-col items-center justify-center bg-black/80" x-show="error" x-cloak>

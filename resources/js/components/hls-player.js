@@ -4,11 +4,13 @@ document.addEventListener('alpine:init', () => {
     Alpine.data('cctvPlayer', (src, autoplay = false, initialStatus = 'offline', webRtcSrc = '') => ({
         error: false,
         playing: false,
+        src,
         autoplay,
         initialStatus,
         webRtcSrc,
         pc: null,
         whepSessionUrl: '',
+        hls: null,
 
         get status() {
             if (this.error) return 'offline';
@@ -19,6 +21,10 @@ document.addEventListener('alpine:init', () => {
 
         destroyed() {
             this.stopWebRtc();
+            if (this.hls) {
+                this.hls.destroy();
+                this.hls = null;
+            }
         },
 
         showError() {
@@ -113,32 +119,40 @@ document.addEventListener('alpine:init', () => {
             }
 
             if (Hls?.isSupported()) {
-                const hls = new Hls();
+                if (! this.src) {
+                    this.showError();
+                    return;
+                }
+                if (this.hls) {
+                    this.hls.destroy();
+                    this.hls = null;
+                }
+                this.hls = new Hls();
                 let networkRetries = 0;
-                hls.loadSource(this.src);
-                hls.attachMedia(video);
+                this.hls.loadSource(this.src);
+                this.hls.attachMedia(video);
 
                 if (this.autoplay) {
-                    hls.on(Hls.Events.MANIFEST_PARSED, () => {
+                    this.hls.on(Hls.Events.MANIFEST_PARSED, () => {
                         video.play().catch(() => {});
                     });
                 }
 
-                hls.on(Hls.Events.ERROR, (event, data) => {
+                this.hls.on(Hls.Events.ERROR, (event, data) => {
                     if (! data.fatal) return;
                     if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
                         // Source MediaMTX butuh waktu sampai stream siap;
                         // beri kesempatan sebelum menampilkan "Feed tidak tersedia".
                         if (networkRetries++ < 20) {
-                            setTimeout(() => hls.startLoad(), 1000);
+                            setTimeout(() => this.hls.startLoad(), 1000);
                         } else {
-                            hls.destroy();
+                            this.hls.destroy();
                             this.showError();
                         }
                     } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
-                        hls.recoverMediaError();
+                        this.hls.recoverMediaError();
                     } else {
-                        hls.destroy();
+                        this.hls.destroy();
                         this.showError();
                     }
                 });

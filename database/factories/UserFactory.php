@@ -26,7 +26,7 @@ class UserFactory extends Factory
     {
         return [
             'id' => Str::ulid(),
-            'name' => fake()->name(),
+            'name' => fake('id_ID')->name(),
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
@@ -62,10 +62,10 @@ class UserFactory extends Factory
         ]);
     }
 
-    public function manajerial(): static
+    public function pimpinan(): static
     {
         return $this->state(fn (array $attributes) => [
-            'role' => 'manajerial',
+            'role' => 'pimpinan',
         ]);
     }
 

@@ -1,71 +1,94 @@
-@extends('admin.layouts.app', ['pageTitle' => 'Cetak Laporan Anomali CCTV'])
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ $filename ?? 'Laporan Anomali CCTV' }}</title>
+    <style>
+        body { font-family: Arial, sans-serif; font-size: 11px; color: #111; margin: 24px; }
+        h1 { font-size: 18px; margin: 0 0 4px; }
+        p.meta { color: #555; margin: 0 0 16px; }
+        .no-print { margin-bottom: 12px; }
+        .btn { padding: 8px 12px; border: 1px solid #333; background: #fff; cursor: pointer; }
 
-@php
-    $severityBadge = [
-        'tinggi' => 'badge-error',
-        'sedang' => 'badge-warning',
-        'rendah' => 'badge-neutral',
-    ];
-    $statusBadge = [
-        'baru' => 'badge-error',
-        'diproses' => 'badge-warning',
-        'selesai' => 'badge-success',
-    ];
-@endphp
+        .header-title { font-size: 18px; font-weight: bold; margin: 0 0 4px; }
+        .header-sub { color: #555; margin: 0 0 8px; font-size: 12px; }
+        .header-meta { color: #555; font-size: 11px; margin: 0 0 16px; }
 
-@section('page_content')
-<div class="max-w-5xl mx-auto" x-data="autoPrint">
-    {{-- Header --}}
-    <div class="text-center mb-8 pb-6 border-b-2 border-[var(--color-primary)]">
-        <h1 class="text-2xl font-bold text-[var(--color-secondary)]">GENTA Pangan Banten</h1>
-        <p class="text-[var(--color-text-muted)] mt-1">Laporan Anomali CCTV</p>
-        <div class="flex flex-wrap justify-center gap-x-8 gap-y-1 mt-3 text-sm text-[var(--color-text-muted)]">
-            <span>Periode: {{ $startDate ? \Carbon\Carbon::parse($startDate)->format('d/m/Y') : 'Awal' }} - {{ $endDate ? \Carbon\Carbon::parse($endDate)->format('d/m/Y') : 'Sekarang' }}</span>
-            <span>Dicetak: {{ now()->format('d/m/Y H:i') }}</span>
-        </div>
-    </div>
+        table { width: 100%; border-collapse: collapse; margin-top: 4px; margin-bottom: 8px; page-break-inside: avoid; }
+        th, td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; vertical-align: top; overflow: hidden; }
+        th { font-size: 10px; text-transform: uppercase; background: #f5f5f5; }
 
-    {{-- Tabel Data --}}
-    <div class="card overflow-x-auto print:border print:border-[var(--color-border)] print:shadow-none">
-        <table class="table table-sm w-full">
-            <thead class="bg-[var(--color-surface)] border-b-2 border-[var(--color-border)]">
-                <tr>
-                    <th class="text-left font-semibold text-[var(--color-secondary)]">No</th>
-                    <th class="text-left font-semibold text-[var(--color-secondary)]">Tanggal</th>
-                    <th class="text-left font-semibold text-[var(--color-secondary)]">CCTV</th>
-                    <th class="text-left font-semibold text-[var(--color-secondary)]">Dapur</th>
-                    <th class="text-left font-semibold text-[var(--color-secondary)]">Area/Kamera</th>
-                    <th class="text-left font-semibold text-[var(--color-secondary)]">Deskripsi</th>
-                    <th class="text-left font-semibold text-[var(--color-secondary)]">Severity</th>
-                    <th class="text-left font-semibold text-[var(--color-secondary)]">Status</th>
-                    <th class="text-left font-semibold text-[var(--color-secondary)]">Dilaporkan</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-[var(--color-border)]">
-                @forelse ($anomalies as $index => $anomaly)
-                <tr>
-                    <td class="text-[var(--color-text-muted)]">{{ $index + 1 }}</td>
-                    <td class="text-[var(--color-secondary)]">{{ $anomaly->created_at->format('d/m/Y H:i') }}</td>
-                    <td class="text-[var(--color-secondary)]">{{ $anomaly->cctv->display_name }}</td>
-                    <td class="text-[var(--color-secondary)]">{{ $anomaly->cctv->dapur->nama }}</td>
-                    <td class="text-[var(--color-secondary)]">{{ $anomaly->cctv->section ?? '-' }} / Cam {{ $anomaly->cctv->camera_number ?? '-' }}</td>
-                    <td class="text-[var(--color-secondary)] max-w-xs">{{ $anomaly->description }}</td>
-                    <td><span class="badge {{ $severityBadge[$anomaly->severity] ?? 'badge-ghost' }}">{{ ucfirst($anomaly->severity) }}</span></td>
-                    <td><span class="badge {{ $statusBadge[$anomaly->status] ?? 'badge-ghost' }}">{{ ucfirst($anomaly->status) }}</span></td>
-                    <td class="text-[var(--color-secondary)]">{{ $anomaly->admin->name }}</td>
-                </tr>
-                @empty
-                <tr>
-                    <td colspan="9" class="py-10 text-center text-[var(--color-text-muted)]">Tidak ada anomali pada periode yang dipilih</td>
-                </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
+        .watermark {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 260px;
+            height: auto;
+            opacity: 0.15;
+            z-index: -1;
+            pointer-events: none;
+            user-select: none;
+        }
+        .watermark img { width: 100%; height: auto; display: block; }
 
-    {{-- Footer --}}
-    <div class="mt-8 pt-6 border-t border-[var(--color-border)] text-center text-sm text-[var(--color-text-muted)]">
-        <p>Dicetak otomatis oleh sistem GENTA Pangan Banten</p>
-    </div>
-</div>
-@endsection
+        .footer {
+            margin-top: 16px;
+            font-size: 10px;
+            color: #555;
+            text-align: center;
+            border-top: 1px solid #ccc;
+            padding-top: 8px;
+        }
+
+        @media print { .no-print { display: none; } body { margin: 0; } }
+    </style>
+</head>
+<body>
+    <div class="watermark"><img src="{{ asset('logo.png') }}" alt="Watermark"></div>
+    <div class="no-print"><button class="btn" onclick="window.print()">Cetak / Simpan PDF</button> <button class="btn" onclick="window.history.back()">Kembali</button></div>
+
+    <h1 class="header-title">Laporan Anomali CCTV</h1>
+    <p class="header-sub">GENTA Pangan Banten</p>
+    <p class="header-meta">
+        Periode: {{ $startDate ? \Carbon\Carbon::parse($startDate)->format('d/m/Y') : 'Awal' }} - {{ $endDate ? \Carbon\Carbon::parse($endDate)->format('d/m/Y') : 'Sekarang' }} |
+        Dicetak: {{ now()->format('d/m/Y H:i') }}
+    </p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>No</th>
+                <th>Tanggal</th>
+                <th>CCTV</th>
+                <th>Dapur</th>
+                <th>Area/Kamera</th>
+                <th>Deskripsi</th>
+                <th>Dilaporkan</th>
+            </tr>
+        </thead>
+        <tbody>
+            @php $no = 1; @endphp
+            @forelse ($anomalies as $anomaly)
+            <tr>
+                <td>{{ $no++ }}</td>
+                <td>{{ $anomaly->created_at->format('d/m/Y H:i') }}</td>
+                <td>{{ $anomaly->cctv->display_name }}</td>
+                <td>{{ $anomaly->cctv->dapur->nama }}</td>
+                <td>{{ $anomaly->cctv->section ?? '-' }} / Cam {{ $anomaly->cctv->camera_number ?? '-' }}</td>
+                <td class="max-w-xs">{{ $anomaly->description }}</td>
+                <td>{{ $anomaly->admin->name }}</td>
+            </tr>
+            @empty
+            <tr>
+                <td colspan="7" style="padding: 40px 0; text-align: center; color: #666;">Tidak ada anomali pada periode yang dipilih</td>
+            </tr>
+            @endforelse
+        </tbody>
+    </table>
+
+    <p class="footer">Dicetak otomatis oleh sistem GENTA Pangan Banten</p>
+
+    <script>window.addEventListener('load', () => setTimeout(() => window.print(), 300));</script>
+</body>
+</html>

@@ -1,86 +1,83 @@
-@extends('layouts.app', ['pageTitle' => 'Login'])
+@extends('layouts.base', ['pageTitle' => 'Login', 'mainClass' => 'flex items-center justify-center px-4 py-4 sm:py-8'])
 
 @section('content')
-<div class="min-h-screen flex items-center justify-center bg-[var(--color-background)] px-4 py-12">
-    <div class="w-full max-w-md">
-        <div class="card p-8 sm:p-10">
-            <div class="text-center mb-10">
-                <img src="{{ asset('logo.png') }}" alt="GENTA Banten" class="w-16 h-16 object-contain mx-auto mb-5">
-                <h1 class="text-4xl font-bold text-[var(--color-secondary)] tracking-tight">GENTA <span class="text-[var(--color-primary)]">Banten</span></h1>
-                <p class="text-[var(--color-text-muted)] mt-3 text-lg">Masuk ke akun Anda untuk melanjutkan</p>
+<div class="w-full max-w-md bg-base-100 border border-[var(--color-border)] shadow-lg p-5 sm:p-8">
+    <div class="text-center mb-5">
+        <img src="{{ asset('logo.png') }}" alt="GENTA Banten" class="w-12 h-12 object-contain mx-auto mb-3">
+        <h1 class="text-2xl sm:text-3xl font-bold text-[var(--color-secondary)] tracking-tight">GENTA <span class="text-[var(--color-primary)]">Banten</span></h1>
+        <p class="text-[var(--color-text-muted)] mt-1 text-sm sm:text-base">Masuk ke akun Anda untuk melanjutkan</p>
+    </div>
+
+    <form method="POST" action="{{ route('login') }}" class="space-y-4" x-data="loginForm" @submit="loading = true">
+        @csrf
+
+        <div>
+            <label for="email" class="block text-sm font-medium text-[var(--color-secondary)] mb-1.5">Email</label>
+            <div class="relative">
+                <input id="email" type="email" name="email" value="{{ old('email') }}" required autocomplete="email"
+                       class="input input-bordered w-full rounded-xl py-3.5 pl-10 pr-4 text-sm text-[var(--color-text)] placeholder:text-[var(--color-text-muted)]/60 transition-all duration-200 min-h-12 {{ $errors->has('email') ? 'input-error' : '' }}" placeholder="Masukkan email Anda" autofocus>
+                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[var(--color-text-muted)]">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                    </svg>
+                </div>
             </div>
-
-            <form method="POST" action="{{ route('login') }}" class="space-y-6" x-data="loginForm" @submit="loading = true">
-                @csrf
-
-                <div>
-                    <label for="email" class="block text-sm font-medium text-[var(--color-secondary)] mb-2">Email</label>
-                    <div class="relative">
-                        <input id="email" type="email" name="email" value="{{ old('email') }}" required autocomplete="email"
-                               class="input input-bordered w-full rounded-xl px-4 py-3.5 pl-11 text-sm text-[var(--color-text)] placeholder:text-[var(--color-text-muted)]/60 transition-all duration-200 min-h-12 {{ $errors->has('email') ? 'input-error' : '' }}" placeholder="Masukkan email Anda" autofocus>
-                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[var(--color-text-muted)]">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
-                            </svg>
-                        </div>
-                    </div>
-                    @error('email')
-                        <p class="mt-2 text-sm text-red-600 flex items-center gap-1.5">
-                            <svg class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 11-2 0 1 1 0 012 0z" clip-rule="evenodd"></path></svg>
-                            <span>{{ $message }}</span>
-                        </p>
-                    @enderror
-                </div>
-
-                <div>
-                    <label for="password" class="block text-sm font-medium text-[var(--color-secondary)] mb-2">Password</label>
-                    <div class="relative">
-                        <input id="password" :type="showPassword ? 'text' : 'password'" name="password" required autocomplete="current-password"
-                               class="input input-bordered w-full rounded-xl px-4 py-3.5 pl-11 pr-12 text-sm text-[var(--color-text)] placeholder:text-[var(--color-text-muted)]/60 transition-all duration-200 min-h-12 {{ $errors->has('password') ? 'input-error' : '' }}" placeholder="Masukkan password">
-                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[var(--color-text-muted)]">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 11-8 0v4h8z"></path>
-                            </svg>
-                        </div>
-                        <button type="button" @click="showPassword = !showPassword" class="absolute inset-y-0 right-0 pr-3.5 flex items-center" aria-label="Toggle password visibility">
-                            <svg x-show="!showPassword" class="w-5 h-5 text-[var(--color-text-muted)] hover:text-[var(--color-secondary)] transition-colors duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
-                            </svg>
-                            <svg x-show="showPassword" class="w-5 h-5 text-[var(--color-text-muted)] hover:text-[var(--color-secondary)] transition-colors duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L3 3m0 0l18 18"></path>
-                            </svg>
-                        </button>
-                    </div>
-                    @error('password')
-                        <p class="mt-2 text-sm text-red-600 flex items-center gap-1.5">
-                            <svg class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 11-2 0 1 1 0 012 0z" clip-rule="evenodd"></path></svg>
-                            <span>{{ $message }}</span>
-                        </p>
-                    @enderror
-                </div>
-
-                <div class="flex items-center justify-between">
-                    <label class="flex items-center gap-3 cursor-pointer">
-                        <input type="checkbox" name="remember" class="checkbox checkbox-primary" aria-describedby="remember-desc">
-                        <span id="remember-desc" class="text-sm text-[var(--color-text-muted)]">Ingat saya</span>
-                    </label>
-                    <a href="{{ route('password.request') }}" class="text-sm text-[var(--color-primary)] hover:text-[var(--color-primary-dark)] font-medium transition-colors hover:underline">
-                        Lupa Password?
-                    </a>
-                </div>
-
-                <button type="submit" id="loginBtn" :disabled="loading" :aria-busy="loading" class="btn btn-primary w-full py-3.5 text-base font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-all">
-                    Masuk
-                </button>
-            </form>
-
-            <div class="mt-8 text-center">
-                <p class="text-sm text-[var(--color-text-muted)]">
-                    Hanya admin yang bisa mendaftarkan user
+            @error('email')
+                <p class="mt-2 text-sm text-red-600 flex items-center gap-1.5">
+                    <svg class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 11-2 0 1 1 0 012 0z" clip-rule="evenodd"></path></svg>
+                    <span>{{ $message }}</span>
                 </p>
-            </div>
+            @enderror
         </div>
+
+        <div>
+            <label for="password" class="block text-sm font-medium text-[var(--color-secondary)] mb-1.5">Password</label>
+            <div class="relative">
+                <input id="password" :type="showPassword ? 'text' : 'password'" name="password" required autocomplete="current-password"
+                       class="input input-bordered w-full rounded-xl py-3.5 pl-10 pr-12 text-sm text-[var(--color-text)] placeholder:text-[var(--color-text-muted)]/60 transition-all duration-200 min-h-12 {{ $errors->has('password') ? 'input-error' : '' }}" placeholder="Masukkan password">
+                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[var(--color-text-muted)]">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 11-8 0v4h8z"></path>
+                    </svg>
+                </div>
+                <button type="button" @click="showPassword = !showPassword" class="absolute inset-y-0 right-0 pr-3.5 flex items-center" aria-label="Toggle password visibility">
+                    <svg x-show="!showPassword" class="w-5 h-5 text-[var(--color-text-muted)] hover:text-[var(--color-secondary)] transition-colors duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                    </svg>
+                    <svg x-show="showPassword" class="w-5 h-5 text-[var(--color-text-muted)] hover:text-[var(--color-secondary)] transition-colors duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L3 3m0 0l18 18"></path>
+                    </svg>
+                </button>
+            </div>
+            @error('password')
+                <p class="mt-2 text-sm text-red-600 flex items-center gap-1.5">
+                    <svg class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 11-2 0 1 1 0 012 0z" clip-rule="evenodd"></path></svg>
+                    <span>{{ $message }}</span>
+                </p>
+            @enderror
+        </div>
+
+        <div class="flex items-center justify-between">
+            <label class="flex items-center gap-3 cursor-pointer">
+                <input type="checkbox" name="remember" class="checkbox checkbox-primary" aria-describedby="remember-desc">
+                <span id="remember-desc" class="text-sm text-[var(--color-text-muted)]">Ingat saya</span>
+            </label>
+            <a href="{{ route('password.request') }}" class="text-sm text-[var(--color-primary)] hover:text-[var(--color-primary-dark)] font-medium transition-colors hover:underline">
+                Lupa Password?
+            </a>
+        </div>
+
+        <button type="submit" id="loginBtn" :disabled="loading" :aria-busy="loading" class="btn btn-primary w-full py-3 text-sm sm:text-base font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-all">
+            Masuk
+        </button>
+    </form>
+
+    <div class="mt-6 text-center">
+        <p class="text-xs sm:text-sm text-[var(--color-text-muted)]">Hanya admin yang bisa mendaftarkan user</p>
+        <a href="{{ route('home') }}" class="inline-flex items-center gap-1 mt-2 text-xs sm:text-sm text-[var(--color-primary)] hover:text-[var(--color-primary-dark)] font-medium transition-colors">
+            <x-heroicon name="arrow-left" class="h-3 w-3 sm:h-4 sm:w-4" /> Kembali ke Beranda
+        </a>
     </div>
 </div>
 @endsection

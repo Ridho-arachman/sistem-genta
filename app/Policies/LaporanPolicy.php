@@ -9,12 +9,12 @@ class LaporanPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasRole(['admin', 'manajerial', 'pengawas', 'kepala_dapur']);
+        return $user->hasRole(['admin', 'pimpinan', 'pengawas', 'kepala_dapur']);
     }
 
     public function view(User $user, Laporan $laporan): bool
     {
-        if ($user->isAdmin() || $user->isManajerial() || $user->isKepalaDapur()) {
+        if ($user->isAdmin() || $user->isPimpinan() || $user->isKepalaDapur()) {
             return true;
         }
 
@@ -23,7 +23,7 @@ class LaporanPolicy
 
     public function create(User $user): bool
     {
-        return $user->hasRole(['admin', 'manajerial', 'pengawas']);
+        return $user->hasRole(['admin', 'pengawas']);
     }
 
     public function update(User $user, Laporan $laporan): bool

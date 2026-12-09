@@ -66,18 +66,19 @@ test('pengawas cannot access pengawas dashboard via web', function () {
         ->assertSessionHasErrors('email');
 });
 
-test('manajerial can access manajerial dashboard', function () {
-    $manajerial = User::factory()->create(['role' => 'manajerial', 'password' => bcrypt('password123')]);
+test('pimpinan can access pimpinan dashboard', function () {
+    $pimpinan = User::factory()->create(['role' => 'pimpinan', 'password' => bcrypt('password123')]);
 
-    $this->actingAs($manajerial)
-        ->get(route('manajerial.dashboard'))
+    $this->actingAs($pimpinan)
+        ->get(route('pimpinan.dashboard'))
         ->assertOk();
 });
 
 test('kepala_dapur can access kepala-dapur dashboard', function () {
     $kepalaDapur = User::factory()->create(['role' => 'kepala_dapur', 'password' => bcrypt('password123')]);
 
-    $this->actingAs($kepalaDapur)
+    $this->withHeaders(['User-Agent' => 'GentaCapacitor'])
+        ->actingAs($kepalaDapur)
         ->get(route('kepala-dapur.dashboard'))
         ->assertOk();
 });
@@ -87,6 +88,53 @@ test('pengawas cannot access admin dashboard via web', function () {
 
     $this->actingAs($pengawas)
         ->get(route('admin.dashboard'))
+        ->assertRedirect(route('login'))
+        ->assertSessionHasErrors('email');
+});
+
+test('pengawas can access pengawas dashboard via app', function () {
+    $pengawas = User::factory()->create(['role' => 'pengawas', 'password' => bcrypt('password123')]);
+
+    $this->withHeaders(['User-Agent' => 'GentaCapacitor'])
+        ->actingAs($pengawas)
+        ->get(route('pengawas.dashboard'))
+        ->assertOk();
+});
+
+test('kepala dapur can access dashboard via app', function () {
+    $kepala = User::factory()->create(['role' => 'kepala_dapur', 'password' => bcrypt('password123')]);
+
+    $this->withHeaders(['User-Agent' => 'GentaCapacitor'])
+        ->actingAs($kepala)
+        ->get(route('kepala-dapur.dashboard'))
+        ->assertOk();
+});
+
+test('kepala dapur cannot access dashboard via web', function () {
+    $kepala = User::factory()->create(['role' => 'kepala_dapur', 'password' => bcrypt('password123')]);
+
+    $this->actingAs($kepala)
+        ->get(route('kepala-dapur.dashboard'))
+        ->assertRedirect(route('login'))
+        ->assertSessionHasErrors('email');
+});
+
+test('admin cannot access admin dashboard via app', function () {
+    $admin = User::factory()->create(['role' => 'admin', 'password' => bcrypt('password123')]);
+
+    $this->withHeaders(['User-Agent' => 'GentaCapacitor'])
+        ->actingAs($admin)
+        ->get(route('admin.dashboard'))
+        ->assertRedirect(route('login'))
+        ->assertSessionHasErrors('email');
+});
+
+test('pimpinan cannot access pimpinan dashboard via app', function () {
+    $pimpinan = User::factory()->create(['role' => 'pimpinan', 'password' => bcrypt('password123')]);
+
+    $this->withHeaders(['User-Agent' => 'GentaCapacitor'])
+        ->actingAs($pimpinan)
+        ->get(route('pimpinan.dashboard'))
         ->assertRedirect(route('login'))
         ->assertSessionHasErrors('email');
 });

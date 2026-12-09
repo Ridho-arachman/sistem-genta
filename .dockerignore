@@ -7,11 +7,12 @@ storage/framework/cache/data/*
 storage/framework/sessions/*
 storage/framework/views/*
 storage/backups
-bootstrap/cache/
 .env
 .env.*
 !.env.example
-docker/*/k8s/app-secret.env
+k8s/**/app-secret.env
 .git
 .github
 mediamtx.yml
+public/hot
+storage/*.key

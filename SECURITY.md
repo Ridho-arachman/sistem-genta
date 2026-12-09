@@ -12,7 +12,16 @@
 - Soft delete user; `Auth::attempt` menolak `trashed()` dengan pesan generik "Email atau password salah" (tidak membedakan email tidak ada vs akun nonaktif, mencegah email enumeration). Gagal login dicatat ke `Log::warning('Login gagal')` dengan email + IP.
 
 ## Otorisasi
-Middleware `role:<admin|manajerial|pengawas|kepala_dapur>` (`RoleMiddleware`) + `canAccessDapur()` (untuk detail dapur/CCTV). Policy: `LaporanPolicy`, `CctvAnomalyReportPolicy`. Tidak ada auto-superadmin: admin tetap harus melewati route yang didaftarkan.
+Middleware `role:<admin|pimpinan|pengawas|kepala_dapur|humas|sdm|organisasi|mitra>` (`RoleMiddleware`) + `canAccessDapur()` (untuk detail dapur/CCTV). Alias `role:divisi` mencakup keempat peran divisi (humas/sdm/organisasi/mitra). Policy: `LaporanPolicy`, `CctvAnomalyReportPolicy`. Tidak ada auto-superadmin: admin tetap harus melewati route yang didaftarkan.
+
+### Izin modul (SSO-modul)
+Akses ke tiap modul web difiatkan oleh izin `module.*` (`module.users`, `module.dapur`, `module.cctv`, `module.cctv_anomalies`, `module.reports`, `module.settings`, `module.berita`, `module.pegawai`, `module.organisasi`) via Spatie `laravel-permission`, bukan sekadar role. Portal (`/portal`) menampilkan hanya kartu yang diizinkan; akses ke route modul tanpa izin → 403. `users.role` tetap digunakan untuk gate platform dan scope dapur.
+
+### Peran divisi SSO
+Role `humas` → `module.berita`, `sdm` → `module.pegawai`, `organisasi` → `module.organisasi`, `mitra` → `module.dapur` (dibatasi policy Mitra). Keempat role divisi hanya boleh mengakses web/desktop; `pengawas`/`kepala_dapur` tetap mobile-only dan `admin`/`pimpinan` tetap web-only.
+
+### Jaring pengaman
+Sistem menolak perubahan yang membuat tidak ada satu pun akun dengan izin `module.users` (minimal satu admin yang dapat mengelola pengguna). Modul baru tidak otomatis melekat ke admin — harus diberi izin secara eksplisit. Cache izin Spatie dibersihkan (`cache:clear`) saat deploy/update permission agar tidak basi.
 
 ## Data & input
 - Eloquent (parameterisasi) untuk semua query. Raw query hanya di health check job (durasi) dan debug sesekali.

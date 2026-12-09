@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Api\MobileController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\BeritaController;
 use App\Http\Controllers\CctvAnomalyReportController;
 use App\Http\Controllers\CctvController;
 use App\Http\Controllers\DapurController;
@@ -10,11 +11,14 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InspeksiController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LaporanController;
-use App\Http\Controllers\SpWarningController;
+use App\Http\Controllers\PortalController;
+use App\Http\Controllers\RuangKerjaController;
 use Illuminate\Support\Facades\Route;
 
 // ==================== LANDING & AUTH ====================
 Route::get('/', [LandingController::class, 'home'])->name('home');
+
+Route::get('/portal', [PortalController::class, 'index'])->middleware('auth')->name('portal');
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:auth');
@@ -26,10 +30,13 @@ Route::get('/reset-password/{token}', [AuthController::class, 'showResetForm'])-
 Route::post('/reset-password', [AuthController::class, 'reset'])->name('password.update')->middleware('throttle:auth');
 
 // ==================== PROTECTED ROUTES ====================
-Route::middleware(['auth', 'restrict.pengawas', 'throttle:web'])->group(function () {
+Route::middleware(['auth', 'restrict.platform', 'throttle:web'])->group(function () {
 
     // Dashboard - redirect per peran
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Portal launcher (wajib login, dipaksa platform lewat restrict.platform)
+    Route::get('/portal', [PortalController::class, 'index'])->name('portal');
 
     // ==================== ADMIN ====================
     Route::middleware(['role:admin'])->prefix('admin')->name('admin.')->group(function () {
@@ -37,6 +44,7 @@ Route::middleware(['auth', 'restrict.pengawas', 'throttle:web'])->group(function
 
         // Users
         Route::get('users', [AdminController::class, 'users'])->name('users');
+        Route::get('users/export', [AdminController::class, 'exportUsers'])->name('users.export');
         Route::get('users/create', [AdminController::class, 'createUser'])->name('users.create');
         Route::post('users', [AdminController::class, 'storeUser'])->name('users.store');
         Route::get('users/{user}/edit', [AdminController::class, 'editUser'])->name('users.edit');
@@ -48,23 +56,19 @@ Route::middleware(['auth', 'restrict.pengawas', 'throttle:web'])->group(function
         Route::post('users/{id}/restore', [AdminController::class, 'restoreUser'])->name('users.restore');
         Route::delete('users/{id}/force', [AdminController::class, 'forceDeleteUser'])->name('users.force');
 
-        // SP Warnings
-        // export WAJIB sebelum resource: rute {sp_warning} akan menelan '/export' kalau urutannya sesudah
-        Route::get('sp-warnings/export', [SpWarningController::class, 'export'])->name('sp-warnings.export');
-        // edit tidak ada: controller hanya mengubah status lewat update
-        Route::resource('sp-warnings', SpWarningController::class)->names('sp-warnings')->except(['edit']);
-
         // CCTV Anomaly Reports
         Route::get('cctv-anomalies/export', [CctvAnomalyReportController::class, 'export'])->name('cctv-anomalies.export');
         // edit & destroy tidak ada di controller
-        Route::resource('cctv-anomalies', CctvAnomalyReportController::class)->names('cctv-anomalies')->except(['edit', 'destroy']);
+        Route::resource('cctv-anomalies', CctvAnomalyReportController::class)->names('cctv-anomalies')->except(['edit', 'destroy', 'update']);
 
         // Dapur (full CRUD + arsip)
+        Route::get('dapurs/export', [DapurController::class, 'export'])->name('dapurs.export');
         Route::get('dapurs/archive', [DapurController::class, 'archive'])->name('dapurs.archive');
         Route::post('dapurs/{id}/restore', [DapurController::class, 'restore'])->name('dapurs.restore');
         Route::resource('dapurs', DapurController::class)->names('dapurs');
 
         // CCTV (full CRUD + arsip)
+        Route::get('cctvs/export', [CctvController::class, 'export'])->name('cctvs.export');
         Route::get('cctvs/archive', [CctvController::class, 'archive'])->name('cctvs.archive');
         Route::post('cctvs/{id}/restore', [CctvController::class, 'restore'])->name('cctvs.restore');
         Route::get('cctvs/monitoring', function () {
@@ -73,9 +77,9 @@ Route::middleware(['auth', 'restrict.pengawas', 'throttle:web'])->group(function
         Route::resource('cctvs', CctvController::class)->names('cctvs');
 
         // Laporan Pengawasan
+        Route::get('laporan/export', [LaporanController::class, 'export'])->name('laporan.export');
         Route::get('laporan', [LaporanController::class, 'index'])->name('laporan.index');
         Route::get('laporan/{laporan}', [LaporanController::class, 'show'])->name('laporan.show');
-        Route::put('laporan/{laporan}', [LaporanController::class, 'update'])->name('laporan.update');
 
         // Inspeksi (monitor & export)
         Route::get('inspeksi', [InspeksiController::class, 'index'])->name('inspeksi.index');
@@ -101,6 +105,7 @@ Route::middleware(['auth', 'restrict.pengawas', 'throttle:web'])->group(function
         Route::get('inspeksi/create', [InspeksiController::class, 'create'])->name('inspeksi.create');
 
         // Laporan Pengawasan
+        Route::get('laporan/export', [LaporanController::class, 'export'])->name('laporan.export');
         Route::get('laporan', [LaporanController::class, 'indexPengawas'])->name('laporan.index');
         Route::get('laporan/{laporan}', [LaporanController::class, 'show'])->name('laporan.show');
         Route::post('laporan', [LaporanController::class, 'store'])->name('laporan.store');
@@ -112,15 +117,17 @@ Route::middleware(['auth', 'restrict.pengawas', 'throttle:web'])->group(function
         Route::put('settings/profile', [AuthController::class, 'updatePassword'])->name('settings.profile.update')->middleware('throttle:auth');
     });
 
-    // ==================== MANAJERIAL (READ ONLY) ====================
-    Route::middleware(['role:manajerial'])->prefix('manajerial')->name('manajerial.')->group(function () {
-        Route::get('dashboard', [DashboardController::class, 'manajerial'])->name('dashboard');
+    // ==================== PIMPINAN (READ ONLY) ====================
+    Route::middleware(['role:pimpinan'])->prefix('pimpinan')->name('pimpinan.')->group(function () {
+        Route::get('dashboard', [DashboardController::class, 'pimpinan'])->name('dashboard');
 
-        // Dapur (read only)
+        // Dapur (read only + export)
+        Route::get('dapurs/export', [DapurController::class, 'export'])->name('dapurs.export');
         Route::get('dapurs', [DapurController::class, 'index'])->name('dapurs.index');
         Route::get('dapurs/{dapur}', [DapurController::class, 'show'])->name('dapurs.show');
 
-        // CCTV (read only)
+        // CCTV (read only + export)
+        Route::get('cctvs/export', [CctvController::class, 'export'])->name('cctvs.export');
         Route::get('cctvs', [CctvController::class, 'index'])->name('cctvs.index');
         Route::get('cctvs/{cctv}', [CctvController::class, 'show'])->name('cctvs.show');
 
@@ -130,19 +137,14 @@ Route::middleware(['auth', 'restrict.pengawas', 'throttle:web'])->group(function
         Route::get('cctv-anomalies', [CctvAnomalyReportController::class, 'index'])->name('cctv-anomalies.index');
         Route::get('cctv-anomalies/{anomaly}', [CctvAnomalyReportController::class, 'show'])->name('cctv-anomalies.show');
 
-        // SP Warnings (read - receive copy)
-        Route::get('sp-warnings', [SpWarningController::class, 'index'])->name('sp-warnings.index');
-        Route::get('sp-warnings/{sp_warning}', [SpWarningController::class, 'show'])->name('sp-warnings.show');
+        // Laporan Pengawasan (read only + export)
+        Route::get('laporan/export', [LaporanController::class, 'export'])->name('laporan.export');
+        Route::get('laporan', [LaporanController::class, 'index'])->name('laporan.index');
+        Route::get('laporan/{laporan}', [LaporanController::class, 'show'])->name('laporan.show');
 
-        // Inspeksi (read + export)
-        Route::get('inspeksi', [InspeksiController::class, 'index'])->name('inspeksi.index');
-        Route::get('inspeksi/create', [InspeksiController::class, 'create'])->name('inspeksi.create');
+        // Inspeksi (read + export only)
         Route::get('inspeksi/export', [InspeksiController::class, 'export'])->name('inspeksi.export');
-
-        // Settings (read only)
-        Route::get('settings', function () {
-            return view('manajerial.settings');
-        })->name('settings');
+        Route::get('inspeksi', [InspeksiController::class, 'index'])->name('inspeksi.index');
     });
 
     // ==================== KEPALA DAPUR ====================
@@ -158,15 +160,35 @@ Route::middleware(['auth', 'restrict.pengawas', 'throttle:web'])->group(function
         Route::get('cctvs/{cctv}', [CctvController::class, 'show'])->name('cctvs.show');
 
         // CCTV Anomaly History (read only)
-        Route::get('cctv-anomalies', [CctvAnomalyReportController::class, 'index'])->name('cctv-anomalies.index');
-        Route::get('cctv-anomalies/{anomaly}', [CctvAnomalyReportController::class, 'show'])->name('cctv-anomalies.show');
-
         // Settings (read only)
         Route::get('settings', function () {
-            return view('kepala-dapur.settings');
+            return view('kepala-dapur.settings.index');
         })->name('settings');
+        Route::put('settings/profile', [AuthController::class, 'updatePassword'])->name('settings.profile.update')->middleware('throttle:auth');
     });
 });
+
+// ==================== RUANG KERJA DIVISI ====================
+Route::middleware(['auth', 'restrict.platform'])->prefix('ruang')->name('ruang.')->group(function () {
+    Route::get('{divisi}', [RuangKerjaController::class, 'show'])
+        ->where('divisi', 'humas|sdm|organisasi|mitra')
+        ->name('show');
+
+    // ==================== HUMAS BERITA ====================
+    Route::prefix('humas/berita')->name('humas.berita.')->group(function () {
+        Route::get('/', [BeritaController::class, 'index'])->name('index');
+        Route::get('/create', [BeritaController::class, 'create'])->name('create');
+        Route::post('/', [BeritaController::class, 'store'])->name('store');
+        Route::get('/{berita}', [BeritaController::class, 'show'])->name('show');
+        Route::get('/{berita}/edit', [BeritaController::class, 'edit'])->name('edit');
+        Route::put('/{berita}', [BeritaController::class, 'update'])->name('update');
+        Route::delete('/{berita}', [BeritaController::class, 'destroy'])->name('destroy');
+    });
+});
+
+// ==================== PUBLIC BERITA API (read-only, tanpa auth) ====================
+Route::get('/api/berita', [BeritaController::class, 'apiIndex'])->name('api.berita.index');
+Route::get('/berita/{slug}', [BeritaController::class, 'apiShow'])->name('api.berita.show');
 
 // ==================== MOBILE API (Sanctum) ====================
 Route::prefix('api/mobile')->middleware(['auth:sanctum', 'throttle:mobile'])->group(function () {

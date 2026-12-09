@@ -37,6 +37,7 @@ document.addEventListener('alpine:init', () => {
                 result = result.filter(
                     (d) =>
                         d.nama.toLowerCase().includes(q) ||
+                        (d.alamat && d.alamat.toLowerCase().includes(q)) ||
                         (d.wilayahPengawas && d.wilayahPengawas.toLowerCase().includes(q)) ||
                         (d.provinsi && d.provinsi.toLowerCase().includes(q)) ||
                         (d.kabupaten_kota && d.kabupaten_kota.toLowerCase().includes(q)) ||
@@ -63,5 +64,11 @@ document.addEventListener('alpine:init', () => {
         // Filter reaktif lewat getter; dipanggil dari @input/@change view.
         filterDapurs() {},
         applyFilters() {},
+
+        // Reset filter & pencarian ke default (kosong), daftar kembali ke semua.
+        resetFilters() {
+            this.searchQuery = '';
+            this.filter = { kabupaten_kota: '', kecamatan: '' };
+        },
     }));
 });

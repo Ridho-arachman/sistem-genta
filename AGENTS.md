@@ -162,10 +162,9 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 Aturan Laravel Boost di atas tetap berlaku. Dokumen proyek (root repo):
 
-- Produk & kode: `PRD.md`, `TRD.md`, `ARCHITECTURE.md`, `APP_FLOW.md`, `DATABASE.md`, `API.md`
-- Frontend & UX: `DESIGN_SYSTEM.md`, `RESPONSIVE.md`, `ERROR_STATES.md`, `PERFORMANCE.md`
-- Proses & kualitas: `TESTING.md`, `CODE_STYLE.md`, `ENV.md`, `SECURITY.md`, `IMPLEMENTATION_PLAN.md`
-- AI (belum ada fitur): `PROMPT_ENGINEERING.md`, `AI_EVALUATION_AND_BENCHMARKS.md`, `MEMORY_AND_CONTEXT.md`, `COST_AND_RATE_LIMITS.md`
+- Produk & kode: `PRD.md`, `ARCHITECTURE.md`, `APP_FLOW.md`, `DATABASE.md`, `API.md`
+- Frontend & UX: `DESIGN_SYSTEM.md`, `PERFORMANCE.md`
+- Proses & kualitas: `TESTING.md`, `CODE_STYLE.md`, `ENV.md`, `SECURITY.md`
 - Status: `CHANGELOG.md` (kebenaran perubahan), `TASKS.md` (backlog)
 
 `docs/` (modul lama, usang) dihapus 2026-11-18; sumber kebenaran tunggal adalah dokumen root di atas.

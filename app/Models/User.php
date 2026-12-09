@@ -7,18 +7,23 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
+use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, SoftDeletes;
+    use HasFactory, HasRoles, Notifiable, SoftDeletes;
 
     #[Hidden(['password', 'remember_token'])]
-    protected $fillable = ['name', 'email', 'password', 'role', 'registered_by', 'dapur_id', 'created_by', 'updated_by', 'deleted_by'];
+    protected $fillable = ['name', 'email', 'password', 'role', 'registered_by', 'dapur_id', 'kabupaten_kota', 'created_by', 'updated_by', 'deleted_by'];
+
+    /** Peran divisi SSO yang memakai aplikasi web/desktop. */
+    const DIVISI_ROLES = ['humas', 'sdm', 'organisasi', 'mitra'];
 
     protected $keyType = 'string';
 
@@ -109,10 +114,25 @@ class User extends Authenticatable
         return $this->belongsToMany(Dapur::class, 'dapur_user');
     }
 
+    public function beritas(): HasMany
+    {
+        return $this->hasMany(Berita::class, 'created_by');
+    }
+
+    public function pegawais(): HasMany
+    {
+        return $this->hasMany(Pegawai::class, 'created_by');
+    }
+
+    public function organisasis(): HasMany
+    {
+        return $this->hasMany(Organisasi::class, 'created_by');
+    }
+
     // Helper to get all dapur IDs user can access
     public function getAccessibleDapurIds(): array
     {
-        if ($this->isAdmin() || $this->isManajerial()) {
+        if ($this->isAdmin() || $this->isPimpinan()) {
             return Dapur::pluck('id')->toArray();
         }
 
@@ -121,7 +141,12 @@ class User extends Authenticatable
         }
 
         if ($this->isPengawas()) {
-            return $this->dapurs->pluck('id')->toArray();
+            $dapurIds = $this->dapurs->pluck('id')->toArray();
+            if ($this->kabupaten_kota) {
+                return array_values(array_intersect($dapurIds, Dapur::query()->where('kabupaten_kota', $this->kabupaten_kota)->pluck('id')->toArray()));
+            }
+
+            return $dapurIds;
         }
 
         return [];
@@ -130,7 +155,7 @@ class User extends Authenticatable
     // Check if user can access specific dapur
     public function canAccessDapur(string $dapurId): bool
     {
-        if ($this->isAdmin() || $this->isManajerial()) {
+        if ($this->isAdmin() || $this->isPimpinan()) {
             return true;
         }
 
@@ -147,9 +172,9 @@ class User extends Authenticatable
         return $this->role === 'pengawas';
     }
 
-    public function isManajerial(): bool
+    public function isPimpinan(): bool
     {
-        return $this->role === 'manajerial';
+        return $this->role === 'pimpinan';
     }
 
     public function isKepalaDapur(): bool
@@ -157,11 +182,60 @@ class User extends Authenticatable
         return $this->role === 'kepala_dapur';
     }
 
+    public function isHumas(): bool
+    {
+        return $this->role === 'humas';
+    }
+
+    public function isSdm(): bool
+    {
+        return $this->role === 'sdm';
+    }
+
+    public function isOrganisasi(): bool
+    {
+        return $this->role === 'organisasi';
+    }
+
+    public function isMitra(): bool
+    {
+        return $this->role === 'mitra';
+    }
+
+    public function isDivisi(): bool
+    {
+        return in_array($this->role, self::DIVISI_ROLES, true);
+    }
+
     public function hasRole(string|array $roles): bool
     {
         $roles = is_array($roles) ? $roles : [$roles];
 
         return in_array($this->role, $roles);
+    }
+
+    /**
+     * Cek izin modul (permission Spatie) untuk akses ke modul tertentu.
+     * Contoh: $user->hasModulePermission('module.dapur')
+     */
+    public function hasModulePermission(string $permission): bool
+    {
+        if (! $this->exists) {
+            return false;
+        }
+
+        return $this->hasPermissionTo($permission);
+    }
+
+    /**
+     * Daftar izin modul yang dimiliki user (nama permission yang diawali 'module.').
+     */
+    public function getModulePermissions(): array
+    {
+        return $this->getAllPermissions()
+            ->filter(fn ($p) => str_starts_with($p->name, 'module.'))
+            ->pluck('name')
+            ->toArray();
     }
 
     /**
@@ -197,7 +271,7 @@ class User extends Authenticatable
                 ? $this->dapurs->pluck('nama')->implode(', ')
                 : '-',
             'kepala_dapur' => $this->dapur_id ? 'Dapur sendiri' : '-',
-            'manajerial' => 'Dashboard & laporan',
+            'pimpinan' => 'Dashboard & laporan',
             default => '-',
         };
     }
@@ -208,7 +282,7 @@ class User extends Authenticatable
             'admin' => 'Admin',
             'pengawas' => 'Pengawas',
             'kepala_dapur' => 'Kepala Dapur',
-            'manajerial' => 'Pimpinan',
+            'pimpinan' => 'Pimpinan',
             default => ucfirst($this->role),
         };
     }

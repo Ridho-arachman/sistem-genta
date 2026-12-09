@@ -28,9 +28,9 @@ test('admin create anomaly report form without query string does not preselect',
 });
 
 test('non-admin cannot open anomaly report create form', function () {
-    $manajerial = User::factory()->create(['role' => 'manajerial']);
+    $pimpinan = User::factory()->create(['role' => 'pimpinan']);
 
-    $this->actingAs($manajerial)
+    $this->actingAs($pimpinan)
         ->get(route('admin.cctv-anomalies.create'))
         ->assertForbidden();
 });
@@ -43,7 +43,6 @@ test('admin tidak bisa membuat laporan anomali ganda kamera+deskripsi+severity s
     $payload = [
         'cctv_id' => $cctv->id,
         'description' => 'Gambar kabur, kemungkinan lens kotor.',
-        'severity' => 'rendah',
     ];
 
     $this->actingAs($admin)
@@ -60,8 +59,6 @@ test('admin tidak bisa membuat laporan anomali ganda kamera+deskripsi+severity s
     expect(CctvAnomalyReport::where('cctv_id', $cctv->id)
         ->where('admin_id', $admin->id)
         ->where('description', 'Gambar kabur, kemungkinan lens kotor.')
-        ->where('severity', 'rendah')
-        ->where('status', 'baru')
         ->whereDate('created_at', today())
         ->count())->toBe(1);
 });

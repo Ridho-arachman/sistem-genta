@@ -7,6 +7,7 @@ use App\Models\CctvAnomalyReport;
 use App\Models\User;
 use App\Services\CsvExport;
 use App\Services\FcmService;
+use App\Services\SimpleXlsxExport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -22,10 +23,39 @@ class CctvAnomalyReportController extends Controller
             'id' => (string) $cctv->id,
             'label' => $cctv->display_name,
             'dapur_name' => $cctv->dapur->nama,
+            'dapur_id' => (string) $cctv->dapur->id,
+            'kabupaten_kota' => $cctv->dapur->kabupaten_kota,
+            'kecamatan' => $cctv->dapur->kecamatan,
         ])->values();
+        $kabupatenKotas = collect(config('banten.kabupaten_kota'))->sort()->values();
+        $dapurs = Cctv::with('dapur')->get()->pluck('dapur')->unique('id')->map(fn ($d) => [
+            'id' => (string) $d->id,
+            'nama' => $d->nama,
+            'kecamatan' => $d->kecamatan,
+            'kabupaten_kota' => $d->kabupaten_kota,
+        ])->sortBy('nama')->values();
+
+        // Kecamatan yang punya dapur per kabupaten (dari data aktual CCTV/dapur)
+        $kecamatanByKabupaten = [];
+        foreach ($dapurs as $d) {
+            $kab = $d['kabupaten_kota'];
+            $kec = $d['kecamatan'];
+            if (! isset($kecamatanByKabupaten[$kab])) {
+                $kecamatanByKabupaten[$kab] = [];
+            }
+            if (! in_array($kec, $kecamatanByKabupaten[$kab])) {
+                $kecamatanByKabupaten[$kab][] = $kec;
+            }
+        }
+        foreach ($kecamatanByKabupaten as $kab => &$kecs) {
+            sort($kecs);
+        }
 
         return view('admin.cctv-anomalies.create', [
             'cctvs' => $cctvs,
+            'dapurs' => $dapurs,
+            'kabupatenKotas' => $kabupatenKotas,
+            'kecamatanByKabupaten' => $kecamatanByKabupaten,
             'cctvId' => $request->query('cctv_id'),
         ]);
     }
@@ -37,17 +67,14 @@ class CctvAnomalyReportController extends Controller
         $validated = $request->validate([
             'cctv_id' => ['required', 'exists:cctvs,id'],
             'description' => ['required', 'string'],
-            'severity' => ['required', 'in:rendah,sedang,tinggi'],
         ]);
 
         return DB::transaction(function () use ($validated) {
-            // Idempotensi: cegah laporan anomali ganda untuk CCTV+deskripsi+
-            // severity yang sama pada hari yang sama (double-click / retry admin).
+            // Idempotensi: cegah laporan anomali ganda untuk CCTV+deskripsi
+            // yang sama pada hari yang sama (double-click / retry admin).
             $existing = CctvAnomalyReport::where('cctv_id', $validated['cctv_id'])
                 ->where('admin_id', auth()->id())
                 ->where('description', $validated['description'])
-                ->where('severity', $validated['severity'])
-                ->where('status', 'baru')
                 ->whereDate('created_at', today())
                 ->lockForUpdate()
                 ->first();
@@ -61,48 +88,48 @@ class CctvAnomalyReportController extends Controller
                 'cctv_id' => $validated['cctv_id'],
                 'admin_id' => auth()->id(),
                 'description' => $validated['description'],
-                'severity' => $validated['severity'],
-                'status' => 'baru',
             ]);
 
-            // Notify manajerial
-            $this->notifyManajerial($anomaly);
+            // Notify pimpinan
+            $this->notifyPimpinan($anomaly);
 
             return redirect()->route('admin.cctv-anomalies.index')->with('status', 'Laporan anomali CCTV berhasil dibuat.');
         });
     }
 
-    // All roles (read-only for manajerial/kepala_dapur)
+    // All roles (read-only for pimpinan/kepala_dapur)
     public function index(Request $request)
     {
         $this->authorize('viewAny', CctvAnomalyReport::class);
 
-        $query = CctvAnomalyReport::with(['cctv.dapur', 'admin'])->latest();
+        // Load semua anomali (filtering dilakukan di sisi client via Alpine, URL bersih)
+        $anomalies = CctvAnomalyReport::with(['cctv.dapur', 'admin'])->latest()->get()->map(fn ($a) => [
+            'id' => $a->id,
+            'created_at' => $a->created_at->format('d/m/Y H:i'),
+            'created_at_raw' => $a->created_at->toISOString(),
+            'cctv' => [
+                'id' => $a->cctv->id,
+                'display_name' => $a->cctv->display_name,
+                'dapur' => [
+                    'id' => $a->cctv->dapur->id,
+                    'nama' => $a->cctv->dapur->nama,
+                    'kabupaten_kota' => $a->cctv->dapur->kabupaten_kota,
+                    'kecamatan' => $a->cctv->dapur->kecamatan,
+                ],
+                'section' => $a->cctv->section,
+                'camera_number' => $a->cctv->camera_number,
+            ],
+            'description' => $a->description,
+            'admin' => [
+                'name' => $a->admin->name,
+            ],
+        ])->values();
 
-        if ($request->filled('cctv_id')) {
-            $query->where('cctv_id', $request->cctv_id);
-        }
-
-        if ($request->filled('severity')) {
-            $query->where('severity', $request->severity);
-        }
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        }
-
-        if ($request->filled('start_date')) {
-            $query->whereDate('created_at', '>=', $request->start_date);
-        }
-
-        if ($request->filled('end_date')) {
-            $query->whereDate('created_at', '<=', $request->end_date);
-        }
-
-        $anomalies = $query->paginate(15)->withQueryString();
         $cctvs = Cctv::with('dapur')->get();
+        $kabupatenKotas = collect(config('banten.kabupaten_kota'))->sort()->values();
+        $kecamatans = config('banten.kecamatan') ?? [];
 
-        return view('admin.cctv-anomalies.index', compact('anomalies', 'cctvs'));
+        return view('admin.cctv-anomalies.index', compact('anomalies', 'cctvs', 'kabupatenKotas', 'kecamatans'));
     }
 
     public function show(string $cctv_anomaly)
@@ -114,21 +141,7 @@ class CctvAnomalyReportController extends Controller
         return view('admin.cctv-anomalies.show', compact('anomaly'));
     }
 
-    // Admin only: Update status
-    public function update(Request $request, CctvAnomalyReport $anomaly)
-    {
-        $this->authorize('update', $anomaly);
-
-        $validated = $request->validate([
-            'status' => ['required', 'in:baru,diproses,selesai'],
-        ]);
-
-        $anomaly->update($validated);
-
-        return redirect()->back()->with('status', 'Status anomali diperbarui.');
-    }
-
-    // Export for admin/manajerial
+    // Export for admin/pimpinan
     public function export(Request $request)
     {
         $this->authorize('export', CctvAnomalyReport::class);
@@ -137,14 +150,6 @@ class CctvAnomalyReportController extends Controller
 
         if ($request->filled('cctv_id')) {
             $query->where('cctv_id', $request->cctv_id);
-        }
-
-        if ($request->filled('severity')) {
-            $query->where('severity', $request->severity);
-        }
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
         }
 
         if ($request->filled('start_date')) {
@@ -168,43 +173,47 @@ class CctvAnomalyReportController extends Controller
             ]);
         }
 
-        // CSV
-        $csv = CsvExport::csv(
-            ['Tanggal', 'CCTV', 'Dapur', 'Area/Kamera', 'Deskripsi', 'Severity', 'Status', 'Dilaporkan Oleh'],
-            $anomalies->map(fn ($a) => [
-                $a->created_at->format('Y-m-d H:i:s'),
-                $a->cctv->nama,
-                $a->cctv->dapur->nama,
-                $a->cctv->section ?? '-',
-                $a->description,
-                ucfirst($a->severity),
-                ucfirst($a->status),
-                $a->admin->name,
-            ])
-        );
+        $rows = $anomalies->map(fn ($a) => [
+            $a->created_at->format('Y-m-d H:i:s'),
+            $a->cctv->nama,
+            $a->cctv->dapur->nama,
+            $a->cctv->section ?? '-',
+            $a->description,
+            $a->admin->name,
+        ]);
+        $header = ['Tanggal', 'CCTV', 'Dapur', 'Area/Kamera', 'Deskripsi', 'Dilaporkan Oleh'];
+
+        if ($format === 'xlsx') {
+            $xlsx = SimpleXlsxExport::generate($header, $rows, 'Anomali CCTV');
+
+            return response($xlsx)
+                ->header('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+                ->header('Content-Disposition', "attachment; filename=\"{$filename}.xlsx\"");
+        }
+
+        $csv = CsvExport::csv($header, $rows);
 
         return response($csv)
             ->header('Content-Type', 'text/csv')
             ->header('Content-Disposition', "attachment; filename=\"{$filename}.csv\"");
     }
 
-    private function notifyManajerial(CctvAnomalyReport $anomaly)
+    private function notifyPimpinan(CctvAnomalyReport $anomaly)
     {
-        $manajerials = User::where('role', 'manajerial')->get();
+        $pimpinans = User::where('role', 'pimpinan')->get();
 
-        foreach ($manajerials as $m) {
-            $this->fcm->sendToUser($m->id, [
+        foreach ($pimpinans as $pimpinan) {
+            $this->fcm->sendToUser($pimpinan->id, [
                 'title' => '🚨 Anomali CCTV Terdeteksi',
                 'body' => "CCTV {$anomaly->cctv->display_name} di {$anomaly->cctv->dapur->nama}: {$anomaly->description}",
                 'icon' => 'ic_stat_icon_config_sample',
-                'color' => $anomaly->severity === 'tinggi' ? '#ef4444' : '#f59e0b',
+                'color' => '#ef4444',
                 'sound' => 'default',
                 'click_action' => 'FLUTTER_NOTIFICATION_CLICK',
             ], [
                 'type' => 'cctv_anomaly',
                 'anomaly_id' => $anomaly->id,
                 'cctv_id' => $anomaly->cctv_id,
-                'severity' => $anomaly->severity,
                 'action_url' => "/cctv-anomalies/{$anomaly->id}",
             ]);
         }

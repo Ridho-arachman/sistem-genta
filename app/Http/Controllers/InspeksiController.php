@@ -18,7 +18,7 @@ class InspeksiController extends Controller
         if ($user->isPengawas()) {
             $query = Laporan::where('created_by', $user->id)->with('dapur');
         } else {
-            // Admin & Manajerial lihat semua
+            // Admin & Pimpinan lihat semua
             $query = Laporan::with('createdBy', 'dapur');
         }
 
@@ -50,7 +50,11 @@ class InspeksiController extends Controller
             return view('pengawas.inspeksi.index', compact('laporans', 'dapurs', 'selectedDapurId'));
         }
 
-        $prefix = $user->isAdmin() ? 'admin' : 'manajerial';
+        $prefix = match (true) {
+            $user->isAdmin() => 'admin',
+            $user->isPimpinan() => 'pimpinan',
+            default => 'pengawas',
+        };
 
         return view('admin.inspeksi.index', compact('laporans', 'dapurs'))
             ->with('indexRoute', "{$prefix}.inspeksi.index")
@@ -98,8 +102,30 @@ class InspeksiController extends Controller
 
         $laporans = $query->latest()->get();
         $filename = 'laporan-inspeksi-'.now()->format('Ymd_His');
+        $format = $request->get('format', 'xlsx');
 
-        if ($request->get('format') === 'xlsx') {
+        if ($format === 'pdf') {
+            // Group Laporan by Kabupaten/Kota -> Kecamatan -> Dapur for PDF report
+            $grouped = [];
+            foreach ($laporans as $laporan) {
+                $dapur = $laporan->dapur;
+                $kab = $dapur?->kabupaten_kota ?? '-';
+                $kec = $dapur?->kecamatan ?? '-';
+                $dapurNama = $dapur?->nama ?? '-';
+
+                if (! isset($grouped[$kab])) {
+                    $grouped[$kab] = [];
+                }
+                if (! isset($grouped[$kab][$kec])) {
+                    $grouped[$kab][$kec] = [];
+                }
+                $grouped[$kab][$kec][$dapurNama][] = $laporan;
+            }
+
+            return view('admin.inspeksi.print', compact('grouped', 'filename'));
+        }
+
+        if ($format === 'xlsx') {
             $exporter = new LaporanXlsxExport(
                 $request->start_date,
                 $request->end_date,

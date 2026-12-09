@@ -40,6 +40,9 @@ class AppServiceProvider extends ServiceProvider
         // Komponen reusable khusus halaman pengawas: <x-pengawas::page-heading>, dst.
         Blade::anonymousComponentPath(resource_path('views/pengawas/components'), 'pengawas');
 
+        // Komponen reusable khusus halaman kepala dapur: <x-kepala-dapur::page-heading>, dst.
+        Blade::anonymousComponentPath(resource_path('views/kepala-dapur/components'), 'kepala-dapur');
+
         // Jaga N+1: larang lazy loading Eloquent di non-produksi agar deteksi
         // dini saat pengembangan, bukan di produksi. View yang membaca relasi
         // belum di-eager load akan melempar LazyLoadingViolationException.

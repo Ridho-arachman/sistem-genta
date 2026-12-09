@@ -13,7 +13,7 @@ class CctvAnomalyReport extends Model
     /** @use HasFactory<CctvAnomalyReportFactory> */
     use HasFactory;
 
-    protected $fillable = ['cctv_id', 'admin_id', 'description', 'severity', 'status'];
+    protected $fillable = ['cctv_id', 'admin_id', 'description'];
 
     protected $keyType = 'string';
 

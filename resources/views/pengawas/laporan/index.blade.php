@@ -9,7 +9,7 @@
     <div class="card-body">
         {{-- Filter Form --}}
         <div class="bg-[var(--color-surface)] p-4 rounded-lg mb-6">
-            <form method="GET" action="{{ route('pengawas.laporan.index') }}" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <form id="laporanFilter" method="GET" action="{{ route('pengawas.laporan.index') }}" class="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div>
                     <label class="block text-sm font-medium text-[var(--color-text-muted)] mb-1">Dapur</label>
                     <select name="dapur_id" class="select select-bordered w-full">
@@ -62,7 +62,7 @@
                                 <td>{{ $laporan->created_at->format('d M Y') }}</td>
                                 <td>{{ $laporan->dapur->nama ?? 'Dapur' }}</td>
                                 <td>
-                                    <span class="badge {{ match($laporan->status) { 'diperiksa' => 'badge-success', 'temuan' => 'badge-error', 'tindak lanjut' => 'badge-warning', 'selesai' => 'badge-success', default => 'badge-info' } }}">{{ ucfirst($laporan->status) }}</span>
+                                    <span class="badge {{ match($laporan->status->value) { 'diperiksa' => 'badge-success', 'temuan' => 'badge-error', 'tindak lanjut' => 'badge-warning', 'selesai' => 'badge-success', default => 'badge-info' } }}">{{ ucfirst($laporan->status->value) }}</span>
                                 </td>
                                 <td>
                                     <a href="{{ route('pengawas.laporan.show', $laporan->id) }}" class="text-[var(--color-primary)] text-sm font-medium underline">Detail</a>

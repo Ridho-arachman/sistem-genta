@@ -1,7 +1,11 @@
 @extends('layouts.base', ['pageTitle' => $pageTitle ?? 'Pengawas Dashboard', 'bodyClass' => 'bg-[var(--color-background)] text-[var(--color-text)]'])
 
+@php
+    $isApp = str_contains(request()->header('User-Agent'), 'GentaCapacitor') || request()->cookie('capacitor_app') === '1';
+@endphp
+
 @section('header')
-@if (request()->cookie('capacitor_app'))
+@if ($isApp)
     <x-navbar-app
         :profile-route="'pengawas.settings'"
         brand-logo="icons/icon-512.png"
@@ -22,12 +26,12 @@
 @endsection
 
 @section('content')
-<main class="flex-1 pt-24 sm:pt-28 pb-20 sm:pb-0 px-4 sm:px-6 lg:px-8 min-w-0">
+<main class="flex-1 {{ $isApp ? 'pt-0' : 'pt-[64px]' }} pb-20 px-4 sm:px-6 lg:px-8 min-w-0">
     @yield('page_content')
 </main>
 
 <!-- Bottom Navigation (mobile only) -->
-<nav class="dock dock-sm fixed bottom-0 left-0 right-0 z-40 bg-base-100 shadow-[0_-2px_10px_rgba(0,0,0,0.05)] sm:hidden">
+<nav class="dock dock-sm fixed bottom-0 left-0 right-0 z-40 bg-base-100 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
     <a href="{{ route('pengawas.dashboard') }}" class="{{ request()->routeIs(['pengawas.dashboard', 'pengawas.dapurs.show']) ? 'dock-active text-primary' : 'text-[var(--color-text-muted)]' }}" data-page="home">
         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
         <span class="dock-label">Beranda</span>

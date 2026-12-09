@@ -18,16 +18,14 @@
             {{-- App Name Desktop --}}
             <x-admin::form-field label="Nama Aplikasi (Desktop/App)" name="app_name_desktop" required hint="Nama yang tampil di aplikasi desktop & mobile app">
                 <div class="relative">
-                    <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
-                    <input id="app_name_desktop" name="app_name_desktop" type="text" x-model="form.app_name_desktop" class="input input-bordered border border-[var(--color-border)] w-full pl-10" placeholder="Nama aplikasi untuk desktop & mobile app" required aria-required="true">
+                    <input id="app_name_desktop" name="app_name_desktop" type="text" x-model="form.app_name_desktop" class="input input-bordered border border-[var(--color-border)] w-full pl-3" placeholder="Nama aplikasi untuk desktop & mobile app" required aria-required="true">
                 </div>
             </x-admin::form-field>
 
             {{-- App Name Web --}}
             <x-admin::form-field label="Nama Instansi (Web)" name="app_name_web" required hint="Nama yang tampil di halaman web publik (title, header, footer)">
                 <div class="relative">
-                    <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
-                    <input id="app_name_web" name="app_name_web" type="text" x-model="form.app_name_web" class="input input-bordered border border-[var(--color-border)] w-full pl-10" placeholder="Nama instansi untuk web publik" required aria-required="true">
+                    <input id="app_name_web" name="app_name_web" type="text" x-model="form.app_name_web" class="input input-bordered border border-[var(--color-border)] w-full pl-3" placeholder="Nama instansi untuk web publik" required aria-required="true">
                 </div>
             </x-admin::form-field>
 
@@ -35,8 +33,7 @@
             <div class="lg:col-span-2">
                 <x-admin::form-field label="Tagline" name="app_tagline" hint="Deskripsi singkat yang tampil di footer dan meta tags">
                     <div class="relative">
-                        <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
-                        <input id="app_tagline" name="app_tagline" type="text" x-model="form.app_tagline" class="input input-bordered border border-[var(--color-border)] w-full pl-10" placeholder="Tagline aplikasi">
+                        <input id="app_tagline" name="app_tagline" type="text" x-model="form.app_tagline" class="input input-bordered border border-[var(--color-border)] w-full pl-3" placeholder="Tagline aplikasi">
                     </div>
                 </x-admin::form-field>
             </div>
@@ -86,8 +83,7 @@
             <div class="lg:col-span-2">
                 <x-admin::form-field label="Alamat Lengkap Kantor" name="office_address" hint="Alamat yang tampil di halaman kontak dan informasi publik — diisi otomatis saat memilih lokasi di peta">
                     <div class="relative">
-                        <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                        <textarea id="office_address" name="office_address" x-model="form.office_address" class="textarea textarea-bordered border border-[var(--color-border)] w-full pl-10 min-h-[100px] resize-y bg-[var(--color-surface)]" placeholder="Alamat lengkap kantor pusat (akan terisi otomatis dari peta)" readonly></textarea>
+                        <textarea id="office_address" name="office_address" x-model="form.office_address" class="textarea textarea-bordered border border-[var(--color-border)] w-full pl-3 min-h-[100px] resize-y bg-[var(--color-surface)]" placeholder="Alamat lengkap kantor pusat (akan terisi otomatis dari peta)" readonly></textarea>
                     </div>
                 </x-admin::form-field>
             </div>

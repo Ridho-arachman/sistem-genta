@@ -30,5 +30,12 @@
 - CCTV/MediaMTX dipaksa mati di env test; tidak boleh mengenai network nyata.
 - Jangan hapus/rename tes yang ada tanpa persetujuan.
 
+## Izin modul (Spatie)
+- Izin modul bernama `module.<modul>` (contoh `module.users`, `module.dapur`), guard `web`.
+- Cek akses di Blade: `@can('module.users')` / `auth()->user()->hasModulePermission('module.dapur')`.
+- Route web: gate pakai `role:<nama>` (gatekeeper platform) + `restrict.platform`; permission modul mengatur apa yang ditampilkan di portal dan disinkronkan via Manajemen Pengguna (`syncPermissions`).
+- Jangan sampai 0 akun punya `module.users` (jaring pengaman di `AdminController::guardLastUserAdmin`).
+- Cache izin dibersihkan saat deploy (`php artisan cache:clear`) agar permission basi tidak berlaku.
+
 ## Nama & konvensi domain
-Indonesia: `dapur`, `pengawas`, `kepala_dapur` (snake), `laporan`, `anomali`, `sp`. Inggris: nama teknis internal (`Cctv`, `StreamKey`, `HealthCheck`).
+Indonesia: `dapur`, `pengawas`, `kepala_dapur` (snake), `laporan`, `anomali`. Inggris: nama teknis internal (`Cctv`, `StreamKey`, `HealthCheck`).

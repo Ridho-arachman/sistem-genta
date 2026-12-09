@@ -6,6 +6,7 @@ use App\Models\Dapur;
 use App\Models\User;
 use App\Services\MediaMtxClient;
 use App\Services\RtspProbe;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -25,6 +26,30 @@ test('authenticated user can view cctv index', function () {
         ->get(route('admin.cctvs.index'))
         ->assertOk()
         ->assertSee('Daftar Monitor Kamera');
+});
+
+test('admin cctv index menampilkan tombol lihat detail dan laporan anomali', function () {
+    Cctv::factory()->count(3)->create(['dapur_id' => $this->dapur->id]);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.cctvs.index'))
+        ->assertOk()
+        ->assertSee('btn btn-sm btn-outline')
+        ->assertSee('btn btn-sm btn-error')
+        ->assertSee('Laporkan anomali');
+});
+
+test('admin cctv index filter by status', function () {
+    Cctv::factory()->create(['dapur_id' => $this->dapur->id, 'nama' => 'Kamera Online', 'status' => 'online']);
+    Cctv::factory()->create(['dapur_id' => $this->dapur->id, 'nama' => 'Kamera Offline', 'status' => 'offline']);
+    Cctv::factory()->create(['dapur_id' => $this->dapur->id, 'nama' => 'Kamera Maintenance', 'status' => 'maintenance']);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.cctvs.index', ['status' => 'offline']))
+        ->assertOk()
+        ->assertSee('Kamera Offline')
+        ->assertDontSee('Kamera Online')
+        ->assertDontSee('Kamera Maintenance');
 });
 
 test('admin can create cctv', function () {
@@ -49,6 +74,45 @@ test('admin can create cctv', function () {
     Queue::assertPushed(CctvHealthCheckJob::class, function ($job) {
         return $job->cctvId !== null;
     });
+});
+
+test('tidak boleh lebih dari 8 kamera aktif per dapur', function () {
+    Cctv::factory()->count(8)->create(['dapur_id' => $this->dapur->id]);
+
+    $response = $this->actingAs($this->admin)
+        ->post(route('admin.cctvs.store'), [
+            'dapur_id' => $this->dapur->id,
+            'nama' => 'Kamera Kesembilan',
+            'rtsp_url' => 'rtsp://admin:pass@192.168.1.100:554/stream',
+            'status' => 'online',
+        ]);
+
+    $response->assertSessionHasErrors('dapur_id');
+    $this->assertCount(8, Cctv::withoutGlobalScopes()->where('dapur_id', $this->dapur->id)->whereNull('deleted_at')->get());
+});
+
+test('nomor kamera maksimal 8', function () {
+    $this->actingAs($this->admin)
+        ->post(route('admin.cctvs.store'), [
+            'dapur_id' => $this->dapur->id,
+            'nama' => 'Kamera Nomor Tiga Belas',
+            'camera_number' => 13,
+            'status' => 'online',
+        ])
+        ->assertSessionHasErrors('camera_number');
+});
+
+test('bypass controller langsung DB masih ditolak trigger', function () {
+    Cctv::factory()->count(8)->create(['dapur_id' => $this->dapur->id]);
+
+    $this->expectException(QueryException::class);
+
+    Cctv::withoutGlobalScopes()->create([
+        'dapur_id' => $this->dapur->id,
+        'nama' => 'Kamera Bypass',
+        'rtsp_url' => 'rtsp://admin:pass@192.168.1.100:554/stream',
+        'status' => 'online',
+    ]);
 });
 
 test('pengawas cannot create cctv via web (mobile only)', function () {
