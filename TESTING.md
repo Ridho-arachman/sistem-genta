@@ -11,7 +11,8 @@ tests/Feature/    AuthTest, LoginRateLimitTest, CctvTest, CctvHealthCheckTest,
                  MediaMtxClientTest, DapurTest, LaporanTest, ExampleTest,
                  CctvAnomalyReportTest, PengawasSettingsTest,
                  RoleReadOnlyPageTest, MobileApiTest, InspeksiExportTest,
-                 AdminDashboardTest, UserSoftDeleteTest, NoLazyLoadingTest
+                 AdminDashboardTest, UserSoftDeleteTest, NoLazyLoadingTest,
+                 SsoModulTest
 tests/Unit/       ExampleTest
 tests/Pest.php, tests/TestCase.php
 ```
@@ -32,6 +33,7 @@ vendor/bin/pint --dirty --format agent   # wajib setelah ubah PHP
 - Halaman dapur create/edit render (config `banten`), dan pagination view list dapur.
 - Halaman role read-only (pimpinan/kepala-dapur) memakai view admin yang sama: link/aksi harus ber-prefix rute aktif, bukan `admin.*` (`RoleReadOnlyPageTest`).
 - Laporan: validasi, submit, list, ekspor.
+- SSO-modul (`SsoModulTest`): `/portal` butuh auth; portal hanya tampilkan kartu sesuai izin; gate modul (200/403); redirect intended setelah login; dashboard web → `/portal`; dashboard mobile → dashboard per role; jaring pengaman `module.users`; fail-closed bila user tanpa izin.
 
 ## Yang TIDAK ditest (jujur)
 - Halaman error custom 404/500 (belum dibuat).

@@ -12,7 +12,35 @@
 - Soft delete user; `Auth::attempt` menolak `trashed()` dengan pesan generik "Email atau password salah" (tidak membedakan email tidak ada vs akun nonaktif, mencegah email enumeration). Gagal login dicatat ke `Log::warning('Login gagal')` dengan email + IP.
 
 ## Otorisasi
-Middleware `role:<admin|pimpinan|pengawas|kepala_dapur>` (`RoleMiddleware`) + `canAccessDapur()` (untuk detail dapur/CCTV). Policy: `LaporanPolicy`, `CctvAnomalyReportPolicy`. Tidak ada auto-superadmin: admin tetap harus melewati route yang didaftarkan.
+Middleware `role:<admin|pimpinan|pengawas|kepala_dapur|humas|sdm|organisasi|mitra>` (`RoleMiddleware`) + `canAccessDapur()` (untuk detail dapur/CCTV). Alias `role:divisi` mencakup keempat peran divisi (humas/sdm/organisasi/mitra). Policy: `LaporanPolicy`, `CctvAnomalyReportPolicy`. Tidak ada auto-superadmin: admin tetap harus melewati route yang didaftarkan.
+
+### Izin modul (SSO-modul)
+Akses ke tiap modul web difiatkan oleh izin `module.*` (`module.users`, `module.dapur`, `module.cctv`, `module.cctv_anomalies`, `module.reports`, `module.settings`, `module.berita`, `module.pegawai`, `module.organisasi`) via Spatie `laravel-permission`, bukan sekadar role. Portal (`/portal`) menampilkan hanya kartu yang diizinkan; akses ke route modul tanpa izin → 403. `users.role` tetap digunakan untuk gate platform dan scope dapur.
+
+#### Matriks role × modul × data
+
+| Role | Modul | Data yang bisa dilihat | Gate |
+|------|-------|----------------------|------|
+| admin | Semua modul | Semua data semua modul | `can()` policy + `module.*` |
+| pimpinan | dapur, cctv, cctv_anomalies, reports | Semua dapur, semua CCTV, semua laporan | `can()` policy + `module.*` |
+| pengawas | reports | Laporan yang dibuat sendiri + dapur yang diassign | `can()` policy + `canAccessDapur()` |
+| kepala_dapur | dapur, cctv, settings | Dapur sendiri, CCTV dapur sendiri | `can()` policy + `canAccessDapur()` |
+| humas | berita | Berita yang dibuat sendiri + berita published | `BeritaPolicy` + status published |
+| sdm | pegawai | Semua pegawai + relasi pegawai-dapur | `PegawaiPolicy` + `PegawaiDapurPolicy` |
+| organisasi | organisasi | Semua unit organisasi + program pembinaan | `UnitOrganisasiPolicy` + `ProgramPembinaanPolicy` |
+| mitra | dapur | Dapur milik mitra sendiri saja | `DapurPolicy` + `canAccessDapur()` + `scopeForUser()` fail-closed |
+
+#### Kebijakan fail-closed
+- `Dapur::scopeForUser()`: user tanpa role yang dikenali (bukan admin/pimpinan/mitra/kepala_dapur/pengawas) menerima `whereIn('id', [])` → 0 baris, bukan semua.
+- User mitra hanya melihat dapur tempat `mitra_id` cocok dengan ID user mereka.
+- User tanpa izin modul (`module.*`) → 403 pada semua route modul tersebut.
+- API publik hanya menampilkan data dengan status `published`.
+
+### Peran divisi SSO
+Role `humas` → `module.berita`, `sdm` → `module.pegawai`, `organisasi` → `module.organisasi`, `mitra` → `module.dapur` (dibatasi policy Mitra). Keempat role divisi hanya boleh mengakses web/desktop; `pengawas`/`kepala_dapur` tetap mobile-only dan `admin`/`pimpinan` tetap web-only.
+
+### Jaring pengaman
+Sistem menolak perubahan yang membuat tidak ada satu pun akun dengan izin `module.users` (minimal satu admin yang dapat mengelola pengguna). Modul baru tidak otomatis melekat ke admin — harus diberi izin secara eksplisit. Cache izin Spatie dibersihkan (`cache:clear`) saat deploy/update permission agar tidak basi.
 
 ## Data & input
 - Eloquent (parameterisasi) untuk semua query. Raw query hanya di health check job (durasi) dan debug sesekali.

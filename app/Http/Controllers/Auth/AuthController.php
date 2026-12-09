@@ -58,12 +58,12 @@ class AuthController extends Controller
 
         // Aturan akses platform per role:
         // - pengawas & kepala_dapur: hanya via aplikasi mobile (Capacitor)
-        // - admin & pimpinan: hanya via web/desktop browser
+        // - admin, pimpinan & role divisi: hanya via web/desktop browser
         $isMobileApp = str_contains($request->header('User-Agent'), 'GentaCapacitor')
             || $request->cookies->get('capacitor_app') === '1';
 
         $appOnly = $user->isPengawas() || $user->isKepalaDapur();
-        $webOnly = $user->isAdmin() || $user->isPimpinan();
+        $webOnly = $user->isAdmin() || $user->isPimpinan() || $user->isDivisi();
 
         if ($appOnly && ! $isMobileApp) {
             Auth::logout();
