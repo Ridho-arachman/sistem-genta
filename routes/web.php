@@ -10,6 +10,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InspeksiController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\MitraDapurController;
 use App\Http\Controllers\OrganisasiController;
 use App\Http\Controllers\PortalController;
 use Illuminate\Support\Facades\Route;
@@ -185,6 +186,17 @@ Route::middleware(['auth', 'restrict.platform', 'throttle:web'])->group(function
         Route::get('/program/{program}/edit', [OrganisasiController::class, 'programEdit'])->name('program.edit');
         Route::put('/program/{program}', [OrganisasiController::class, 'programUpdate'])->name('program.update');
         Route::delete('/program/{program}', [OrganisasiController::class, 'programDestroy'])->name('program.destroy');
+    });
+
+    // ==================== MITRA ====================
+    Route::middleware(['role:mitra'])->prefix('mitra')->name('mitra.')->group(function () {
+        Route::get('dashboard', [DashboardController::class, 'mitra'])->name('dashboard');
+        Route::get('dapurs', [MitraDapurController::class, 'index'])->name('dapurs.index');
+        Route::get('dapurs/create', [MitraDapurController::class, 'create'])->name('dapurs.create');
+        Route::post('dapurs', [MitraDapurController::class, 'store'])->name('dapurs.store');
+        Route::get('dapurs/{dapur}', [MitraDapurController::class, 'show'])->name('dapurs.show');
+        Route::get('dapurs/{dapur}/edit', [MitraDapurController::class, 'edit'])->name('dapurs.edit');
+        Route::put('dapurs/{dapur}', [MitraDapurController::class, 'update'])->name('dapurs.update');
     });
 });
 
