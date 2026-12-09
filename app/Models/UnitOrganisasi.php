@@ -75,6 +75,7 @@ class UnitOrganisasi extends Model
     public function getTreeNameAttribute(): string
     {
         $indent = str_repeat('&nbsp;&nbsp;&nbsp;&nbsp;', $this->depth());
+
         return $indent.$this->nama;
     }
 
