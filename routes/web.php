@@ -191,14 +191,15 @@ Route::middleware(['auth', 'restrict.platform'])->prefix('ruang')->name('ruang.'
         Route::get('/', [PegawaiController::class, 'index'])->name('index');
         Route::get('/create', [PegawaiController::class, 'create'])->name('create');
         Route::post('/', [PegawaiController::class, 'store'])->name('store');
-        Route::get('/{pegawai}', [PegawaiController::class, 'show'])->name('show');
-        Route::get('/{pegawai}/edit', [PegawaiController::class, 'edit'])->name('edit');
-        Route::put('/{pegawai}', [PegawaiController::class, 'update'])->name('update');
-        Route::delete('/{pegawai}', [PegawaiController::class, 'destroy'])->name('destroy');
+        // static route WAJIB sebelum rute {pegawai} supaya '/import', '/export', '/template' tidak tertelan binding parameter
         Route::get('/import', [PegawaiController::class, 'importForm'])->name('import.form');
         Route::post('/import', [PegawaiController::class, 'import'])->name('import');
         Route::get('/export', [PegawaiController::class, 'export'])->name('export');
         Route::get('/template', [PegawaiController::class, 'downloadTemplate'])->name('template');
+        Route::get('/{pegawai}', [PegawaiController::class, 'show'])->name('show');
+        Route::get('/{pegawai}/edit', [PegawaiController::class, 'edit'])->name('edit');
+        Route::put('/{pegawai}', [PegawaiController::class, 'update'])->name('update');
+        Route::delete('/{pegawai}', [PegawaiController::class, 'destroy'])->name('destroy');
     });
 });
 
