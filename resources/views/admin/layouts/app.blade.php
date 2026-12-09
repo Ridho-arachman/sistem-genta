@@ -40,10 +40,15 @@
         ['label' => 'Data Dapur', 'route' => $user->dapur_id ? 'kepala-dapur.dapurs.show' : 'kepala-dapur.dapurs.index', 'icon' => 'home', 'params' => $user->dapur_id ? ['dapur' => $user->dapur_id] : [], 'match' => 'kepala-dapur.dapurs*'],
         ['label' => 'Monitoring CCTV', 'route' => 'kepala-dapur.cctvs.index', 'icon' => 'video', 'match' => 'kepala-dapur.cctvs*'],
     ];
+    $mitraMenuItems = [
+        $portalItem,
+        ['label' => 'Data Dapur', 'route' => 'mitra.dapurs.index', 'icon' => 'home', 'match' => 'mitra.dapurs*', 'permission' => 'module.dapur'],
+    ];
     $menuItems = match (true) {
         $user->isAdmin() => $adminMenuItems,
         $user->isPimpinan() => $pimpinanMenuItems,
         $user->isKepalaDapur() => $kepalaDapurMenuItems,
+        $user->isMitra() => $mitraMenuItems,
         default => [$portalItem],
     };
     $profileRoute = match (true) {

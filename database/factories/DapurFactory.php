@@ -24,6 +24,7 @@ class DapurFactory extends Factory
             'kecamatan' => $kecamatan,
             'kabupaten_kota' => $kabupatenKota,
             'provinsi' => config('banten.provinsi'),
+            'mitra_id' => null,
         ];
     }
 }

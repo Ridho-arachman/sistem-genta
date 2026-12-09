@@ -21,7 +21,9 @@ class DashboardController extends Controller
         $user = $request->user();
 
         return match (true) {
-            $user->isAdmin() || $user->isPimpinan() || $user->isDivisi() => redirect()->route('portal'),
+            $user->isAdmin() || $user->isPimpinan() => redirect()->route('portal'),
+            $user->isMitra() => redirect()->route('mitra.dapurs.index'),
+            $user->isDivisi() => redirect()->route('portal'),
             $user->isPengawas() => redirect()->route('pengawas.dashboard'),
             $user->isKepalaDapur() => redirect()->route('kepala-dapur.dashboard'),
             default => abort(403),

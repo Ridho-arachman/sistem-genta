@@ -45,8 +45,12 @@ class PortalController extends Controller
                 'icon' => 'building',
                 'description' => 'Kelola data dapur, wilayah, dan status operasional.',
                 'permission' => 'module.dapur',
-                'route' => $user->isPimpinan() ? 'pimpinan.dapurs.index' : 'admin.dapurs.index',
-                'match' => ['admin.dapurs*', 'pimpinan.dapurs*'],
+                'route' => match (true) {
+                    $user->isPimpinan() => 'pimpinan.dapurs.index',
+                    $user->isMitra() => 'mitra.dapurs.index',
+                    default => 'admin.dapurs.index',
+                },
+                'match' => ['admin.dapurs*', 'pimpinan.dapurs*', 'mitra.dapurs*'],
             ],
             [
                 'key' => 'cctv',

@@ -6,6 +6,7 @@ use Database\Factories\DapurFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -20,9 +21,11 @@ class Dapur extends Model
     protected $casts = [
         'deleted_at' => 'datetime',
         'deleted_by' => 'string',
+        'mitra_id' => 'string',
+        'status_verifikasi' => 'string',
     ];
 
-    protected $fillable = ['nama', 'alamat', 'map_embed_url', 'kecamatan', 'kabupaten_kota', 'provinsi'];
+    protected $fillable = ['nama', 'alamat', 'map_embed_url', 'kecamatan', 'kabupaten_kota', 'provinsi', 'mitra_id', 'status_verifikasi'];
 
     protected $keyType = 'string';
 
@@ -54,6 +57,11 @@ class Dapur extends Model
         return $this->hasMany(User::class);
     }
 
+    public function mitra(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'mitra_id');
+    }
+
     public function pengawas(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'dapur_user')
@@ -71,6 +79,10 @@ class Dapur extends Model
     {
         if ($user->isAdmin() || $user->isPimpinan()) {
             return $query;
+        }
+
+        if ($user->isMitra()) {
+            return $query->where('mitra_id', $user->id);
         }
 
         $dapurIds = $user->getAccessibleDapurIds();
