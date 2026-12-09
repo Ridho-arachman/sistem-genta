@@ -10,6 +10,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InspeksiController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\OrganisasiController;
 use Illuminate\Support\Facades\Route;
 
 // ==================== LANDING & AUTH ====================
@@ -157,6 +158,27 @@ Route::middleware(['auth', 'restrict.platform', 'throttle:web'])->group(function
             return view('kepala-dapur.settings.index');
         })->name('settings');
         Route::put('settings/profile', [AuthController::class, 'updatePassword'])->name('settings.profile.update')->middleware('throttle:auth');
+    });
+
+    // ==================== ORGANISASI ====================
+    Route::prefix('ruang/organisasi')->name('organisasi.')->group(function () {
+        // Unit Organisasi (CRUD + hirarki)
+        Route::get('/unit', [OrganisasiController::class, 'unitIndex'])->name('unit.index');
+        Route::get('/unit/create', [OrganisasiController::class, 'unitCreate'])->name('unit.create');
+        Route::post('/unit', [OrganisasiController::class, 'unitStore'])->name('unit.store');
+        Route::get('/unit/{unit}', [OrganisasiController::class, 'unitShow'])->name('unit.show');
+        Route::get('/unit/{unit}/edit', [OrganisasiController::class, 'unitEdit'])->name('unit.edit');
+        Route::put('/unit/{unit}', [OrganisasiController::class, 'unitUpdate'])->name('unit.update');
+        Route::delete('/unit/{unit}', [OrganisasiController::class, 'unitDestroy'])->name('unit.destroy');
+
+        // Program Pembinaan (CRUD + filter status/periode)
+        Route::get('/program', [OrganisasiController::class, 'programIndex'])->name('program.index');
+        Route::get('/program/create', [OrganisasiController::class, 'programCreate'])->name('program.create');
+        Route::post('/program', [OrganisasiController::class, 'programStore'])->name('program.store');
+        Route::get('/program/{program}', [OrganisasiController::class, 'programShow'])->name('program.show');
+        Route::get('/program/{program}/edit', [OrganisasiController::class, 'programEdit'])->name('program.edit');
+        Route::put('/program/{program}', [OrganisasiController::class, 'programUpdate'])->name('program.update');
+        Route::delete('/program/{program}', [OrganisasiController::class, 'programDestroy'])->name('program.destroy');
     });
 });
 
