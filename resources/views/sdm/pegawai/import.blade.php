@@ -8,32 +8,47 @@
     </x-slot:actions>
 </x-admin::page-heading>
 
-<div class="max-w-3xl mx-auto">
+<div class="max-w-3xl mx-auto space-y-6">
+    @if (session()->has('import_success'))
+        @php $failedCount = (int) session('import_failed', 0); @endphp
+        <div class="border rounded-lg p-4 {{ $failedCount > 0 ? 'bg-amber-50 border-amber-200' : 'bg-green-50 border-green-200' }}">
+            <h3 class="text-sm font-semibold mb-1 {{ $failedCount > 0 ? 'text-amber-800' : 'text-green-800' }}">Hasil Impor</h3>
+            <p class="text-sm {{ $failedCount > 0 ? 'text-amber-700' : 'text-green-700' }}">
+                {{ (int) session('import_success') }} pegawai berhasil diimpor.
+            </p>
+            @if ($failedCount > 0)
+                <p class="text-sm text-amber-700 mt-2">{{ $failedCount }} baris gagal diimpor:</p>
+                <ul class="text-xs text-amber-600 mt-1 list-disc pl-4 max-h-40 overflow-y-auto">
+                    @foreach ((array) session('import_errors', []) as $error)
+                        <li>
+                            Baris {{ $error['row'] }} ({{ $error['nama'] }}):
+                            {{ implode('; ', (array) $error['errors']) }}
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </div>
+    @endif
+
     <form method="POST" action="{{ route('ruang.sdm.pegawai.import') }}" enctype="multipart/form-data" class="space-y-6">
         @csrf
 
-        <x-admin::panel title="Pilih File" icon="arrow-top-right-on-square">
+        <x-admin::panel title="Pilih File" icon="upload">
             <div class="space-y-4">
-                <x-admin::form-field label="File Excel/CSV" name="file" required>
+                <x-admin::form-field label="File Excel/CSV" name="file" required hint="Format .xlsx atau .csv, maksimal 2MB.">
                     <input id="file" type="file" name="file"
                            accept=".xlsx,.csv"
                            class="file-input file-input-bordered w-full">
-                    <p class="text-[11px] text-[var(--color-text-muted)] mt-1">
-                        Format yang didukung: .xlsx, .csv. Maksimal 2MB.
-                    </p>
-                    @if ($errors->has('file'))
-                        <p class="text-xs text-[#EF4444] mt-1">{{ $errors->first('file') }}</p>
-                    @endif
                 </x-admin::form-field>
 
-                <div class="flex gap-3">
+                <div class="flex flex-wrap gap-3">
                     <button type="submit" class="btn btn-primary">
-                        <x-heroicon name="arrow-top-right-on-square" class="w-4 h-4" />
+                        <x-heroicon name="upload" class="w-4 h-4" />
                         <span>Impor Data</span>
                     </button>
                     <a href="{{ route('ruang.sdm.pegawai.template') }}"
                        class="btn btn-outline">
-                        <x-heroicon name="document-download" class="w-4 h-4" />
+                        <x-heroicon name="download" class="w-4 h-4" />
                         <span>Unduh Template</span>
                     </a>
                 </div>
@@ -51,26 +66,6 @@
                 </div>
             </div>
         </x-admin::panel>
-
-        @if (session('import_success'))
-            <div class="bg-green-50 border border-green-200 rounded-lg p-4">
-                <h3 class="text-sm font-semibold text-green-800 mb-1">Impor selesai</h3>
-                <p class="text-green-700 text-sm">{{ session('import_success') }} pegawai berhasil diimpor.</p>
-                @if (session('import_failed') > 0)
-                    <p class="text-amber-700 text-sm mt-2">{{ session('import_failed') }} baris gagal diimpor:</p>
-                    <ul class="text-xs text-amber-600 mt-1 list-disc pl-4 max-h-40 overflow-y-auto">
-                        @foreach (session('import_errors') as $error)
-                            <li>
-                                Baris {{ $error['row'] }} ({{ $error['nama'] }}):
-                                @foreach ($error['errors'] as $err)
-                                    {{ $err }}
-                                @endforeach
-                            </li>
-                        @endforeach
-                    </ul>
-                @endif
-            </div>
-        @endif
     </form>
 </div>
 @endsection

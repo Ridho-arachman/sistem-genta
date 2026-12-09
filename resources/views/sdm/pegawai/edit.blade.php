@@ -28,9 +28,6 @@
                            value="{{ old('nip', $pegawai->nip) }}"
                            class="input input-bordered w-full pl-3"
                            placeholder="Masukkan NIP">
-                    @if ($errors->has('nip'))
-                        <p class="text-xs text-[#EF4444] mt-1">{{ $errors->first('nip') }}</p>
-                    @endif
                 </x-admin::form-field>
 
                 {{-- Jabatan --}}
@@ -86,7 +83,7 @@
 
                 {{-- Foto --}}
                 <div class="lg:col-span-2">
-                    <x-admin::form-field label="Foto" name="foto" hint="JPG, JPEG, PNG, WEMP. Maks 2MB. Kosongkan untuk tetap gunakan foto lama.">
+                    <x-admin::form-field label="Foto" name="foto" hint="JPG, JPEG, PNG, WEBP. Maks 2MB. Kosongkan untuk tetap gunakan foto lama.">
                         <input id="foto" type="file" name="foto"
                                accept="image/jpeg,image/png,image/webp"
                                class="file-input file-input-bordered w-full">
@@ -97,9 +94,6 @@
                                      alt="{{ $pegawai->nama }}"
                                      class="max-w-xs max-h-40 rounded border border-[var(--color-border)]">
                             </div>
-                        @endif
-                        @if ($errors->has('foto'))
-                            <p class="text-xs text-[#EF4444] mt-1">{{ $errors->first('foto') }}</p>
                         @endif
                     </x-admin::form-field>
                 </div>
@@ -116,7 +110,7 @@
 
         <div class="flex justify-end">
             <button type="submit" class="btn btn-primary">
-                <x-heroicon name="save" class="w-4 h-4" />
+                <x-heroicon name="check" class="w-4 h-4" />
                 <span>Simpan Perubahan</span>
             </button>
         </div>
