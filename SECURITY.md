@@ -1,6 +1,6 @@
 # SECURITY — Keamanan
 
-**Status**: aktif · 2026-11-23
+**Status**: aktif · 2026-12-10
 
 ## Autentikasi & sesi
 - Session (web) + Sanctum (mobile). `BCRYPT_ROUNDS=12`. Session driver `database`.
@@ -10,6 +10,7 @@
   - Semua rute web terproteksi: limiter `web` — 60/menit per user per rute.
 - Password reset token standar Laravel (`password_reset_tokens`).
 - Soft delete user; `Auth::attempt` menolak `trashed()` dengan pesan generik "Email atau password salah" (tidak membedakan email tidak ada vs akun nonaktif, mencegah email enumeration). Gagal login dicatat ke `Log::warning('Login gagal')` dengan email + IP.
+- **Onboarding akun divisi**: admin membuat akun divisi → field `is_active` (nonaktif = tidak bisa login) + `must_change_password` (wajib ganti password saat login pertama). Undangan via email berisi link reset password (Laravel password broker), **tidak ada password plaintext** di UI/log. Middleware `must.change.password` mengunci akses ke route lain sampai ganti password. Akun nonaktif (`is_active=false`) ditolak login dan sesi dicabut.
 
 ## Otorisasi
 Middleware `role:<admin|pimpinan|pengawas|kepala_dapur|humas|sdm|organisasi|mitra>` (`RoleMiddleware`) + `canAccessDapur()` (untuk detail dapur/CCTV). Alias `role:divisi` mencakup keempat peran divisi (humas/sdm/organisasi/mitra). Policy: `LaporanPolicy`, `CctvAnomalyReportPolicy`. Tidak ada auto-superadmin: admin tetap harus melewati route yang didaftarkan.

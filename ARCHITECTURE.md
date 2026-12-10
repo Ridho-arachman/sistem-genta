@@ -1,6 +1,6 @@
 # ARCHITECTURE — GENTA Pangan Banten
 
-**Status**: aktif · 2026-11-23
+**Status**: aktif · 2026-12-10
 
 ## Topologi aliran data
 
@@ -23,25 +23,29 @@ Tidak ada rekaman; tidak ada broadcasting/WebSocket; tidak ada `routes/api.php` 
 | Lapisan | Lokasi | Catatan |
 |---|---|---|
 | Routing | `routes/web.php` | Semua route + Sanctum di sini; tidak ada `api.php` |
-| Controller | `app/Http/Controllers/*` | AdminController, DashboardController, DapurController, CctvController, InspeksiController, LaporanController, CctvAnomalyReportController, Api\MobileController, Auth\AuthController |
+| Controller | `app/Http/Controllers/*` | AdminController, DashboardController, DapurController, CctvController, InspeksiController, LaporanController, CctvAnomalyReportController, BeritaController, PortalController, MitraDapurController, Api\MobileController, Auth\AuthController |
 | Model | `app/Models/*` | ULID string PK (`keyType=string`, `incrementing=false`); tabel `jobs`/`failed_jobs` sudah bigint auto-increment |
-| Policy | `app/Policies/*` | CctvAnomalyReport, Laporan |
+| Policy | `app/Policies/*` | Berita, CctvAnomalyReport, Dapur, Laporan, Pegawai, PegawaiDapur, ProgramPembinaan, UnitOrganisasi |
 | Service | `app/Services/*` | CsvExport, FcmService, MediaMtxClient, RtspProbe |
 | Job | `app/Jobs/*` | CctvHealthCheckJob, CctvAlertJob |
 | Command | `app/Console/Commands/*` | CctvHealthCheck (tiap menit) |
 
 ## Boundary peran & otorisasi modul
-- `role:<nama>` (`App\Http\Middleware\RoleMiddleware`) + `restrict.platform` (`App\Http\Middleware\RestrictPlatformAccess`): `pengawas` & `kepala_dapur` hanya lewat aplikasi mobile Capacitor, `admin` & `pimpinan` hanya lewat web/desktop. Ini adalah gatekeeper platform (tidak berubah).
-- **Izin modul (Spatie `laravel-permission`)**: akses ke tiap modul web difiatkan lewat permission `module.*` (`module.users`, `module.dapur`, `module.cctv`, `module.cctv_anomalies`, `module.reports`, `module.settings`), bukan sekadar role. Tabel `permissions`, `roles`, `model_has_permissions`, `model_has_roles`, `role_has_permissions` ditambahkan via migrasi paket. `users.role` tetap dipakai untuk identitas/platform & scope dapur; permission dipakai untuk gate masuk modul.
+- `role:<nama>` (`App\Http\Middleware\RoleMiddleware`) + `restrict.platform` (`App\Http\Middleware\RestrictPlatformAccess`): `pengawas` & `kepala_dapur` hanya lewat aplikasi mobile Capacitor, `admin` & `pimpinan` hanya lewat web/desktop, `humas`/`sdm`/`organisasi`/`mitra` hanya lewat web/desktop. Ini adalah gatekeeper platform (tidak berubah).
+- **Izin modul (Spatie `laravel-permission`)**: akses ke tiap modul web difiatkan lewat permission `module.*` (`module.users`, `module.dapur`, `module.cctv`, `module.cctv_anomalies`, `module.reports`, `module.settings`, `module.berita`, `module.pegawai`, `module.organisasi`), bukan sekadar role. Tabel `permissions`, `roles`, `model_has_permissions`, `model_has_roles`, `role_has_permissions` ditambahkan via migrasi paket. `users.role` tetap dipakai untuk identitas/platform & scope dapur; permission dipakai untuk gate masuk modul.
 - Portal launcher (`GET /portal`): wajib login + `restrict.platform`, menampilkan hanya kartu modul yang diizinkan (`Gate::allows('module.*')`). Klik kartu → login jika belum → `redirect()->intended()` ke modul tujuan; tanpa izin → 403.
 - Shell web (admin & pimpinan, `admin.layouts.app`) bergaya portal: tanpa sidebar — header atas `x-portal-header` (logo, pengalih modul dropdown, menu akun) + subnav pill horizontal yang difilter izin `module.*`; halaman `/portal` memakai shell yang sama. Layout mobile (pengawas/kepala-dapur) tidak berubah.
-- Dashboard peran (web): `admin` & `pimpinan` → `/portal` (pintu tunggal); `kepala-dapur` → `kepala-dapur.dashboard`; `pengawas` → mobile/web terbatas.
+- Dashboard peran (web): `admin` & `pimpinan` → `/portal` (pintu tunggal); `kepala-dapur` → `kepala-dapur.dashboard`; `pengawas` → mobile/web terbatas; `humas`/`sdm`/`organisasi`/`mitra` → `/portal` (launcher modul mereka).
 
 **Mapping izin default per role** (seed idempoten via `PermissionSeeder`):
-- `admin`: semua 6 modul yang ada sekarang.
+- `admin`: semua 9 modul (`module.users`, `module.dapur`, `module.cctv`, `module.cctv_anomalies`, `module.reports`, `module.settings`, `module.berita`, `module.pegawai`, `module.organisasi`).
 - `pimpinan`: `module.dapur`, `module.cctv`, `module.cctv_anomalies`, `module.reports`.
 - `pengawas`: `module.reports` (scope dapur tetap lewat `dapur_user`/`kabupaten_kota`).
 - `kepala_dapur`: `module.dapur`, `module.cctv`, `module.settings`.
+- `humas`: `module.berita`.
+- `sdm`: `module.pegawai`.
+- `organisasi`: `module.organisasi`.
+- `mitra`: `module.dapur` (dibatasi policy Mitra — hanya dapur milik sendiri).
 - Modul baru nanti **tidak otomatis** diberikan ke admin; admin memberikan izin secara eksplisit lewat Manajemen Pengguna. Jaring pengaman: sistem menolak kondisi sampai 0 akun punya `module.users`.
 
 ## Keputusan arsitektur

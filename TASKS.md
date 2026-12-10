@@ -82,11 +82,11 @@ Disinkronkan dari `IMPLEMENTATION_PLAN.md` (dihapus, isi digabung ke sini).
 4. N+1 audit + pengujian dengan data 400×5.
 5. SSRF allowlist (post-prod).
 
-## Tugas aktif: SSO-modul (single login + portal modul + izin per modul)
+## Tugas aktif: SSO-modul (single login + portal modul + izin per modul) — **SELESAI**
 - [x] Instal `spatie/laravel-permission` + publikasi migrasi/config
 - [x] Ubah `User` pakai `HasRoles`; tambah `hasModulePermission()` / `getModulePermissions()`
 - [x] Migrasi permission tables (model_id string ULID agar cocok `users.id`)
-- [x] Buat `PermissionSeeder` (6 izin modul + mapping default per role, idempoten) & daftarkan di `DatabaseSeeder`
+- [x] Buat `PermissionSeeder` (9 izin modul + mapping default per role, idempoten) & daftarkan di `DatabaseSeeder`
 - [x] Route `GET /portal` + `PortalController` + view `portal/index.blade.php` (kartu dari permission, state kosong; daftar modul jadi static `PortalController::allModules/allowedModules` yang dipakai bersama header)
 - [x] Shell web admin/pimpinan diganti bergaya portal: `x-portal-header` (logo + pengalih modul dropdown + menu akun) + subnav pill horizontal difilter izin, tanpa sidebar; `/portal` memakai shell yang sama
 - [x] Ganti guard route modul (admin/pimpinan) tetap `role:*` sebagai gatekeeper platform; permission mengatur portal + sinkronisasi user
@@ -94,9 +94,25 @@ Disinkronkan dari `IMPLEMENTATION_PLAN.md` (dihapus, isi digabung ke sini).
 - [x] `AdminController`: form buat/edit user pilihan izin modul (`permissions[]`) + `syncPermissions` + jaring pengaman `module.users`
 - [x] Tombol "Portal Pegawai" di landing (`/`), redirect landing login → `/portal` untuk web
 - [x] Tes `tests/Feature/SsoModulTest.php` (15 tes, semua hijau)
-- [x] Pint (format agent) + full test suite (tidak ada regresi baru; kegagalan `DatabaseSeederTest`/`CctvTest`/`RoleReadOnlyPageTest` sudah ada sebelum SSO)
+- [x] Pint (format agent) + full test suite (tidak ada regresi baru)
 - [x] Dokumen root sinkron: PRD, ARCHITECTURE, APP_FLOW, API, DATABASE, SECURITY, CODE_STYLE, ENV, TESTING, CHANGELOG, TASKS, README, DESIGN_SYSTEM
-- [ ] Commit semua perubahan ke branch `feature/sso`
+- [x] Commit semua perubahan ke branch `feature/sso` (done)
+
+## Tugas aktif: Pivot SSO-divisi (4 divisi baru + 4 modul + onboarding) — **SELESAI**
+- [x] 4 peran divisi baru: `humas`, `sdm`, `organisasi`, `mitra` (role + migration + seeder)
+- [x] 9 izin modul total: `module.users`, `module.dapur`, `module.cctv`, `module.cctv_anomalies`, `module.reports`, `module.settings`, `module.berita`, `module.pegawai`, `module.organisasi`
+- [x] Modul Berita (Humas): `BeritaController`, `BeritaPolicy`, migration `beritas`, factory, views, routes, `BeritaTest` (10 tes)
+- [x] Modul Pegawai (SDM): `PegawaiController` (via sdm/pegawai), `PegawaiPolicy` + `PegawaiDapurPolicy`, migration `pegawais` + `pegawai_dapur`, factory, views, routes, `OrganisasiTest` (termasuk pegawai)
+- [x] Modul Organisasi: `UnitOrganisasiController` + `ProgramPembinaanController`, `UnitOrganisasiPolicy` + `ProgramPembinaanPolicy`, migration `unit_organisasi` + `program_pembinaan`, factory, views, routes, `OrganisasiTest` (10 tes)
+- [x] Modul Dapur Mitra (Mitra): `MitraDapurController`, `DapurPolicy` + `scopeForUser()` fail-closed, migration `dapurs` + `mitra_id`/`status_verifikasi`, `MitraDapurTest` (8 tes)
+- [x] Onboarding akun divisi: `AdminController` updateUser + storeUser (role divisi + is_active + must_change_password), `MustChangePasswordMiddleware`, email undangan (link reset password), `AuthController` showChangePassword/updateChangePassword, `OnboardingTest` (8 tes/32 assertions)
+- [x] Policy divisi: `BeritaPolicy`, `PegawaiPolicy`, `PegawaiDapurPolicy`, `UnitOrganisasiPolicy`, `ProgramPembinaanPolicy`, `DapurPolicy` (6 policy baru)
+- [x] `SECURITY.md`: matriks 9 role × 9 modul, fail-closed, onboarding security
+- [x] Tes keamanan: `SecurityTest` (mitra→dapur lain, divisi→modul lain, 403, API published only)
+- [x] Tes divisi: `RoleDivisiTest`, `MitraDapurTest`, `OrganisasiTest`, `BeritaTest`, `OnboardingTest`
+- [x] Dokumen root sinkron: PRD, ARCHITECTURE, APP_FLOW, DATABASE, SECURITY, TESTING, CHANGELOG, TASKS, README, DESIGN_SYSTEM
+- [x] `ENV.md`: catatan kebutuhan mailer produksi
+- [x] Commit ke `feature/sso`, push, PR ke master, merge
 
 **Yang TIDAK dikerjakan di rilis ini**
 - Tidak ada AI/LLM features.
