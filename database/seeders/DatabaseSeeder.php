@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             SettingsSeeder::class,
+            RoomSeeder::class,
             DapurSeeder::class,
             UserSeeder::class,
             PermissionSeeder::class,
