@@ -14,6 +14,7 @@ use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\MitraDapurController;
 use App\Http\Controllers\OrganisasiController;
 use App\Http\Controllers\PortalController;
+use App\Http\Controllers\RoomController;
 use Illuminate\Support\Facades\Route;
 
 // ==================== LANDING & AUTH ====================
@@ -31,17 +32,20 @@ Route::get('/reset-password/{token}', [AuthController::class, 'showResetForm'])-
 Route::post('/reset-password', [AuthController::class, 'reset'])->name('password.update')->middleware('throttle:auth');
 
 // ==================== PROTECTED ROUTES ====================
-Route::middleware(['auth', 'restrict.platform', 'throttle:web', 'must.change.password'])->group(function () {
+Route::middleware(['auth', 'restrict.platform', 'throttle:web', 'must.change.password', 'room.context', 'room.access'])->group(function () {
 
     // Dashboard - redirect per peran
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // ==================== PILIH ROOM ====================
+    Route::get('/room/select', [RoomController::class, 'select'])->name('room.select');
+    Route::post('/room/switch', [RoomController::class, 'switch'])->name('room.switch');
 
     // ==================== PASSWORD CHANGE (wajib ganti password) ====================
     Route::get('/password/change', [AuthController::class, 'showChangePassword'])->name('password.change');
     Route::put('/password/change', [AuthController::class, 'updateChangePassword'])->name('password.change.update');
 
     // Portal launcher (wajib login, dipaksa platform lewat restrict.platform)
-    Route::get('/portal', [PortalController::class, 'index'])->name('portal');
     Route::get('/portal', [PortalController::class, 'index'])->name('portal');
 
     // ==================== ADMIN ====================

@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Middleware\CorrelationIdMiddleware;
+use App\Http\Middleware\EnsureRoomContext;
 use App\Http\Middleware\MustChangePasswordMiddleware;
 use App\Http\Middleware\RestrictPlatformAccess;
 use App\Http\Middleware\RoleMiddleware;
+use App\Http\Middleware\ValidateRoomAccess;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -22,6 +24,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => RoleMiddleware::class,
             'restrict.platform' => RestrictPlatformAccess::class,
+            'room.context' => EnsureRoomContext::class,
+            'room.access' => ValidateRoomAccess::class,
             'must.change.password' => MustChangePasswordMiddleware::class,
             'permission' => PermissionMiddleware::class,
         ]);
