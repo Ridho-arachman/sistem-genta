@@ -19,9 +19,6 @@
     "optionalDependencies": {
         "@laravel/multiplex": "^0.4.1"
     },
-    "overrides": {
-        "tar": "^8.1.5"
-    },
     "dependencies": {
         "@capacitor/geolocation": "^8.2.4",
         "@fontsource/inter": "^5.3.0",
