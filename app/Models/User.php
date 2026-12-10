@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -331,5 +332,98 @@ class User extends Authenticatable
         $this->is_active = false;
         $this->must_change_password = false;
         $this->saveQuietly();
+    }
+
+    // ==================== ROOM CONTEXT (SSO Multi-Tenant) ====================
+
+    public function activeRoom(): BelongsTo
+    {
+        return $this->belongsTo(Room::class, 'active_room_id');
+    }
+
+    public function roomRoles(): BelongsToMany
+    {
+        return $this->belongsToMany(Room::class, 'user_room_roles', 'user_id', 'room_id')
+            ->withPivot('module_id', 'role', 'is_active')
+            ->withTimestamps();
+    }
+
+    public function hasAccessToRoom(string $roomId): bool
+    {
+        return $this->roomRoles()
+            ->where('rooms.id', $roomId)
+            ->where('user_room_roles.is_active', true)
+            ->exists();
+    }
+
+    public function availableRooms(): Collection
+    {
+        return $this->roomRoles()
+            ->where('user_room_roles.is_active', true)
+            ->where('rooms.is_active', true)
+            ->get();
+    }
+
+    public function availableRoomsWithModules(): Collection
+    {
+        return $this->roomRoles()
+            ->where('user_room_roles.is_active', true)
+            ->where('rooms.is_active', true)
+            ->get()
+            ->groupBy('id')
+            ->map(function ($rooms) {
+                $room = $rooms->first();
+
+                return [
+                    'room' => $room,
+                    'modules' => $rooms->pluck('pivot.module_id', 'pivot.role')->toArray(),
+                ];
+            })
+            ->values();
+    }
+
+    public function canInRoom(string $module, string $role, ?string $roomId = null): bool
+    {
+        $roomId = $roomId ?? $this->active_room_id;
+
+        if (! $roomId) {
+            return false;
+        }
+
+        $allowedRoles = ['viewer', 'editor', 'admin_unit', 'superadmin'];
+        $roleIndex = array_search($role, $allowedRoles);
+        if ($roleIndex === false) {
+            return false;
+        }
+
+        return $this->roomRoles()
+            ->where('rooms.id', $roomId)
+            ->where('user_room_roles.module_id', $module)
+            ->where('user_room_roles.is_active', true)
+            ->where(function ($query) use ($allowedRoles, $roleIndex) {
+                foreach ($allowedRoles as $i => $r) {
+                    if ($i >= $roleIndex) {
+                        $query->orWhere('user_room_roles.role', $r);
+                    }
+                }
+            })
+            ->exists();
+    }
+
+    public function setActiveRoom(string $roomId): bool
+    {
+        if (! $this->hasAccessToRoom($roomId)) {
+            return false;
+        }
+
+        $this->active_room_id = $roomId;
+        $this->saveQuietly();
+
+        return true;
+    }
+
+    public function getActiveRoomAttribute(): ?Room
+    {
+        return $this->activeRoom;
     }
 }
