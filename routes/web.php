@@ -36,11 +36,12 @@ Route::middleware(['auth', 'restrict.platform', 'throttle:web', 'must.change.pas
     // Dashboard - redirect per peran
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    // ==================== PASSWORD CHANGE (wajib ganti password) ====================
+// ==================== PASSWORD CHANGE (wajib ganti password) ====================
     Route::get('/password/change', [AuthController::class, 'showChangePassword'])->name('password.change');
     Route::put('/password/change', [AuthController::class, 'updateChangePassword'])->name('password.change.update');
 
     // Portal launcher (wajib login, dipaksa platform lewat restrict.platform)
+    Route::get('/portal', [PortalController::class, 'index'])->name('portal');
     Route::get('/portal', [PortalController::class, 'index'])->name('portal');
 
     // ==================== ADMIN ====================

@@ -25,6 +25,9 @@ class User extends Authenticatable
     /** Peran divisi SSO yang memakai aplikasi web/desktop. */
     const DIVISI_ROLES = ['humas', 'sdm', 'organisasi', 'mitra'];
 
+    /** Peran divisi SSO yang memakai aplikasi web/desktop. */
+    const DIVISI_ROLES = ['humas', 'sdm', 'organisasi', 'mitra'];
+
     protected $keyType = 'string';
 
     public $incrementing = false;

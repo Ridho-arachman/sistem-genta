@@ -34,6 +34,18 @@
                         <option value="pengawas" {{ $user->role === 'pengawas' ? 'selected' : '' }}>Pengawas</option>
                         <option value="pimpinan" {{ $user->role === 'pimpinan' ? 'selected' : '' }}>Pimpinan</option>
                         <option value="kepala_dapur" {{ $user->role === 'kepala_dapur' ? 'selected' : '' }}>Kepala Dapur</option>
+                        <option value="humas" {{ $user->role === 'humas' ? 'selected' : '' }}>Humas</option>
+                        <option value="sdm" {{ $user->role === 'sdm' ? 'selected' : '' }}>SDM</option>
+                        <option value="organisasi" {{ $user->role === 'organisasi' ? 'selected' : '' }}>Organisasi</option>
+                        <option value="mitra" {{ $user->role === 'mitra' ? 'selected' : '' }}>Mitra</option>
+                    </select>
+                </x-admin::form-field>
+
+                {{-- Status Akun --}}
+                <x-admin::form-field label="Status Akun" name="is_active" hint="Nonaktifkan untuk mencegah akun login tanpa menghapus datanya." class="lg:col-span-1">
+                    <select id="is_active" name="is_active" class="select select-bordered">
+                        <option value="1" {{ old('is_active', $user->is_active) ? 'selected' : '' }}>Aktif</option>
+                        <option value="0" {{ old('is_active', $user->is_active) ? '' : 'selected' }}>Nonaktif</option>
                     </select>
                 </x-admin::form-field>
 
@@ -273,6 +285,19 @@
                                 <div>
                                     <p class="font-medium text-blue-800">Role Pimpinan tidak memerlukan assignment dapur</p>
                                     <p class="text-sm text-blue-700">Pimpinan memiliki akses read-only ke semua dapur dan laporan.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+
+                    <!-- Divisi - no dapur assignment -->
+                    <template x-if="['humas', 'sdm', 'organisasi', 'mitra'].includes(selectedRole)">
+                        <div class="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                            <div class="flex items-center gap-3">
+                                <svg class="w-5 h-5 text-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                <div>
+                                    <p class="font-medium text-blue-800">Role divisi tidak memerlukan assignment dapur</p>
+                                    <p class="text-sm text-blue-700">Akses divisi mengikuti izin modul yang dipilih di bawah.</p>
                                 </div>
                             </div>
                         </div>
