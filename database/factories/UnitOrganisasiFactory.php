@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Room;
 use App\Models\UnitOrganisasi;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -23,6 +24,7 @@ class UnitOrganisasiFactory extends Factory
             'parent_id' => null,
             'urutan' => fake()->numberBetween(1, 100),
             'keterangan' => fake('id_ID')->sentence(),
+            'room_id' => Room::ensureDefaultId(),
         ];
     }
 }

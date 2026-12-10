@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Berita;
+use App\Models\Room;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
@@ -33,6 +34,7 @@ class BeritaFactory extends Factory
             'author_id' => User::factory(),
             'created_by' => null,
             'updated_by' => null,
+            'room_id' => Room::ensureDefaultId(),
         ];
     }
 

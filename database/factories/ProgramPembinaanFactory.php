@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\ProgramPembinaan;
+use App\Models\Room;
 use App\Models\UnitOrganisasi;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -28,6 +29,7 @@ class ProgramPembinaanFactory extends Factory
             'deskripsi' => fake('id_ID')->paragraph(),
             'status' => fake()->randomElement(['draft', 'berjalan', 'selesai']),
             'target_sasaran' => fake()->numberBetween(1, 100),
+            'room_id' => Room::ensureDefaultId(),
         ];
     }
 }

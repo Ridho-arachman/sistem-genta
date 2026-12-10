@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Models\Dapur;
 use App\Models\Pegawai;
 use App\Models\PegawaiDapur;
+use App\Models\Room;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -22,6 +23,7 @@ class PegawaiDapurFactory extends Factory
             'dapur_id' => Dapur::factory(),
             'created_by' => null,
             'updated_by' => null,
+            'room_id' => Room::ensureDefaultId(),
         ];
     }
 }

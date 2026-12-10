@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\HasRoomScope;
 use Database\Factories\DapurFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -16,7 +17,7 @@ use Illuminate\Support\Str;
 class Dapur extends Model
 {
     /** @use HasFactory<DapurFactory> */
-    use HasFactory, SoftDeletes;
+    use HasFactory, HasRoomScope, SoftDeletes;
 
     protected $casts = [
         'deleted_at' => 'datetime',

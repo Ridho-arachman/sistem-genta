@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Cctv;
+use App\Models\Room;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -27,6 +28,7 @@ class CctvAnomalyReportFactory extends Factory
                 'Video kamera pintu masuk buram saat malam hari.',
                 'Kamera terputus setelah pemeliharaan jaringan.',
             ]),
+            'room_id' => Room::ensureDefaultId(),
         ];
     }
 }

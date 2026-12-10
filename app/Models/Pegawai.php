@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\HasRoomScope;
 use Database\Factories\PegawaiFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,7 +14,7 @@ use Illuminate\Support\Str;
 class Pegawai extends Model
 {
     /** @use HasFactory<PegawaiFactory> */
-    use HasFactory, SoftDeletes;
+    use HasFactory, HasRoomScope, SoftDeletes;
 
     protected $fillable = ['nama', 'nip', 'email', 'jabatan', 'divisi', 'unit_organisasi_id', 'status', 'created_by', 'updated_by', 'deleted_by'];
 

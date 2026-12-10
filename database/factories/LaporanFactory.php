@@ -6,6 +6,7 @@ use App\Enums\HasilIndikator;
 use App\Enums\LaporanStatus;
 use App\Models\Dapur;
 use App\Models\Laporan;
+use App\Models\Room;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -46,6 +47,7 @@ class LaporanFactory extends Factory
             'distribusi_makanan' => HasilIndikator::SesuaiStandar->value,
             'peralatan_fasilitas' => HasilIndikator::SesuaiStandar->value,
             'created_by' => User::factory()->pengawas(),
+            'room_id' => Room::ensureDefaultId(),
         ];
     }
 

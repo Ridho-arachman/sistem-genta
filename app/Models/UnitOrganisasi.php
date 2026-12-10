@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\HasRoomScope;
 use Database\Factories\UnitOrganisasiFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,7 +15,7 @@ use Illuminate\Support\Str;
 class UnitOrganisasi extends Model
 {
     /** @use HasFactory<UnitOrganisasiFactory> */
-    use HasFactory, SoftDeletes;
+    use HasFactory, HasRoomScope, SoftDeletes;
 
     protected $fillable = ['nama', 'tipe', 'parent_id', 'urutan', 'keterangan'];
 

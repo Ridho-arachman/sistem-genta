@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Dapur;
+use App\Models\Room;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -25,6 +26,7 @@ class DapurFactory extends Factory
             'kabupaten_kota' => $kabupatenKota,
             'provinsi' => config('banten.provinsi'),
             'mitra_id' => null,
+            'room_id' => Room::ensureDefaultId(),
         ];
     }
 }

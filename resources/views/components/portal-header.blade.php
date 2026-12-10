@@ -15,6 +15,11 @@
     $currentIcon = $currentModule['icon'] ?? 'squares-2x2';
     $portalActive = request()->routeIs('portal');
 
+    $rooms = auth()->user()?->availableRooms() ?? collect();
+    $activeRoom = auth()->user()?->activeRoom;
+    $roomAdmin = auth()->user()?->isAdmin() ?? false;
+    $roomSwitchable = $rooms->count() > 1 || $roomAdmin;
+
     $_userName = $user->name ?? 'User';
     $_nameParts = array_filter(explode(' ', trim($_userName)));
     $_initials = strtoupper($_nameParts[0][0] ?? 'U');
@@ -30,6 +35,67 @@
         </div>
         <div class="hidden text-[12px] font-extrabold tracking-tight sm:block sm:text-base leading-tight">{{ $brandText }} <small class="block text-[9px] sm:text-[11px] font-semibold tracking-wide opacity-75 mt-0">{{ $brandSubText }}</small></div>
     </div>
+
+    @if ($roomSwitchable && $activeRoom)
+        <div class="dropdown dropdown-center" :class="{ 'dropdown-open': open }" x-data="{ open: false }">
+            <button type="button" class="btn btn-ghost btn-sm gap-2 text-current normal-case px-2 sm:px-3" @click="open = !open" :aria-expanded="open" aria-label="Ganti ruangan aktif">
+                <x-heroicon name="building" class="w-5 h-5 shrink-0" />
+                <span class="hidden sm:inline font-semibold text-sm max-w-[180px] truncate">Unit: {{ $activeRoom->nama }}</span>
+                <span class="sm:hidden inline-flex items-center rounded bg-[var(--color-surface)] px-2.5 py-0.5 text-[10px] font-medium text-[var(--color-text-muted)] whitespace-nowrap">{{ $activeRoom->kode }}</span>
+                <x-heroicon name="chevron-down" class="w-4 h-4 shrink-0 transition-transform duration-200" x-bind:class="open ? 'rotate-180' : ''" />
+            </button>
+            <div class="dropdown-content z-[1002] mt-2 w-64 rounded-box border border-[var(--color-border)] bg-base-100 p-2 shadow-lg text-[var(--color-text)]"
+                 x-show="open" x-cloak
+                 x-transition:enter="transition ease-out duration-100" x-transition:enter-start="transform opacity-0 scale-y-95" x-transition:enter-end="transform opacity-100 scale-y-100"
+                 x-transition:leave="transition ease-in duration-75" x-transition:leave-start="transform opacity-100 scale-y-100" x-transition:leave-end="transform opacity-0 scale-y-95"
+                 @click.outside="open = false">
+                <div class="px-3 pt-1 pb-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">Pindah Ruangan</div>
+                @forelse ($rooms as $room)
+                    @php $isActiveRoom = $activeRoom && $room->id === $activeRoom->id; @endphp
+                    <form action="{{ route('room.switch') }}" method="POST">
+                        @csrf
+                        <input type="hidden" name="room_id" value="{{ $room->id }}">
+                        <button type="submit" @click="open = false"
+                               class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-[var(--color-surface)] {{ $isActiveRoom ? 'bg-[var(--color-primary)]/10 font-semibold text-[var(--color-primary)]' : '' }}"
+                               @if ($isActiveRoom) aria-current="true" @endif>
+                            <x-heroicon name="building" class="w-5 h-5 shrink-0" />
+                            <span class="min-w-0 flex-1 truncate text-left">{{ $room->nama }}</span>
+                            <span class="inline-flex items-center rounded bg-[var(--color-surface)] px-2.5 py-0.5 text-[10px] font-medium text-[var(--color-text-muted)]">{{ $room->kode }}</span>
+                            @if ($isActiveRoom)
+                                <x-heroicon name="check" class="w-4 h-4 shrink-0" />
+                            @endif
+                        </button>
+                    </form>
+                @empty
+                    <div class="px-3 py-2 text-sm text-[var(--color-text-muted)]">Tidak ada ruangan lain yang dapat diakses.</div>
+                @endforelse
+                <div class="my-1 border-t border-[var(--color-border)]"></div>
+                <a href="{{ route('room.select') }}" @click="open = false"
+                   class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-[var(--color-surface)]">
+                    <x-heroicon name="squares-2x2" class="w-5 h-5 shrink-0" />
+                    <span>Semua Ruangan</span>
+                </a>
+            </div>
+        </div>
+    @elseif ($roomSwitchable)
+        <a href="{{ route('room.select') }}" class="btn btn-ghost btn-sm gap-2 text-current normal-case px-2 sm:px-3" aria-label="Pilih ruangan aktif">
+            <x-heroicon name="building" class="w-5 h-5 shrink-0" />
+            <span class="hidden sm:inline font-semibold text-sm">Pilih Unit</span>
+            <span class="sm:hidden inline-flex items-center rounded bg-[var(--color-surface)] px-2.5 py-0.5 text-[10px] font-medium text-[var(--color-text-muted)] whitespace-nowrap">Unit</span>
+        </a>
+    @elseif ($activeRoom)
+        <div class="flex items-center gap-2 px-2 sm:px-3 text-current" aria-label="Ruangan aktif: {{ $activeRoom->nama }}">
+            <x-heroicon name="building" class="w-5 h-5 shrink-0" />
+            <span class="hidden sm:inline font-semibold text-sm max-w-[180px] truncate">Unit: {{ $activeRoom->nama }}</span>
+            <span class="sm:hidden inline-flex items-center rounded bg-[var(--color-surface)] px-2.5 py-0.5 text-[10px] font-medium text-[var(--color-text-muted)] whitespace-nowrap">{{ $activeRoom->kode }}</span>
+        </div>
+    @else
+        <a href="{{ route('room.select') }}" class="btn btn-ghost btn-sm gap-2 text-current normal-case px-2 sm:px-3" aria-label="Pilih ruangan aktif">
+            <x-heroicon name="building" class="w-5 h-5 shrink-0" />
+            <span class="hidden sm:inline font-semibold text-sm">Pilih Unit</span>
+            <span class="sm:hidden inline-flex items-center rounded bg-[var(--color-surface)] px-2.5 py-0.5 text-[10px] font-medium text-[var(--color-text-muted)] whitespace-nowrap">Unit</span>
+        </a>
+    @endif
 
     <div class="flex-1 flex justify-center min-w-0">
         <div class="dropdown dropdown-center" :class="{ 'dropdown-open': open }" x-data="{ open: false }">

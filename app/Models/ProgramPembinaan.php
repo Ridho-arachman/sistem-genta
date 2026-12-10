@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\HasRoomScope;
 use Database\Factories\ProgramPembinaanFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +13,7 @@ use Illuminate\Support\Str;
 class ProgramPembinaan extends Model
 {
     /** @use HasFactory<ProgramPembinaanFactory> */
-    use HasFactory, SoftDeletes;
+    use HasFactory, HasRoomScope, SoftDeletes;
 
     protected $fillable = ['nama', 'unit_id', 'pembina', 'periode_mulai', 'periode_selesai', 'deskripsi', 'status', 'target_sasaran'];
 
