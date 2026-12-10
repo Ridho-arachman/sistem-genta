@@ -22,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => RoleMiddleware::class,
             'restrict.platform' => RestrictPlatformAccess::class,
-'must.change.password' => MustChangePasswordMiddleware::class,
+            'must.change.password' => MustChangePasswordMiddleware::class,
             'permission' => PermissionMiddleware::class,
         ]);
     })
