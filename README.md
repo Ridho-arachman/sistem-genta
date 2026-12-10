@@ -44,7 +44,7 @@
 
 GENTA Pangan Banten adalah sistem pengawasan operasional program Makan Bergizi Gratis (MBG) di Provinsi Banten. Masalah yang dipecahkan: data dapur, kamera CCTV, laporan pengawas, dan anomali CCTV selama ini terpencar dan tidak bisa dipantau dari satu tempat. GENTA menyatukannya dalam satu aplikasi web internal — pendataan dapur dan CCTV, health check kamera otomatis, alur laporan hingga tindak lanjut anomali, serta API untuk aplikasi mobile pengawas.
 
-Sistem dipakai empat peran: `admin` (kelola seluruh data), `pimpinan` (pemantauan dan ekspor), `pengawas` (laporan lapangan), dan `kepala_dapur` (status dapur sendiri).
+Sistem dipakai delapan peran: `admin` (kelola seluruh data), `pimpinan` (pemantauan dan ekspor), `pengawas` (laporan lapangan), `kepala_dapur` (status dapur sendiri), `humas` (modul Berita), `sdm` (modul Pegawai), `organisasi` (modul Organisasi), dan `mitra` (modul Dapur terbatas).
 
 Status saat ini: **pengembangan menuju pilot** — belum dipakai penuh di produksi. Urutan rilis dan sisa pekerjaan dilacak di [TASKS.md](TASKS.md) serta [board Kanban](https://github.com/users/Ridho-arachman/projects/17); riwayat perubahan ada di [CHANGELOG.md](CHANGELOG.md).
 
@@ -56,7 +56,7 @@ Aplikasi dibangun di atas Laravel 13 dengan empat panel pengguna yang terpisah s
 
 | Modul | Cakupan |
 | --- | --- |
-| **Autentikasi** | Login, logout, lupa dan reset password, redirect berbasis peran, rate limiting |
+| **Autentikasi** | Login, logout, lupa dan reset password, redirect berbasis peran, rate limiting, onboarding akun divisi (undangan email, wajib ganti password, nonaktifkan akun) |
 | **Dashboard** | Ringkasan statistik dan aktivitas sesuai peran pengguna |
 | **Dapur** | CRUD data dapur, status operasional, progres, geofence, data wilayah |
 | **CCTV** | Registrasi perangkat, health check otomatis (ffprobe), status, live preview HLS, monitoring terpusat |
@@ -67,24 +67,31 @@ Aplikasi dibangun di atas Laravel 13 dengan empat panel pengguna yang terpisah s
 | **Pengaturan** | Pengaturan aplikasi dan pengelolaan profil, email, serta password |
 | **Notifikasi** | Push notification melalui Firebase Cloud Messaging |
 | **API Mobile** | Registrasi token FCM, sinkronisasi lokasi, geofence, auto check-in |
-| **Portal Modul (SSO-modul)** | Satu login, satu sesi domain; launcher `/portal` menampilkan hanya kartu modul yang diizinkan; akses per modul (`module.users`, `module.dapur`, `module.cctv`, `module.cctv_anomalies`, `module.reports`, `module.settings`), tanpa SSO eksternal/OAuth/Keycloak |
+| **Portal Modul (SSO-modul)** | Satu login, satu sesi domain; launcher `/portal` menampilkan hanya kartu modul yang diizinkan; akses per modul (`module.users`, `module.dapur`, `module.cctv`, `module.cctv_anomalies`, `module.reports`, `module.settings`, `module.berita`, `module.pegawai`, `module.organisasi`), tanpa SSO eksternal/OAuth/Keycloak |
+| **Berita (divisi Humas)** | CRUD berita draft/published, slug unik, penulis, gambar, status, published_at |
+| **Pegawai (divisi SDM)** | CRUD pegawai (NIP, jabatan, divisi, unit organisasi), pivot pegawai-dapur, status |
+| **Organisasi (divisi Organisasi)** | CRUD Unit Organisasi (hirarki kode/nama/parent/level) + Program Pembinaan |
+| **Dapur Mitra (divisi Mitra)** | CRUD dapur milik mitra sendiri + status verifikasi, scopeForUser fail-closed |
 
 ## Peran dan Hak Akses
 
-| Modul | `admin` | `pimpinan` | `pengawas` | `kepala_dapur` |
-| --- | :---: | :---: | :---: | :---: |
-| Dashboard | Lihat | Lihat | Lihat | Lihat |
-| Dapur | Kelola | Lihat | Detail saja | Lihat |
-| CCTV | Kelola | Lihat | — | Lihat |
-| Anomali CCTV | Kelola | Lihat + ekspor | — | — |
-| Inspeksi | Kelola | Lihat + ekspor | Lihat | — |
-| Laporan | Kelola | — | Buat | — |
-| Manajemen Pengguna | Kelola | — | — | — |
-| Pengaturan | Kelola | Lihat | Lihat | Lihat |
+| Modul | `admin` | `pimpinan` | `pengawas` | `kepala_dapur` | `humas` | `sdm` | `organisasi` | `mitra` |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Dashboard | Lihat | Lihat | Lihat | Lihat | Lihat | Lihat | Lihat | Lihat |
+| Dapur | Kelola | Lihat | Detail saja | Lihat | — | — | — | Kelola (sendiri) |
+| CCTV | Kelola | Lihat | — | Lihat | — | — | — | — |
+| Anomali CCTV | Kelola | Lihat + ekspor | — | — | — | — | — | — |
+| Inspeksi | Kelola | Lihat + ekspor | Lihat | — | — | — | — | — |
+| Laporan | Kelola | — | Buat | — | — | — | — | — |
+| Manajemen Pengguna | Kelola | — | — | — | — | — | — | — |
+| Pengaturan | Kelola | Lihat | Lihat | Lihat | — | — | — | — |
+| Berita | Kelola | — | — | — | Kelola | — | — | — |
+| Pegawai | Kelola | — | — | — | — | Kelola | — | — |
+| Organisasi | Kelola | — | — | — | — | — | Kelola | — |
 
-Otorisasi diterapkan melalui `RoleMiddleware` + `restrict.platform` (gate platform) pada level rute, dan `Policy`/`$this->authorize()` di level model (`CctvAnomalyReportPolicy`, `LaporanPolicy`). Akses ke tiap modul web difiatkan oleh izin `module.*` (Spatie `laravel-permission`) — portal (`/portal`) hanya menampilkan kartu modul yang diizinkan akun; tanpa izin → 403. `users.role` tetap digunakan untuk gate platform dan scope dapur.
+Otorisasi diterapkan melalui `RoleMiddleware` + `restrict.platform` (gate platform) pada level rute, dan `Policy`/`$this->authorize()` di level model (`BeritaPolicy`, `CctvAnomalyReportPolicy`, `DapurPolicy`, `LaporanPolicy`, `PegawaiPolicy`, `PegawaiDapurPolicy`, `ProgramPembinaanPolicy`, `UnitOrganisasiPolicy`). Akses ke tiap modul web difiatkan oleh izin `module.*` (Spatie `laravel-permission`) — portal (`/portal`) hanya menampilkan kartu modul yang diizinkan akun; tanpa izin → 403. `users.role` tetap digunakan untuk gate platform dan scope dapur.
 
-> Akses dibatasi per platform lewat `RestrictPlatformAccess` (`restrict.platform`): `pengawas` dan `kepala_dapur` hanya bisa lewat aplikasi mobile Capacitor (`User-Agent` `GentaCapacitor` atau cookie `capacitor_app=1`), sedangkan `admin` dan `pimpinan` hanya lewat web/desktop browser. Akses dari platform yang salah akan di-logout dan diarahkan ke login. Karena itu, modul CCTV/Anomali untuk pengawas hanya tersedia via aplikasi mobile.
+> Akses dibatasi per platform lewat `RestrictPlatformAccess` (`restrict.platform`): `pengawas` dan `kepala_dapur` hanya bisa lewat aplikasi mobile Capacitor (`User-Agent` `GentaCapacitor` atau cookie `capacitor_app=1`), sedangkan `admin`, `pimpinan`, `humas`, `sdm`, `organisasi`, `mitra` hanya lewat web/desktop browser. Akses dari platform yang salah akan di-logout dan diarahkan ke login.
 
 ## Arsitektur
 

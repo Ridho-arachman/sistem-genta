@@ -5,20 +5,65 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Sumber kebenar
 ## [Unreleased]
 
 ### Added
-- **SSO-modul (single login + portal modul + izin per modul)** dalam satu domain Laravel (bukan SSO eksternal/OAuth/Keycloak):
-  - Paket `spatie/laravel-permission` + tabel `permissions`, `roles`, `model_has_permissions`, `model_has_roles`, `role_has_permissions` (model_id string ULID agar cocok `users.id`).
-  - 6 izin modul: `module.users`, `module.dapur`, `module.cctv`, `module.cctv_anomalies`, `module.reports`, `module.settings`; mapping default per role via `PermissionSeeder` (idempoten).
-  - `GET /portal` (wajib login + `restrict.platform`): launcher kartu modul yang hanya menampilkan modul yang diizinkan; klik kartu → login jika belum → `redirect()->intended()` ke modul tujuan; tanpa izin → 403. Admin & pimpinan diarahkan ke `/portal` setelah login.
-  - Shell web admin & pimpinan diganti bergaya portal (tanpa sidebar): header `x-portal-header` dengan pengalih modul (dropdown modul yang diizinkan + "Semua Modul") dan subnav pill horizontal yang difilter izin `module.*`; `/portal` memakai shell yang sama. Layout mobile tidak berubah.
-  - `AdminController` terima pilihan izin modul saat buat/edit user + jaring pengaman (tidak boleh sampai 0 akun punya `module.users`).
-  - Tes regresi: `tests/Feature/SsoModulTest.php` (portal auth/kartu, gate modul 200/403, redirect intended, dashboard → portal, jaring pengaman).
-- Rate limit bawaan Laravel (cache `database`, tanpa Redis): 3 named limiter di `AppServiceProvider` — `auth` (5/menit IP + 30/menit email untuk guest, 5/menit per user untuk yang login) pada endpoint kredensial, `mobile` (30/menit per user) pada `/api/mobile/*`, dan `web` (60/menit per user per rute) pada semua rute terproteksi. Tes regresi: `LoginRateLimitTest` dan `MobileApiTest`.
-- Tes regresi untuk perbaikan di bawah: `MobileApiTest` (check-in hanya dapur assignment + geofence berulang tak membuat laporan ganda + simpan FCM token), `InspeksiExportTest` (XLSX admin memuat semua laporan, XLSX berskope `createdBy` hanya memuat milik sendiri), `AdminDashboardTest` (progress/status dapur benar), `UserSoftDeleteTest` (restore mempertahankan assignment + statistik tak menghitung user terhapus), dan satu tes di `LaporanTest` (foto dengan ekstensi non-gambar disimpan sebagai `.jpg`).
-- `NoLazyLoadingTest` (audit N+1 formal): 17 halaman daftar/dashboard dijalankan dengan `Model::preventLazyLoading()` — hijau sekarang; kalau ada view yang membaca relasi tak di-eager load, tes ini gagal alih-alih menambah query per baris.
-- Tes untuk `cctv:health-check` (perintahnya, bukan cuma job): memastikan satu job per dapur bersangkutan (dapur tanpa kamera dilewati) dan tiap batch mencatat durasinya di log `cctv:health-check batch`.
-- README: bagian **Menjalankan semua komponen secara lokal (tanpa Docker)** — empat terminal (`serve`, `queue:work`, `schedule:work`, `mediamtx.exe mediamtx.yml`), verifikasi Control API `:9997` dan HLS `:8888`, konfigurasi `.env` lokal, dan catatan Docker sebagai alternatif.
-- Pemutar CCTV WebRTC/WHEP (commit fitur sebelumnya belum masuk changelog): kartu Monitoring CCTV dan halaman detail membuka sesi WHEP (`CCTV_WEBRTC_BASE/{stream_key}/whep`) lebih dulu, lalu fallback ke HLS (hls.js dimuat lazy). Badge kartu jadi `connecting` selama video belum mulai, supaya tidak muncul jeda `offline` setelah kamera disimpan. Env baru `CCTV_WEBRTC_BASE` dan `CCTV_MEDIAMTX_RTSP` didokumentasikan di `.env.example`, `README.md`, dan `ENV.md`.
-- **Setup worktree otomatis**: `scripts/setup-worktrees.sh` memindai `git worktree list` dan menjalankan `composer install`, salin `.env` (dari repo utama, fallback `.env.example`), `key:generate`, `touch database/database.sqlite`, `migrate --force`, `npm install --ignore-scripts`, dan `npm run build` di setiap worktree yang belum siap — ditandai marker di `.git/worktree-setup/` (tak dilacak git) supaya tiap worktree hanya disiapkan sekali dan run tak tumpang-tindih (lock mkdir + eviction lock nyangkut). Script dipanggil otomatis oleh automation OpenCode setiap 3 menit, jadi setiap worktree baru (termasuk worktree issue/agent) langsung sipakai tanpa setup manual.
+- **Pivot SSO-divisi (single login + portal modul + izin per modul + 4 divisi baru)**:
+  - 4 peran divisi baru: `humas` (modul Berita), `sdm` (modul Pegawai), `organisasi` (modul Organisasi), `mitra` (modul Dapur terbatas).
+  - Total 9 izin modul: `module.users`, `module.dapur`, `module.cctv`, `module.cctv_anomalies`, `module.reports`, `module.settings`, `module.berita`, `module.pegawai`, `module.organisasi`.
+  - Mapping default per role via `PermissionSeeder` (idempoten): `humas`→`module.berita`, `sdm`→`module.pegawai`, `organisasi`→`module.organisasi`, `mitra`→`module.dapur` (dibatasi policy Mitra).
+  - Portal launcher (`/portal`) menampilkan kartu modul sesuai izin; `humas`/`sdm`/`organisasi`/`mitra` diarahkan ke `/portal` setelah login (web-only).
+  - Role middleware alias `role:divisi` mencakup keempat peran divisi.
+- **Modul Berita (divisi Humas)**: CRUD berita (`humas/berita.*`) dengan `judul`, `slug` unik, `ringkasan`, `isi`, `gambar`, `status` (draft/published), `published_at`, `author_id`. Policy `BeritaPolicy` (`humas`+`admin` kelola; `published` publik).
+- **Modul Pegawai (divisi SDM)**: CRUD pegawai (`sdm/pegawai.*`) dengan `nama`, `nip`, `email`, `jabatan`, `divisi`, `unit_organisasi_id`, `status`. Pivot `pegawai_dapur` untuk assignment pegawai ke dapur. Policy `PegawaiPolicy` + `PegawaiDapurPolicy`.
+- **Modul Organisasi (divisi Organisasi)**: CRUD Unit Organisasi + Program Pembinaan (`organisasi/unit.*`, `organisasi/program.*`). Policy `UnitOrganisasiPolicy` + `ProgramPembinaanPolicy`.
+- **Modul Dapur Mitra (divisi Mitra)**: CRUD dapur milik mitra sendiri (`mitra/dapurs.*`) dengan `mitra_id` + `status_verifikasi`. Policy `DapurPolicy` + `canAccessDapur()` + `scopeForUser()` fail-closed.
+- **Onboarding akun divisi**: Admin membuat akun divisi via `admin/users/create` dengan role divisi + `is_active` + `must_change_password`. Undangan via email (link reset password, **tanpa password plaintext**). Middleware `must.change.password` mengunci akses sampai ganti password. Akun nonaktif (`is_active=false`) ditolak login + sesi dicabut.
+- Tabel baru: `beritas`, `pegawais`, `unit_organisasi`, `program_pembinaan`, `pegawai_dapur`. Kolom baru `dapurs.mitra_id` + `status_verifikasi`. Kolom baru `users.is_active` + `must_change_password`.
+- Policy baru: `BeritaPolicy`, `PegawaiPolicy`, `PegawaiDapurPolicy` (plus existing `DapurPolicy`, `ProgramPembinaanPolicy`, `UnitOrganisasiPolicy`).
+- Tes baru: `BeritaTest`, `MitraDapurTest`, `OrganisasiTest`, `RoleDivisiTest`, `SecurityTest`, `OnboardingTest` (total +6 test files, +200+ assertions).
+- `SECURITY.md`: matriks role × modul × data lengkap (9 role × 9 modul), kebijakan fail-closed, peran divisi SSO.
+- `ENV.md`: catatan kebutuhan mailer produksi untuk undangan akun divisi.
+
+### Changed
+- `PRD.md`: daftar 8 role (admin, pimpinan, pengawas, kepala_dapur, humas, sdm, organisasi, mitra), 9 modul, non-goals diperbarui.
+- `ARCHITECTURE.md`: 4 divisi roles, 9 modul, mapping izin default, shell web bergaya portal untuk semua role web.
+- `APP_FLOW.md`: alur login → portal/divisi dashboard, alur modul Berita/Pegawai/Organisasi/Dapur Mitra, alur onboarding akun divisi.
+- `DATABASE.md`: tabel baru beritas/pegawais/unit_organisasi/program_pembinaan/pegawai_dapur, kolom mitra_id/status_verifikasi di dapurs, is_active/must_change_password di users.
+- `SECURITY.md`: matriks 9 role × 9 modul, kebijakan fail-closed, onboarding akun divisi (must_change_password, is_active).
+- `TESTING.md`: 6 test file baru, struktur feature tests diperbarui.
+- `README.md`: tabel peran diperbarui (8 role, 9 modul), portal launcher deskripsi divisi.
+- `TASKS.md`: pivot SSO-divisi ditandai selesai, CHANGELOG.md entri versi.
+
+### Fixed
+- `Dapur::scopeForUser()` fail-closed: user tanpa role dikenali → `whereIn('id', [])` → 0 baris.
+- User mitra hanya melihat dapur `mitra_id` = user ID.
+- User tanpa izin modul (`module.*`) → 403 pada semua route modul.
+- API publik hanya menampilkan data status `published`.
+- Onboarding: undangan email tanpa password plaintext, login wajib ganti password, akun nonaktif ditolak login.
+
+## [2.2.0] — 2026-12-10 · *pivot SSO-divisi lengkap*
+
+### Added
+- **Pivot SSO-divisi**: 4 peran divisi baru (`humas`, `sdm`, `organisasi`, `mitra`) + 9 izin modul + portal launcher + role middleware alias `role:divisi`.
+- **Modul Berita (Humas)**: CRUD berita draft/published, slug unik, penulis, policy gate.
+- **Modul Pegawai (SDM)**: CRUD pegawai + pivot pegawai-dapur, policy gate.
+- **Modul Organisasi (Organisasi)**: CRUD Unit Organisasi + Program Pembinaan, policy gate.
+- **Modul Dapur Mitra (Mitra)**: CRUD dapur sendiri + status verifikasi, scopeForUser fail-closed.
+- **Onboarding akun divisi**: admin buat akun + undangan email (link reset password, tanpa plaintext), middleware `must.change.password`, field `is_active`/`must_change_password`.
+- Tabel baru: `beritas`, `pegawais`, `unit_organisasi`, `program_pembinaan`, `pegawai_dapur` + kolom `dapurs.mitra_id`/`status_verifikasi` + `users.is_active`/`must_change_password`.
+- Policy baru: `BeritaPolicy`, `PegawaiPolicy`, `PegawaiDapurPolicy`, `DapurPolicy`, `ProgramPembinaanPolicy`, `UnitOrganisasiPolicy` (semua 6 policy divisi).
+- Tes baru: `BeritaTest`, `MitraDapurTest`, `OrganisasiTest`, `RoleDivisiTest`, `SecurityTest`, `OnboardingTest` (+200+ assertions).
+- `SECURITY.md`: matriks 9 role × 9 modul, fail-closed, onboarding security.
+- `ENV.md`: kebutuhan mailer produksi.
+
+### Changed
+- `PRD.md`/`ARCHITECTURE.md`/`APP_FLOW.md`/`DATABASE.md`/`SECURITY.md`/`TESTING.md`/`README.md`/`TASKS.md`/`DESIGN_SYSTEM.md` sinkronkan pivot.
+- Role middleware: 8 role, alias `role:divisi`, platform gate per role.
+
+### Fixed
+- `Dapur::scopeForUser()` fail-closed (user tanpa role = 0 baris).
+- User mitra hanya dapur `mitra_id` = user ID.
+- User tanpa `module.*` → 403.
+- API publik hanya data `published`.
+- Onboarding: undangan tanpa plaintext, wajib ganti password, nonaktif ditolak.
 
 ### Changed
 - IP dev server: `vite.config.js` membaca `APP_URL` (`.env`) untuk `server.origin`, sehingga ganti Wi-Fi cukup satu tempat (`.env`) — sebelumnya `server.origin` ditulis tangan lagi dengan IP yang sama.

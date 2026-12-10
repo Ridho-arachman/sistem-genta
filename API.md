@@ -1,13 +1,25 @@
 # API — Mobile & Web (GENTA)
 
-**Status**: aktif · 2026-11-23
+**Status**: aktif · 2026-12-10
 
 Tidak ada `routes/api.php`. Semua endpoint API berada di `routes/web.php`:
 
 ## Web (session, untuk browser)
-Semua route web terdokumentasi di `routes/web.php`. Ringkas: `/login`, `/password.*`, `/logout`, `/dashboard` (redirect per peran), `/portal` (launcher modul, wajib login + `restrict.platform`, menampilkan hanya kartu yang diizinkan), `admin/*` (role:admin), `pengawas/*` (role:pengawas + `restrict.platform`, hanya app), `pimpinan/*` (role:pimpinan, read-only, hanya web), `kepala-dapur/*` (role:kepala_dapur, read-only, hanya app).
+Semua route web terdokumentasi di `routes/web.php`. Ringkas:
+- Auth: `/login`, `/password.*`, `/logout`
+- Dashboard: `/dashboard` (redirect per peran)
+- Portal: `/portal` (launcher modul, wajib login + `restrict.platform`, menampilkan hanya kartu yang diizinkan)
+- Admin: `admin/*` (role:admin) — dapur, CCTV, anomali, inspeksi, laporan, user, settings, berita, pegawai, organisasi
+- Divisi Humas: `humas/berita/*` (role:humas, web-only) — CRUD berita
+- Divisi SDM: `sdm/pegawai/*` (role:sdm, web-only) — CRUD pegawai + pivot pegawai-dapur
+- Divisi Organisasi: `organisasi/unit/*`, `organisasi/program/*` (role:organisasi, web-only) — CRUD unit organisasi + program pembinaan
+- Divisi Mitra: `mitra/dapurs/*` (role:mitra, web-only) — CRUD dapur milik sendiri + status verifikasi
+- Pimpinan: `pimpinan/*` (role:pimpinan, read-only, web-only)
+- Kepala Dapur: `kepala-dapur/*` (role:kepala_dapur, read-only, mobile-only)
+- Pengawas: `pengawas/*` (role:pengawas, mobile-only + `restrict.platform`)
+- Auth: `/password/change` (GET/PUT, wajib ganti password untuk `must_change_password`)
 
-Akses tiap modul web difiatkan oleh izin `module.*` (`module.users`, `module.dapur`, `module.cctv`, `module.cctv_anomalies`, `module.reports`, `module.settings`) yang dikelola lewat Spatie `laravel-permission` dan disinkronkan ke user via Manajemen Pengguna; `users.role` tetap digunakan untuk gate platform dan scope dapur. API mobile (`/api/mobile`, Sanctum) tidak berubah.
+Akses tiap modul web difiatkan oleh izin `module.*` (`module.users`, `module.dapur`, `module.cctv`, `module.cctv_anomalies`, `module.reports`, `module.settings`, `module.berita`, `module.pegawai`, `module.organisasi`) yang dikelola lewat Spatie `laravel-permission` dan disinkronkan ke user via Manajemen Pengguna; `users.role` tetap digunakan untuk gate platform dan scope dapur. API mobile (`/api/mobile`, Sanctum) tidak berubah.
 
 Rate limit (cache `database`, tanpa Redis): endpoint kredensial (`/login`, `/forgot-password`, `/reset-password`, ganti profil/password) pakai limiter `auth` — 5/menit per IP dan 30/menit per email untuk guest, 5/menit per user untuk yang sudah login. Endpoint `/api/mobile/*` pakai limiter `mobile` — 30/menit per user. Semua rute web yang dilindungi autentikasi pakai limiter `web` — 60/menit per user per rute.
 
@@ -16,6 +28,16 @@ Rate limit (cache `database`, tanpa Redis): endpoint kredensial (`/login`, `/for
 |---|---|---|---|
 | POST | `/api/mobile/fcm-token` | `Api\MobileController@storeFcmToken` | simpan/update token FCM device |
 | POST | `/api/mobile/absensi/auto-checkin` | `Api\MobileController@autoCheckin` | check-in via geofence (sekarang membuat `Laporan`) |
+
+## Web route baru (divisi modules)
+| Prefix | Role | Modul | Route name prefix |
+|---|---|---|---|
+| `humas/berita` | humas | Berita | `humas.berita.*` |
+| `sdm/pegawai` | sdm | Pegawai | `sdm.pegawai.*` |
+| `organisasi/unit` | organisasi | Unit Organisasi | `organisasi.unit.*` |
+| `organisasi/program` | organisasi | Program Pembinaan | `organisasi.program.*` |
+| `mitra/dapurs` | mitra | Dapur Mitra | `mitra.dapurs.*` |
+| `admin/users` | admin | User Management (include divisi roles + is_active + must_change_password) | `admin.users` |
 
 ## Konvensi
 - Response: biasanya redirect (web) atau JSON (mobile). Tidak ada format envelope standar; mobile mengikuti controller.

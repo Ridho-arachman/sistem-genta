@@ -1,6 +1,6 @@
 # PRD — GENTA Pangan Banten (Pengawasan Dapur MBG)
 
-**Status**: aktif · **Terakhir diperbarui**: 2026-11-23
+**Status**: aktif · **Terakhir diperbarui**: 2026-12-10
 
 ## Ringkasan
 Aplikasi web + mobile untuk pengawasan operasional dapur Pangan Banten (Program MBG).
@@ -14,6 +14,10 @@ pimpinan (pimpinan) melihat dashboard read-only.
 | `pimpinan` | read-only (dashboard, dapur, CCTV, anomaly, inspeksi, ekspor) | pimpinan |
 | `pengawas` | mobile app-only (web diblokir), inspeksi, laporan | 1 per 5 dapur |
 | `kepala_dapur` | mobile app-only (web diblokir), read-only dashboard/dapur/CCTV | per dapur |
+| `humas` | web-only, modul Berita | divisi Humas |
+| `sdm` | web-only, modul Pegawai | divisi SDM |
+| `organisasi` | web-only, modul Organisasi | divisi Organisasi |
+| `mitra` | web-only, modul Dapur (terbatas dapur sendiri) | mitra eksternal |
 
 Akses ke tiap modul ditentukan oleh **izin (permission)**, bukan sekadar role. Izin default per role tercantum di `ARCHITECTURE.md` dan di-seed lewat `PermissionSeeder`; admin mengatur izin per user via Manajemen Pengguna. Modul baru nanti tidak otomatis melekat ke admin — harus diberi izin secara eksplisit.
 
@@ -24,14 +28,19 @@ Akses ke tiap modul ditentukan oleh **izin (permission)**, bukan sekadar role. I
 4. Inspeksi (check-in/check-out + export).
 5. Anomaly CCTV, FCM push notification, mobile API (Sanctum).
 6. Dashboard pimpinan: ringkas (pimpinan, `kepala-dapur`), masih read-only sederhana.
-7. Portal modul (`/portal`): launcher kartu modul yang hanya menampilkan modul yang diizinkan akun; satu login, berpindah antar modul yang diizinkan tanpa login ulang (`redirect()->intended()`). Akses tiap modul difiatkan lewat izin (`module.users`, `module.dapur`, `module.cctv`, `module.cctv_anomalies`, `module.reports`, `module.settings`), dikelola melalui Manajemen Pengguna. Admin pegang izin semua modul yang ada sekarang; modul baru nanti **tidak otomatis** diberikan ke admin.
+7. **Portal modul (`/portal`)**: launcher kartu modul yang hanya menampilkan modul yang diizinkan akun; satu login, berpindah antar modul yang diizinkan tanpa login ulang (`redirect()->intended()`). Akses tiap modul difiatkan lewat izin (`module.users`, `module.dapur`, `module.cctv`, `module.cctv_anomalies`, `module.reports`, `module.settings`, `module.berita`, `module.pegawai`, `module.organisasi`), dikelola melalui Manajemen Pengguna. Admin pegang izin semua modul yang ada sekarang; modul baru nanti **tidak otomatis** diberikan ke admin.
+8. **Modul Berita (divisi Humas)**: CRUD berita dengan status draft/published, slug unik, penulis.
+9. **Modul Pegawai (divisi SDM)**: CRUD pegawai + relasi pegawai-dapur (pivot `pegawai_dapur`).
+10. **Modul Organisasi (divisi Organisasi)**: CRUD Unit Organisasi + Program Pembinaan.
+11. **Modul Dapur Mitra (divisi Mitra)**: CRUD dapur milik mitra sendiri + status verifikasi.
+12. **Onboarding Akun Divisi**: Admin membuat akun divisi + kirim undangan email (link reset password, tanpa password plaintext); login pertama wajib ganti password (`must_change_password`); akun nonaktif (`is_active`) tidak bisa login dan sesi dicabut.
 
 ## Non-goals
 - **Rekaman video** tidak dipegang sistem ini. NVR hardware milik tim hardware.
 - Tidak membangun Cloudflare One Client untuk produksi; server pusat **pull RTSP dari IP publik dapur lewat port-forward 554** (user menangani workaround ISP).
 - Tidak ada fitur AI/LLM di rilis ini.
 - Tidak ada multi-tenancy di luar peran di atas; tidak ada billing.
-- Tidak ada SSO eksternal (OAuth/SAML/Keycloak/Google/Microsoft). Sebagai gantinya, sistem pakai **single-login + portal modul + izin per modul** dalam satu domain Laravel: satu akun, satu login, satu sesi, dan akses ke tiap modul ditentukan oleh izin (permission), bukan hanya role. Akses dari platform masih dikunci (`restrict.platform`): `pengawas` & `kepala_dapur` hanya lewat aplikasi mobile Capacitor, `admin` & `pimpinan` hanya lewat web/desktop.
+- Tidak ada SSO eksternal (OAuth/SAML/Keycloak/Google/Microsoft). Sebagai gantinya, sistem pakai **single-login + portal modul + izin per modul** dalam satu domain Laravel: satu akun, satu login, satu sesi, dan akses ke tiap modul ditentukan oleh izin (permission), bukan hanya role. Akses dari platform masih dikunci (`restrict.platform`): `pengawas` & `kepala_dapur` hanya lewat aplikasi mobile Capacitor, `admin` & `pimpinan` hanya lewat web/desktop, `humas`/`sdm`/`organisasi`/`mitra` hanya lewat web/desktop.
 
 ## Skala & SLA (target)
 - 400 job health-check/menit; tiap job probe ≤ 5 kamera × 8 detik.
