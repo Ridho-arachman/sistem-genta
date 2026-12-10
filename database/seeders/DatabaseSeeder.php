@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
             DapurSeeder::class,
             UserSeeder::class,
             PermissionSeeder::class,
+            UserRoomRoleSeeder::class,
             CctvSeeder::class,
             LaporanSeeder::class,
             CctvAnomalyReportSeeder::class,
