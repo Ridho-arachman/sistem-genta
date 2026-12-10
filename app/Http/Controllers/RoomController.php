@@ -26,7 +26,7 @@ class RoomController extends Controller
     }
 
     /**
-     * Set active room lalu kembali ke halaman asal (atau dashboard).
+     * Ganti active room lalu kembali ke halaman asal (intended/back) atau /portal.
      */
     public function switch(Request $request)
     {
@@ -40,7 +40,10 @@ class RoomController extends Controller
             abort(403, 'Anda tidak memiliki akses ke ruangan tersebut.');
         }
 
-        return redirect()->intended('/dashboard')
+        // Session juga di-update supaya konsisten dengan kolom active_room_id.
+        $request->session()->put('active_room_id', $validated['room_id']);
+
+        return redirect()->intended('/portal')
             ->with('status', 'Ruangan aktif berhasil diubah.');
     }
 }
