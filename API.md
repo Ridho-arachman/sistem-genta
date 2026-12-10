@@ -5,7 +5,9 @@
 Tidak ada `routes/api.php`. Semua endpoint API berada di `routes/web.php`:
 
 ## Web (session, untuk browser)
-Semua route web terdokumentasi di `routes/web.php`. Ringkas: `/login`, `/password.*`, `/logout`, `/dashboard` (redirect per peran), `admin/*` (role:admin), `pengawas/*` (role:pengawas + `restrict.platform`, hanya app), `pimpinan/*` (role:pimpinan, read-only, hanya web), `kepala-dapur/*` (role:kepala_dapur, read-only, hanya app).
+Semua route web terdokumentasi di `routes/web.php`. Ringkas: `/login`, `/password.*`, `/logout`, `/dashboard` (redirect per peran), `/portal` (launcher modul, wajib login + `restrict.platform`, menampilkan hanya kartu yang diizinkan), `admin/*` (role:admin), `pengawas/*` (role:pengawas + `restrict.platform`, hanya app), `pimpinan/*` (role:pimpinan, read-only, hanya web), `kepala-dapur/*` (role:kepala_dapur, read-only, hanya app).
+
+Akses tiap modul web difiatkan oleh izin `module.*` (`module.users`, `module.dapur`, `module.cctv`, `module.cctv_anomalies`, `module.reports`, `module.settings`) yang dikelola lewat Spatie `laravel-permission` dan disinkronkan ke user via Manajemen Pengguna; `users.role` tetap digunakan untuk gate platform dan scope dapur. API mobile (`/api/mobile`, Sanctum) tidak berubah.
 
 Rate limit (cache `database`, tanpa Redis): endpoint kredensial (`/login`, `/forgot-password`, `/reset-password`, ganti profil/password) pakai limiter `auth` — 5/menit per IP dan 30/menit per email untuk guest, 5/menit per user untuk yang sudah login. Endpoint `/api/mobile/*` pakai limiter `mobile` — 30/menit per user. Semua rute web yang dilindungi autentikasi pakai limiter `web` — 60/menit per user per rute.
 

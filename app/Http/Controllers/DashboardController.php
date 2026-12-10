@@ -13,15 +13,18 @@ class DashboardController extends Controller
 {
     /**
      * Arahkan /dashboard ke beranda per peran.
+     * Pengguna web (admin & pimpinan) diarahkan ke portal modul sebagai
+     * pintu masuk tunggal; pengguna mobile tetap ke dashboard per peran.
      */
     public function index(Request $request)
     {
         $user = $request->user();
 
         return match (true) {
-            $user->isAdmin() => redirect()->route('admin.dashboard'),
+            $user->isAdmin() || $user->isPimpinan() => redirect()->route('portal'),
+            $user->isMitra() => redirect()->route('mitra.dapurs.index'),
+            $user->isDivisi() => redirect()->route('portal'),
             $user->isPengawas() => redirect()->route('pengawas.dashboard'),
-            $user->isPimpinan() => redirect()->route('pimpinan.dashboard'),
             $user->isKepalaDapur() => redirect()->route('kepala-dapur.dashboard'),
             default => abort(403),
         };
