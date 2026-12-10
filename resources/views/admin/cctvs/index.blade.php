@@ -155,10 +155,12 @@
                             <template x-if="isAdmin">
                                 <div class="flex items-center gap-1">
                                     <a :href="prefix + '/' + cctv.id" class="btn btn-sm btn-outline">Lihat detail</a>
+                                    @if (auth()->user()->isAdmin())
                                     <a :href="'{{ url($prefix . '/cctv-anomalies/create') }}' + '?cctv_id=' + cctv.id" class="btn btn-sm btn-error gap-1">
                                         <span>!</span>
                                         <span>Laporkan anomali</span>
                                     </a>
+                                    @endif
                                     <button type="button"
                                             @click="$dispatch('open-delete-modal', { url: prefix + '/' + cctv.id, name: cctv.nama })"
                                             class="w-8 h-8 grid place-items-center rounded-lg bg-[#FEF2F2] text-[#EF4444] hover:bg-[#EF4444] hover:text-white transition-colors ml-1"

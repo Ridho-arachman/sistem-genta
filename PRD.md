@@ -10,10 +10,12 @@ pimpinan (pimpinan) melihat dashboard read-only.
 ## Pengguna & peran
 | Peran | Akses | Catatan |
 |---|---|---|
-| `admin` | penuh (users, dapur, CCTV, laporan, anomaly, pengaturan) | 1–beberapa orang |
+| `admin` | pengaturan + manajemen pengguna (users, pengaturan) + semua modul yang ada sekarang | 1–beberapa orang |
 | `pimpinan` | read-only (dashboard, dapur, CCTV, anomaly, inspeksi, ekspor) | pimpinan |
 | `pengawas` | mobile app-only (web diblokir), inspeksi, laporan | 1 per 5 dapur |
 | `kepala_dapur` | mobile app-only (web diblokir), read-only dashboard/dapur/CCTV | per dapur |
+
+Akses ke tiap modul ditentukan oleh **izin (permission)**, bukan sekadar role. Izin default per role tercantum di `ARCHITECTURE.md` dan di-seed lewat `PermissionSeeder`; admin mengatur izin per user via Manajemen Pengguna. Modul baru nanti tidak otomatis melekat ke admin — harus diberi izin secara eksplisit.
 
 ## Fitur inti
 1. Manajemen dapur (CRUD admin) + wilayah Banten (provinsi/kabupaten/kecamatan) + geofence (map_embed_url).
@@ -22,12 +24,14 @@ pimpinan (pimpinan) melihat dashboard read-only.
 4. Inspeksi (check-in/check-out + export).
 5. Anomaly CCTV, FCM push notification, mobile API (Sanctum).
 6. Dashboard pimpinan: ringkas (pimpinan, `kepala-dapur`), masih read-only sederhana.
+7. Portal modul (`/portal`): launcher kartu modul yang hanya menampilkan modul yang diizinkan akun; satu login, berpindah antar modul yang diizinkan tanpa login ulang (`redirect()->intended()`). Akses tiap modul difiatkan lewat izin (`module.users`, `module.dapur`, `module.cctv`, `module.cctv_anomalies`, `module.reports`, `module.settings`), dikelola melalui Manajemen Pengguna. Admin pegang izin semua modul yang ada sekarang; modul baru nanti **tidak otomatis** diberikan ke admin.
 
 ## Non-goals
 - **Rekaman video** tidak dipegang sistem ini. NVR hardware milik tim hardware.
 - Tidak membangun Cloudflare One Client untuk produksi; server pusat **pull RTSP dari IP publik dapur lewat port-forward 554** (user menangani workaround ISP).
 - Tidak ada fitur AI/LLM di rilis ini.
-- Tidak ada multi-tenancy di luar peran di atas; tidak ada billing; tidak ada SSO.
+- Tidak ada multi-tenancy di luar peran di atas; tidak ada billing.
+- Tidak ada SSO eksternal (OAuth/SAML/Keycloak/Google/Microsoft). Sebagai gantinya, sistem pakai **single-login + portal modul + izin per modul** dalam satu domain Laravel: satu akun, satu login, satu sesi, dan akses ke tiap modul ditentukan oleh izin (permission), bukan hanya role. Akses dari platform masih dikunci (`restrict.platform`): `pengawas` & `kepala_dapur` hanya lewat aplikasi mobile Capacitor, `admin` & `pimpinan` hanya lewat web/desktop.
 
 ## Skala & SLA (target)
 - 400 job health-check/menit; tiap job probe ≤ 5 kamera × 8 detik.
