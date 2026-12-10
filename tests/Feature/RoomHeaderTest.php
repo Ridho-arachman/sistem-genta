@@ -110,3 +110,22 @@ test('setelah switch, header menampilkan room baru (context RoomScope berubah)',
         ->assertSee('Unit: Room Bravo')
         ->assertSee('room-b', false);
 });
+
+test('admin dengan 1 room tetap melihat switcher (bukan badge read-only)', function () {
+    $admin = User::factory()->admin()->create();
+    UserRoomRole::query()->create([
+        'user_id' => $admin->id,
+        'room_id' => $this->roomA->id,
+        'module_id' => 'users',
+        'role' => 'superadmin',
+        'is_active' => true,
+    ]);
+    $admin->setActiveRoom($this->roomA->id);
+
+    $this->actingAs($admin)
+        ->get(route('portal'))
+        ->assertOk()
+        ->assertSee('Ganti ruangan aktif')
+        ->assertSee('Unit: Room Alpha')
+        ->assertSee('/room/switch', false);
+});
