@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\HasilIndikator;
 use App\Enums\LaporanStatus;
+use App\Traits\HasRoomScope;
 use Database\Factories\LaporanFactory;
 use Illuminate\Database\Eloquent\Factories;
 use Illuminate\Database\Eloquent\Model;
@@ -13,7 +14,7 @@ use Illuminate\Support\Str;
 /** @use HasFactory<LaporanFactory> */
 class Laporan extends Model
 {
-    use Factories\HasFactory;
+    use Factories\HasFactory, HasRoomScope;
 
     protected $fillable = [
         'dapur_id',

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\HasRoomScope;
 use Database\Factories\BeritaFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,7 +14,7 @@ use Illuminate\Support\Str;
 class Berita extends Model
 {
     /** @use HasFactory<BeritaFactory> */
-    use HasFactory, SoftDeletes;
+    use HasFactory, HasRoomScope, SoftDeletes;
 
     protected $casts = [
         'deleted_at' => 'datetime',

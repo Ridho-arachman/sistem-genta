@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\HasRoomScope;
 use Database\Factories\CctvFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -13,7 +14,7 @@ use Illuminate\Support\Str;
 class Cctv extends Model
 {
     /** @use HasFactory<CctvFactory> */
-    use HasFactory, SoftDeletes;
+    use HasFactory, HasRoomScope, SoftDeletes;
 
     protected $casts = [
         'camera_number' => 'integer',

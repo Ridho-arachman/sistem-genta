@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\HasRoomScope;
 use Database\Factories\CctvAnomalyReportFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,7 +12,7 @@ use Illuminate\Support\Str;
 class CctvAnomalyReport extends Model
 {
     /** @use HasFactory<CctvAnomalyReportFactory> */
-    use HasFactory;
+    use HasFactory, HasRoomScope;
 
     protected $fillable = ['cctv_id', 'admin_id', 'description'];
 
