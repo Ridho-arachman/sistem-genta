@@ -332,13 +332,14 @@ class AdminController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,'.$user->id],
-            'role' => ['required', 'in:pengawas,pimpinan,kepala_dapur'],
+            'role' => ['required', 'in:admin,pengawas,pimpinan,kepala_dapur,humas,sdm,organisasi,mitra'],
             'dapur_id' => ['nullable', 'exists:dapurs,id'],
             'dapur_ids' => ['nullable', 'array'],
             'dapur_ids.*' => ['exists:dapurs,id'],
             'kabupaten_kota' => ['nullable', 'string', Rule::in(config('banten.kabupaten_kota'))],
             'permissions' => ['nullable', 'array'],
             'permissions.*' => ['in:module.users,module.dapur,module.cctv,module.cctv_anomalies,module.reports,module.settings'],
+            'is_active' => ['nullable', 'boolean'],
             'password' => ['nullable', 'confirmed', Password::defaults()],
         ], [
             'dapur_id.required' => 'Dapur wajib dipilih untuk Kepala Dapur.',
@@ -387,6 +388,7 @@ class AdminController extends Controller
             'role' => $validated['role'],
             'dapur_id' => $validated['dapur_id'] ?? null,
             'kabupaten_kota' => $validated['role'] === 'pengawas' ? ($validated['kabupaten_kota'] ?? null) : null,
+            'is_active' => $validated['is_active'] ?? true,
         ];
 
         // Password baru dari form edit user.
