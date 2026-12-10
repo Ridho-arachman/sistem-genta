@@ -12,9 +12,11 @@ class RoomController extends Controller
      */
     public function select()
     {
-        $rooms = auth()->user()->availableRooms();
+        $user = auth()->user();
+        $rooms = $user->availableRooms();
+        $activeRoom = $user->activeRoom;
 
-        return view('room.select', compact('rooms'));
+        return view('room.select', compact('rooms', 'activeRoom'));
     }
 
     /**
