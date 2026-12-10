@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\UserInvitationMail;
 use App\Models\Cctv;
 use App\Models\CctvAnomalyReport;
 use App\Models\Dapur;
@@ -11,6 +12,8 @@ use App\Models\User;
 use App\Services\MultiSheetXlsxExport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
@@ -115,7 +118,14 @@ class AdminController extends Controller
             'kepala_dapur_id' => $d->kepalaDapur ? $d->kepalaDapur->id : null,
         ])->toArray();
 
-        return view('admin.users.create', compact('dapurs', 'dapurData'))
+        $divisiRoles = [
+            'humas' => 'Humas',
+            'sdm' => 'SDM',
+            'organisasi' => 'Organisasi',
+            'mitra' => 'Mitra',
+        ];
+
+        return view('admin.users.create', compact('dapurs', 'dapurData', 'divisiRoles'))
             ->with('kabupatenKota', config('banten.kabupaten_kota'));
     }
 
@@ -124,13 +134,14 @@ class AdminController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
-            'password' => ['required', 'confirmed', Password::defaults()],
-            'role' => ['required', 'in:pengawas,pimpinan,kepala_dapur'],
+            'password' => ['nullable', 'confirmed', Password::defaults()],
+            'role' => ['required', 'in:admin,pengawas,pimpinan,kepala_dapur,humas,sdm,organisasi,mitra'],
             'dapur_id' => ['nullable', 'exists:dapurs,id'],
             'dapur_ids' => ['nullable', 'array'],
             'dapur_ids.*' => ['exists:dapurs,id'],
             'kabupaten_kota' => ['nullable', 'string', Rule::in(config('banten.kabupaten_kota'))],
-        ]); // Pesan khusus dapur_id/dapur_ids ada di blok role-specific di bawah (di sini nullable, jadi tak pernah memicu).
+            'is_active' => ['nullable', 'boolean'],
+        ]);
 
         // Role-specific validation
         if ($validated['role'] === 'kepala_dapur') {
@@ -166,14 +177,21 @@ class AdminController extends Controller
             ]);
         }
 
+        // Undangan: tidak ada password plaintext di UI. Jika tidak ada password,
+        // set must_change_password=true agar user diarahkan ke form ganti password
+        // melalui link reset password yang dikirim lewat email.
+        $isUndangan = empty($validated['password']);
+
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
+            'password' => $isUndangan ? Hash::make(Str::random(32)) : Hash::make($validated['password']),
             'role' => $validated['role'],
             'registered_by' => auth()->id(),
             'dapur_id' => $validated['dapur_id'] ?? null,
             'kabupaten_kota' => $validated['role'] === 'pengawas' ? ($validated['kabupaten_kota'] ?? null) : null,
+            'is_active' => $validated['is_active'] ?? true,
+            'must_change_password' => $isUndangan,
         ]);
 
         // Sync multi-dapur for pengawas
@@ -181,7 +199,18 @@ class AdminController extends Controller
             $user->dapurs()->sync(array_map(fn ($id) => (string) $id, $validated['dapur_ids']));
         }
 
-        return redirect()->route('admin.users')->with('status', 'User berhasil dibuat.');
+        // Kirim link reset password lewat email untuk undangan (tanpa password plaintext).
+        if ($isUndangan) {
+            $token = \Illuminate\Support\Facades\Password::createToken($user);
+            $resetUrl = route('password.reset', ['token' => $token, 'email' => $user->email], false);
+            Mail::to($user->email)->send(new UserInvitationMail($user, $resetUrl));
+        }
+
+        $statusMessage = $isUndangan
+            ? 'User berhasil diundang. Link reset password telah dikirim ke email.'
+            : 'User berhasil dibuat.';
+
+        return redirect()->route('admin.users')->with('status', $statusMessage);
     }
 
     public function editUser(User $user)
@@ -305,6 +334,25 @@ class AdminController extends Controller
         $user->delete();
 
         return redirect()->route('admin.users')->with('status', 'User berhasil dihapus (soft delete).');
+    }
+
+    /**
+     * Nonaktifkan akun: set is_active false, must_change_password false,
+     * tanpa soft delete agar data tetap ada. Sesi lama akan dicabut pada
+     * request berikutnya lewat middleware.
+     */
+    public function deactivateUser(User $user)
+    {
+        if ($user->id === auth()->id()) {
+            abort(403, 'Tidak bisa menonaktifkan akun sendiri.');
+        }
+        if ($user->isAdmin()) {
+            abort(403, 'Tidak bisa menonaktifkan admin.');
+        }
+
+        $user->deactivate();
+
+        return redirect()->route('admin.users')->with('status', 'Akun berhasil dinonaktifkan. Sesi akan dicabut pada request berikutnya.');
     }
 
     // Archived Users (Soft Deleted)

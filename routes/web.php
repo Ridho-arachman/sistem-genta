@@ -26,10 +26,14 @@ Route::get('/reset-password/{token}', [AuthController::class, 'showResetForm'])-
 Route::post('/reset-password', [AuthController::class, 'reset'])->name('password.update')->middleware('throttle:auth');
 
 // ==================== PROTECTED ROUTES ====================
-Route::middleware(['auth', 'restrict.platform', 'throttle:web'])->group(function () {
+Route::middleware(['auth', 'restrict.platform', 'throttle:web', 'must.change.password'])->group(function () {
 
     // Dashboard - redirect per peran
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // ==================== PASSWORD CHANGE (wajib ganti password) ====================
+    Route::get('/password/change', [AuthController::class, 'showChangePassword'])->name('password.change');
+    Route::put('/password/change', [AuthController::class, 'updateChangePassword'])->name('password.change.update');
 
     // ==================== ADMIN ====================
     Route::middleware(['role:admin'])->prefix('admin')->name('admin.')->group(function () {
@@ -43,6 +47,7 @@ Route::middleware(['auth', 'restrict.platform', 'throttle:web'])->group(function
         Route::get('users/{user}/edit', [AdminController::class, 'editUser'])->name('users.edit');
         Route::put('users/{user}', [AdminController::class, 'updateUser'])->name('users.update');
         Route::delete('users/{user}', [AdminController::class, 'destroyUser'])->name('users.destroy');
+        Route::post('users/{user}/deactivate', [AdminController::class, 'deactivateUser'])->name('users.deactivate');
 
         // Archived Users (soft deleted) - pakai ID manual, bukan route model binding
         Route::get('users/archive', [AdminController::class, 'archivedUsers'])->name('users.archive');

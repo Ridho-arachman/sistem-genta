@@ -18,7 +18,7 @@ class User extends Authenticatable
     use HasFactory, Notifiable, SoftDeletes;
 
     #[Hidden(['password', 'remember_token'])]
-    protected $fillable = ['name', 'email', 'password', 'role', 'registered_by', 'dapur_id', 'kabupaten_kota', 'created_by', 'updated_by', 'deleted_by'];
+    protected $fillable = ['name', 'email', 'password', 'role', 'registered_by', 'dapur_id', 'kabupaten_kota', 'is_active', 'must_change_password', 'created_by', 'updated_by', 'deleted_by'];
 
     protected $keyType = 'string';
 
@@ -35,6 +35,8 @@ class User extends Authenticatable
             'deleted_by' => 'string',
             'registered_by' => 'string',
             'dapur_id' => 'string',
+            'is_active' => 'boolean',
+            'must_change_password' => 'boolean',
         ];
     }
 
@@ -216,5 +218,50 @@ class User extends Authenticatable
             'pimpinan' => 'Pimpinan',
             default => ucfirst($this->role),
         };
+    }
+
+    /**
+     * Cek apakah akun aktif (tidak soft delete dan is_active true).
+     */
+    public function isActiveAccount(): bool
+    {
+        return ! $this->trashed() && $this->is_active;
+    }
+
+    /**
+     * Cek apakah akun wajib ganti password saat login pertama.
+     */
+    public function mustChangePassword(): bool
+    {
+        return (bool) ($this->must_change_password ?? false);
+    }
+
+    /**
+     * Tandai akun sebagai wajib ganti password (digunakan saat undangan admin).
+     */
+    public function setMustChangePassword(bool $value = true): void
+    {
+        $this->must_change_password = $value;
+        $this->saveQuietly();
+    }
+
+    /**
+     * Reset flag wajib ganti password setelah password berhasil diubah.
+     */
+    public function clearMustChangePassword(): void
+    {
+        $this->must_change_password = false;
+        $this->saveQuietly();
+    }
+
+    /**
+     * Nonaktifkan akun: set is_active false, must_change_password false,
+     * tanpa soft delete agar data tetap ada. Sesi akan dicabut oleh middleware.
+     */
+    public function deactivate(): void
+    {
+        $this->is_active = false;
+        $this->must_change_password = false;
+        $this->saveQuietly();
     }
 }

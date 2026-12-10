@@ -56,6 +56,17 @@ class AuthController extends Controller
 
         $user = Auth::user();
 
+        // Cek apakah akun masih aktif (is_active = true)
+        if (! $user->isActiveAccount()) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            throw ValidationException::withMessages([
+                'email' => 'Akun tidak aktif. Hubungi admin untuk mengaktifkan kembali.',
+            ]);
+        }
+
         // Aturan akses platform per role:
         // - pengawas & kepala_dapur: hanya via aplikasi mobile (Capacitor)
         // - admin & pimpinan: hanya via web/desktop browser
@@ -182,5 +193,30 @@ class AuthController extends Controller
         $user->save();
 
         return back()->with('status', 'Password berhasil diperbarui.');
+    }
+
+    /**
+     * Tampilkan form ganti password untuk akun dengan must_change_password=true.
+     */
+    public function showChangePassword()
+    {
+        return view('auth.change-password');
+    }
+
+    /**
+     * Proses ganti password dan hapus flag must_change_password.
+     */
+    public function updateChangePassword(Request $request)
+    {
+        $user = $request->user();
+
+        $request->validate([
+            'password' => ['required', 'string', 'confirmed', PasswordRule::defaults()],
+        ]);
+
+        $user->password = Hash::make($request->password);
+        $user->clearMustChangePassword();
+
+        return redirect()->route('dashboard')->with('status', 'Password berhasil diubah. Silakan lanjutkan.');
     }
 }

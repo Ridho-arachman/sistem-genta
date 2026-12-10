@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\CorrelationIdMiddleware;
+use App\Http\Middleware\MustChangePasswordMiddleware;
 use App\Http\Middleware\RestrictPlatformAccess;
 use App\Http\Middleware\RoleMiddleware;
 use Illuminate\Foundation\Application;
@@ -20,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => RoleMiddleware::class,
             'restrict.platform' => RestrictPlatformAccess::class,
+            'must.change.password' => MustChangePasswordMiddleware::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
