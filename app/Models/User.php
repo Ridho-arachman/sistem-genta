@@ -424,6 +424,6 @@ class User extends Authenticatable
 
     public function getActiveRoomAttribute(): ?Room
     {
-        return $this->activeRoom;
+        return $this->getRelationValue('activeRoom');
     }
 }

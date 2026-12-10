@@ -99,6 +99,17 @@ class AuthController extends Controller
         // Regenerate session AFTER role check to prevent session fixation
         $request->session()->regenerate();
 
+        // Default active room: jika user belum punya active_room_id, set ke room
+        // pertama yang bisa diakses (dari user_room_roles). Tidak ada akses room
+        // → dibiarkan null (gated di middleware/view, bukan di sini).
+        if (! $user->active_room_id) {
+            $firstRoom = $user->availableRooms()->first();
+
+            if ($firstRoom) {
+                $user->setActiveRoom($firstRoom->id);
+            }
+        }
+
         return redirect()->intended(route('dashboard'));
     }
 
