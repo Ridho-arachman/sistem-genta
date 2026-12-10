@@ -14,6 +14,12 @@ class RoomController extends Controller
     {
         $user = auth()->user();
         $rooms = $user->availableRooms();
+
+        // full_path menelusuri rantai parent; eager-load beberapa level supaya
+        // tidak memicu LazyLoadingViolation saat preventLazyLoading aktif.
+        $rooms->load('parent.parent.parent.parent.parent');
+        $user->loadMissing('activeRoom');
+
         $activeRoom = $user->activeRoom;
 
         return view('room.select', compact('rooms', 'activeRoom'));

@@ -91,3 +91,25 @@ test('superadmin (admin) tanpa active room tetap lanjut', function () {
         ->get(route('portal'))
         ->assertOk();
 });
+
+test('room.select aman untuk room berparent (tidak lazy-loading violation)', function () {
+    $parent = Room::factory()->create(['kode' => 'unit-induk', 'nama' => 'Unit Induk', 'is_active' => true]);
+    $child = Room::factory()->create(['kode' => 'cabang-anak', 'nama' => 'Cabang Anak', 'parent_id' => $parent->id, 'is_active' => true]);
+
+    $user = User::factory()->create(['role' => 'humas']);
+    UserRoomRole::query()->create([
+        'user_id' => $user->id,
+        'room_id' => $child->id,
+        'module_id' => 'humas',
+        'role' => 'admin_unit',
+        'is_active' => true,
+    ]);
+    $user->setActiveRoom($child->id);
+
+    // Akan melempar LazyLoadingViolationException kalau parent tidak di-eager-load.
+    $this->actingAs($user)
+        ->get(route('room.select'))
+        ->assertOk()
+        ->assertSee('Unit Induk', false)
+        ->assertSee('Cabang Anak', false);
+});
