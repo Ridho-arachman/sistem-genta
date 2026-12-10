@@ -289,6 +289,38 @@
                     </template>
                 </div>
 
+                {{-- Izin Modul --}}
+                <x-admin::form-field label="Izin Modul" hint="Pilih modul yang dapat diakses user ini. Minimal harus tetap ada satu akun dengan izin Manajemen Pengguna." class="lg:col-span-2">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2">
+                        @php
+                            $currentRole = $user->role;
+                            $defaultPerms = match ($currentRole) {
+                                'admin' => ['module.users','module.dapur','module.cctv','module.cctv_anomalies','module.reports','module.settings'],
+                                'pimpinan' => ['module.dapur','module.cctv','module.cctv_anomalies','module.reports'],
+                                'pengawas' => ['module.reports'],
+                                'kepala_dapur' => ['module.dapur','module.cctv','module.settings'],
+                                default => [],
+                            };
+                            $currentPerms = $user->getModulePermissions();
+                        @endphp
+                        @foreach (App\Http\Controllers\AdminController::MODULE_PERMISSIONS as $perm => $label)
+                            @php
+                                $isDefault = in_array($perm, $defaultPerms);
+                                $isChecked = in_array($perm, $currentPerms);
+                            @endphp
+                            <label class="flex items-center gap-2 p-3 rounded border border-[var(--color-border)] bg-[var(--color-surface)] cursor-pointer hover:bg-[var(--color-primary)]/5 transition-colors {{ $isChecked ? 'bg-[var(--color-primary)]/10 border-[var(--color-primary)]' : '' }}">
+                                <input type="checkbox" name="permissions[]" value="{{ $perm }}"
+                                       {{ $isChecked ? 'checked' : '' }}
+                                       class="w-4 h-4 text-[var(--color-primary)] rounded border-[var(--color-border)]">
+                                <span class="text-sm text-[var(--color-secondary)] leading-none">{{ $label }}</span>
+                                @if ($isDefault && ! $isChecked)
+                                    <span class="ml-auto text-[10px] text-[var(--color-text-muted)] uppercase">default</span>
+                                @endif
+                            </label>
+                        @endforeach
+                    </div>
+                </x-admin::form-field>
+
                 {{-- Password Baru --}}
                 <x-admin::form-field label="Password Baru" name="password" hint="Kosongkan jika tidak ingin mengubah password. Minimal 8 karakter." class="lg:col-span-1">
                     <div class="relative">
