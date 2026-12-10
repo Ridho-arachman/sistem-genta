@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Scope;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 class RoomScope implements Scope
 {
@@ -19,12 +20,20 @@ class RoomScope implements Scope
         /** @var User $user */
         $user = Auth::user();
 
-        if ($user->hasRole('superadmin')) {
+        // Escape hatch: superadmin (role admin, atau punya baris user_room_roles
+        // role superadmin yang aktif) bisa lintas room. Setiap bypass dicatat.
+        if ($this->isSuperadmin($user)) {
+            Log::info('RoomScope bypass: superadmin query lintas room', [
+                'user_id' => $user->getAuthIdentifier(),
+                'model' => $model::class,
+            ]);
+
             return;
         }
 
         $activeRoomId = $user->active_room_id;
 
+        // Fail-closed: user tanpa active room tidak melihat baris apa pun.
         if (! $activeRoomId) {
             $builder->whereRaw('1 = 0');
 
@@ -44,5 +53,22 @@ class RoomScope implements Scope
             return $builder->withoutGlobalScope(RoomScope::class)
                 ->when($roomId, fn ($q) => $q->where('room_id', $roomId));
         });
+    }
+
+    /**
+     * Superadmin = role user `admin`, atau punya baris user_room_roles aktif
+     * dengan role `superadmin`. `superadmin` ada di enum role matriks 4D
+     * (issue #79), bukan di kolom users.role.
+     */
+    protected function isSuperadmin(User $user): bool
+    {
+        if ($user->role === 'admin') {
+            return true;
+        }
+
+        return $user->roomRoles()
+            ->where('user_room_roles.role', 'superadmin')
+            ->where('user_room_roles.is_active', true)
+            ->exists();
     }
 }

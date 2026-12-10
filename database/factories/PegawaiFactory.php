@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Pegawai;
+use App\Models\Room;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -25,6 +26,7 @@ class PegawaiFactory extends Factory
             'status' => 'aktif',
             'created_by' => null,
             'updated_by' => null,
+            'room_id' => Room::ensureDefaultId(),
         ];
     }
 }

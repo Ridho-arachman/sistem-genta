@@ -83,7 +83,7 @@ test('status dihitung otomatis dari hasil indikator', function () {
         ])
         ->assertRedirect(route('pengawas.laporan.index'));
 
-    expect(Laporan::latest()->first()->status->value)->toBe(LaporanStatus::Temuan->value);
+    expect(Laporan::where('dapur_id', $dapurKritis->id)->first()->status->value)->toBe(LaporanStatus::Temuan->value);
 
     // Ada perlu perbaikan, tanpa kritis -> status tindak lanjut
     $this->actingAs($this->pengawas)
@@ -105,7 +105,7 @@ test('status dihitung otomatis dari hasil indikator', function () {
         ])
         ->assertRedirect(route('pengawas.laporan.index'));
 
-    expect(Laporan::latest()->first()->status->value)->toBe(LaporanStatus::TindakLanjut->value);
+    expect(Laporan::where('dapur_id', $dapurPerbaikan->id)->first()->status->value)->toBe(LaporanStatus::TindakLanjut->value);
 });
 
 test('nilai hasil indikator di luar 3 nilai ditolak', function () {

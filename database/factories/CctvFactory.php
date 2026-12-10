@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Models\Cctv;
 use App\Models\Dapur;
+use App\Models\Room;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -25,6 +26,7 @@ class CctvFactory extends Factory
             'status' => 'online',
             'section' => fake()->randomElement($sections),
             'camera_number' => fake()->numberBetween(1, 8),
+            'room_id' => Room::ensureDefaultId(),
         ];
     }
 }

@@ -50,6 +50,11 @@ class UserRoomRoleSeeder extends Seeder
             ], [
                 'is_active' => true,
             ]);
+
+            // Default active room untuk sesi pertama (sama seperti login default).
+            if (! $user->active_room_id) {
+                $user->forceFill(['active_room_id' => $room->id])->saveQuietly();
+            }
         });
 
         $this->command->info('User room roles seeded successfully!');

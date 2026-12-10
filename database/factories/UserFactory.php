@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Room;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -16,6 +17,21 @@ class UserFactory extends Factory
      * The current password being used by the factory.
      */
     protected static ?string $password;
+
+    /**
+     * User factory otomatis dapat room context default (unit-mbg kalau ada,
+     * kalau tidak dibuat) supaya RoomScope tidak menyembunyikan data di tes.
+     */
+    public function configure(): static
+    {
+        return $this->afterCreating(function (User $user) {
+            if ($user->active_room_id) {
+                return;
+            }
+
+            $user->forceFill(['active_room_id' => Room::ensureDefaultId()])->saveQuietly();
+        });
+    }
 
     /**
      * Define the model's default state.

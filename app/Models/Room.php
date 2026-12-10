@@ -103,6 +103,28 @@ class Room extends Model
         return $query->where('kode', $kode);
     }
 
+    /**
+     * Room default untuk factory/seeder: unit-mbg kalau ada, kalau tidak room
+     * aktif pertama. Kalau belum ada room sama sekali, unit-mbg dibuat supaya
+     * data factory tidak berisi room_id null (tak terlihat oleh RoomScope).
+     */
+    public static function ensureDefaultId(): string
+    {
+        $existing = static::query()->where('kode', 'unit-mbg')->value('id')
+            ?? static::query()->where('is_active', true)->orderBy('created_at')->value('id');
+
+        if ($existing) {
+            return $existing;
+        }
+
+        return static::create([
+            'kode' => 'unit-mbg',
+            'nama' => 'Unit MBG Banten',
+            'tipe' => 'unit_usaha',
+            'is_active' => true,
+        ])->id;
+    }
+
     // Method
     public function isActive(): bool
     {

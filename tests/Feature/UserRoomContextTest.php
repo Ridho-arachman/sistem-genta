@@ -13,7 +13,9 @@ beforeEach(function () {
 });
 
 test('activeRoom null saat user belum punya active_room_id', function () {
-    $user = User::factory()->create(['role' => 'humas', 'active_room_id' => null]);
+    // UserFactory otomatis isi active_room_id default; kosongkan eksplisit untuk skenario ini.
+    $user = User::factory()->create(['role' => 'humas']);
+    $user->forceFill(['active_room_id' => null])->saveQuietly();
 
     expect($user->activeRoom)->toBeNull()
         ->and($user->active_room_id)->toBeNull();
@@ -151,8 +153,8 @@ test('login user tanpa akses room tetap berhasil dengan active_room_id null', fu
         'email' => 'noroom@example.com',
         'password' => bcrypt('password123'),
         'role' => 'humas',
-        'active_room_id' => null,
     ]);
+    $user->forceFill(['active_room_id' => null])->saveQuietly();
 
     $this->post(route('login'), [
         'email' => 'noroom@example.com',

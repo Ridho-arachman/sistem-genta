@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             CctvSeeder::class,
             LaporanSeeder::class,
             CctvAnomalyReportSeeder::class,
+            RoomBackfillSeeder::class,
         ]);
     }
 }
