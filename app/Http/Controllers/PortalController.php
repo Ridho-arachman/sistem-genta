@@ -2,7 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Berita;
+use App\Models\Dapur;
+use App\Models\Pegawai;
+use App\Models\UnitOrganisasi;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
@@ -20,6 +25,7 @@ class PortalController extends Controller
         return view('portal.index', [
             'modules' => $allowed,
             'hasModules' => count($allowed) > 0,
+            'rooms' => self::allRooms($request->user()),
         ]);
     }
 
@@ -101,5 +107,68 @@ class PortalController extends Controller
             self::allModules($user),
             fn (array $module) => Gate::allows($module['permission']),
         ));
+    }
+
+    /**
+     * Kartu ruangan milik user: semua room yang bisa diakses (dari
+     * availableRooms()) + modul yang diizinkan per room (dari baris
+     * user_room_roles) + statistik ringkas data per room.
+     *
+     * Statistik memakai satu agregat per model (groupBy room_id) supaya
+     * tidak N+1; tetap dibatasi ke room milik user (whereIn room_id),
+     * jadi tidak membocorkan data room lain.
+     */
+    public static function allRooms(User $user): array
+    {
+        $rooms = $user->availableRooms();
+
+        if ($rooms->isEmpty()) {
+            return [];
+        }
+
+        $roomIds = $rooms->pluck('id')->map(fn ($id) => (string) $id)->unique()->values()->all();
+
+        $stats = [
+            'berita' => self::countByRoom(Berita::class, $roomIds),
+            'pegawai' => self::countByRoom(Pegawai::class, $roomIds),
+            'dapur' => self::countByRoom(Dapur::class, $roomIds),
+            'unit_organisasi' => self::countByRoom(UnitOrganisasi::class, $roomIds),
+        ];
+
+        return $rooms->groupBy('id')->map(function ($rows) use ($stats) {
+            /** @var Room $room */
+            $room = $rows->first();
+            $id = (string) $room->id;
+
+            return [
+                'room' => $room,
+                'modules' => $rows->pluck('pivot.module_id')->unique()->values()->all(),
+                'roles' => $rows->pluck('pivot.role')->unique()->values()->all(),
+                'stats' => [
+                    'berita' => (int) ($stats['berita'][$id] ?? 0),
+                    'pegawai' => (int) ($stats['pegawai'][$id] ?? 0),
+                    'dapur' => (int) ($stats['dapur'][$id] ?? 0),
+                    'unit_organisasi' => (int) ($stats['unit_organisasi'][$id] ?? 0),
+                ],
+            ];
+        })->values()->all();
+    }
+
+    /**
+     * Hitung baris per room_id dalam sekali query (hindari N+1).
+     *
+     * @param  array<int, string>  $roomIds
+     * @return array<string, int>
+     */
+    protected static function countByRoom(string $model, array $roomIds): array
+    {
+        /** @var Model $model */
+        return $model::withoutRoomScope()
+            ->whereIn('room_id', $roomIds)
+            ->groupBy('room_id')
+            ->selectRaw('room_id, count(*) as aggregate')
+            ->pluck('aggregate', 'room_id')
+            ->map(fn ($count) => (int) $count)
+            ->all();
     }
 }
