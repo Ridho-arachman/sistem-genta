@@ -10,6 +10,10 @@ use Illuminate\Database\Seeder;
 /**
  * Assign semua user existing ke room default (unit-mbg) dengan role sesuai
  * divisi mereka. Idempotent: aman dijalankan berulang.
+ *
+ * Grant issue #103: pengawas `laporan` viewer -> editor (pintu tulis laporan
+ * lewat `LaporanPolicy::create`), pimpinan + `cctv` viewer (pintu baca anomali
+ * CCTV lewat `CctvAnomalyReportPolicy`).
  */
 class UserRoomRoleSeeder extends Seeder
 {
@@ -18,6 +22,13 @@ class UserRoomRoleSeeder extends Seeder
      * membaca lebih dari satu modul, jadi nilainya daftar grant 4D. Pintu
      * kontroler kini gate fail-closed lewat matriks ini: hanya modul yang
      * terdaftar di sini yang bisa dibuka role tsb (mis. pimpinan dapur read-only).
+     *
+     * Isu #103: pengawas naik ke `laporan` editor karena dua pintu tulis
+     * (`InspeksiController@create` dan `LaporanController@store`) melewati
+     * `LaporanPolicy::create` dan pola #87 menetapkan tulis = editor; pimpinan
+     * mendapat grant `cctv` viewer supaya `CctvAnomalyReportPolicy` yang sudah
+     * terpasang di pintu kontrolernya tetap mengizinkan baca (fail-closed tanpa
+     * baris akan menolak akses baca yang selama ini mereka punya).
      */
     const ROLE_MODULE_MAP = [
         'admin' => [['module_id' => 'users', 'role' => 'superadmin']],
@@ -25,9 +36,10 @@ class UserRoomRoleSeeder extends Seeder
             ['module_id' => 'laporan', 'role' => 'viewer'],
             ['module_id' => 'dapur', 'role' => 'viewer'],
             ['module_id' => 'organisasi', 'role' => 'viewer'],
+            ['module_id' => 'cctv', 'role' => 'viewer'],
         ],
         'pengawas' => [
-            ['module_id' => 'laporan', 'role' => 'viewer'],
+            ['module_id' => 'laporan', 'role' => 'editor'],
             ['module_id' => 'dapur', 'role' => 'viewer'],
         ],
         'kepala_dapur' => [['module_id' => 'dapur', 'role' => 'viewer']],

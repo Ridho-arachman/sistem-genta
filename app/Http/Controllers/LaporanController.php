@@ -130,6 +130,8 @@ class LaporanController extends Controller
 
     public function store(Request $request)
     {
+        $this->authorize('create', Laporan::class);
+
         $user = $request->user();
 
         // Validasi dapur harus milik pengawas yang login

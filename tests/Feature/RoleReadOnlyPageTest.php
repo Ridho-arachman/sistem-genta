@@ -59,6 +59,16 @@ test('pimpinan cctv-anomalies index shows no admin links or update form', functi
     CctvAnomalyReport::factory()->create(['cctv_id' => $cctv->id]);
     $pimpinan = User::factory()->create(['role' => 'pimpinan']);
 
+    // Pintu CctvAnomalyReportController fail-closed lewat CctvAnomalyReportPolicy (isu #103).
+    UserRoomRole::query()->create([
+        'user_id' => $pimpinan->id,
+        'room_id' => Room::ensureDefaultId(),
+        'module_id' => 'cctv',
+        'role' => 'viewer',
+        'is_active' => true,
+    ]);
+    $pimpinan->setActiveRoom(Room::ensureDefaultId());
+
     $response = $this->actingAs($pimpinan)->get(route('pimpinan.cctv-anomalies.index'));
 
     $response->assertOk()
@@ -72,6 +82,16 @@ test('pimpinan cctv-anomalies show renders content without update form', functio
     $cctv = Cctv::factory()->create(['dapur_id' => $dapur->id, 'nama' => 'Kamera Belakang']);
     $anomaly = CctvAnomalyReport::factory()->create(['cctv_id' => $cctv->id, 'description' => 'Kabel terputus']);
     $pimpinan = User::factory()->create(['role' => 'pimpinan']);
+
+    // Pintu CctvAnomalyReportController fail-closed lewat CctvAnomalyReportPolicy (isu #103).
+    UserRoomRole::query()->create([
+        'user_id' => $pimpinan->id,
+        'room_id' => Room::ensureDefaultId(),
+        'module_id' => 'cctv',
+        'role' => 'viewer',
+        'is_active' => true,
+    ]);
+    $pimpinan->setActiveRoom(Room::ensureDefaultId());
 
     $response = $this->actingAs($pimpinan)->get(route('pimpinan.cctv-anomalies.show', $anomaly));
 
@@ -98,6 +118,16 @@ test('kepala-dapur tidak dapat mengakses halaman anomali CCTV', function () {
 
 test('read-only anomaly empty state hides admin create link', function () {
     $pimpinan = User::factory()->create(['role' => 'pimpinan']);
+
+    // Pintu CctvAnomalyReportController fail-closed lewat CctvAnomalyReportPolicy (isu #103).
+    UserRoomRole::query()->create([
+        'user_id' => $pimpinan->id,
+        'room_id' => Room::ensureDefaultId(),
+        'module_id' => 'cctv',
+        'role' => 'viewer',
+        'is_active' => true,
+    ]);
+    $pimpinan->setActiveRoom(Room::ensureDefaultId());
 
     $response = $this->actingAs($pimpinan)->get(route('pimpinan.cctv-anomalies.index'));
 
@@ -149,6 +179,16 @@ test('pimpinan inspeksi list hides laporan detail link', function () {
 
 test('pimpinan can export monitoring data as xlsx and pdf', function () {
     $pimpinan = User::factory()->create(['role' => 'pimpinan']);
+
+    // Pintu export cctv-anomalies fail-closed lewat CctvAnomalyReportPolicy (isu #103).
+    UserRoomRole::query()->create([
+        'user_id' => $pimpinan->id,
+        'room_id' => Room::ensureDefaultId(),
+        'module_id' => 'cctv',
+        'role' => 'viewer',
+        'is_active' => true,
+    ]);
+    $pimpinan->setActiveRoom(Room::ensureDefaultId());
 
     $this->actingAs($pimpinan)->get(route('pimpinan.dapurs.export', ['format' => 'xlsx']))->assertOk();
     $this->actingAs($pimpinan)->get(route('pimpinan.dapurs.export', ['format' => 'pdf']))->assertOk();

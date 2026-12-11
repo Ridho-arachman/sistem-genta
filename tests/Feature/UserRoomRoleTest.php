@@ -80,10 +80,10 @@ test('seeder assign semua user existing ke unit-mbg dengan role sesuai divisi', 
 
     // Setiap user dengan pemetaan role mendapat baris matriks 4D di unit-mbg.
     // Beberapa divisi membaca >1 modul (mis. pimpinan: laporan + dapur +
-    // organisasi viewer) — pintu kontroler kini fail-closed lewat matriks ini.
+    // organisasi + cctv viewer) — pintu kontroler kini fail-closed lewat matriks ini.
     $expectedCounts = [
         'admin' => 1,
-        'pimpinan' => 3,
+        'pimpinan' => 4,
         'pengawas' => 2,
         'kepala_dapur' => 1,
         'humas' => 1,

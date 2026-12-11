@@ -4,7 +4,9 @@ use App\Enums\HasilIndikator;
 use App\Enums\LaporanStatus;
 use App\Models\Dapur;
 use App\Models\Laporan;
+use App\Models\Room;
 use App\Models\User;
+use App\Models\UserRoomRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -12,6 +14,16 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     $this->admin = User::factory()->create(['role' => 'admin']);
     $this->pengawas = User::factory()->create(['role' => 'pengawas']);
+
+    // Pintu tulis pengawas fail-closed lewat LaporanPolicy::create (isu #103):
+    // pengawas butuh grant `laporan` editor di room aktifnya.
+    UserRoomRole::query()->create([
+        'user_id' => $this->pengawas->id,
+        'room_id' => Room::ensureDefaultId(),
+        'module_id' => 'laporan',
+        'role' => 'editor',
+        'is_active' => true,
+    ]);
 });
 
 test('pengawas can create laporan with single photo and GPS via mobile app', function () {
@@ -306,6 +318,15 @@ test('selfie photo dengan tipe MIME bukan gambar ditolak', function () {
 test('dapur yang sudah dilaporkan pengawas lain hari ini ditolak', function () {
     $dapur = Dapur::factory()->create();
     $pengawasLain = User::factory()->create(['role' => 'pengawas']);
+
+    // Pengawas ini juga POST ke pintu tulis, jadi butuh grant editor laporan.
+    UserRoomRole::query()->create([
+        'user_id' => $pengawasLain->id,
+        'room_id' => Room::ensureDefaultId(),
+        'module_id' => 'laporan',
+        'role' => 'editor',
+        'is_active' => true,
+    ]);
 
     $this->pengawas->dapurs()->attach($dapur->id);
     $pengawasLain->dapurs()->attach($dapur->id);

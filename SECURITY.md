@@ -38,8 +38,8 @@ Di atas matriks role × modul × data, hak akses dicatat per **ruang**: tabel `u
 | Role `users` | Module × role per room (grant default) |
 |---|---|
 | admin | users × superadmin (lintas room) |
-| pimpinan | laporan, dapur, organisasi × viewer |
-| pengawas | laporan, dapur × viewer |
+| pimpinan | laporan, dapur, organisasi, cctv × viewer |
+| pengawas | laporan × editor, dapur × viewer |
 | kepala_dapur | dapur × viewer |
 | humas | humas × admin_unit |
 | sdm | sdm × admin_unit |
@@ -58,7 +58,7 @@ Policy model data (`BeritaPolicy`, `PegawaiPolicy`, `DapurPolicy`, `UnitOrganisa
 - Superadmin = `users.role = 'admin'` atau punya baris `user_room_roles` aktif dengan role `superadmin` (definisi tunggal `User::isSuperadmin()`).
 - Superadmin melewati `RoomScope` dan semua cek policy room-scoped; **setiap bypass dicatat** `Log::info` (`user_id`, model/policy, `module`, `room_id`) sebagai jejak audit.
 - Middleware `room.context`/`room.access` hanya memberi bypass role `admin`; user dengan baris `superadmin` di `user_room_roles` tetap butuh room aktif yang dimiliki (akses room lain diverifikasi `hasAccessToRoom`).
-- Carve-out: `laporan` & `cctv_anomaly_reports` sudah dibatasi `RoomScope`, tapi policy-nya belum room-scoped penuh (issue #103) — isolasi lintas-room tetap dijamin lapis `RoomScope`.
+- `laporan` & `cctv_anomaly_reports` kini room-scoped penuh di level policy (`LaporanPolicy`, `CctvAnomalyReportPolicy` memakai `AuthorizesRoom`, isu #103); isolasi lintas-room tetap dijaga `RoomScope` — detail data room lain → 404. Pengawas hanya boleh `view` laporan buatan sendiri (aturan kepemilikan di level policy).
 
 #### Kebijakan fail-closed
 - `Dapur::scopeForUser()`: user tanpa role yang dikenali (bukan admin/pimpinan/mitra/kepala_dapur/pengawas) menerima `whereIn('id', [])` → 0 baris, bukan semua.

@@ -35,6 +35,23 @@ function grantDapurViewer(User $user, bool $withModulePermission = true): void
 }
 
 /**
+ * Grant cctv/viewer di room aktif — pintu CctvAnomalyReportController fail-closed
+ * lewat CctvAnomalyReportPolicy (issue #103). Policy-nya matrix-only: tidak
+ * menuntut permission module.*, cukup baris matriks 4D.
+ */
+function grantCctvViewer(User $user): void
+{
+    UserRoomRole::query()->create([
+        'user_id' => $user->id,
+        'room_id' => Room::ensureDefaultId(),
+        'module_id' => 'cctv',
+        'role' => 'viewer',
+        'is_active' => true,
+    ]);
+    $user->setActiveRoom(Room::ensureDefaultId());
+}
+
+/**
  * @return array{admin: User, pimpinan: User, kepala: User, pengawas: User, dapur: Dapur}
  */
 function auditUsersAndDapur(): array
@@ -50,6 +67,7 @@ function auditUsersAndDapur(): array
     grantDapurViewer($pimpinan);
     grantDapurViewer($kepala);
     grantDapurViewer($pengawas, false);
+    grantCctvViewer($pimpinan);
 
     return [
         // Paritas produksi: role admin memegang module.dapur (PermissionSeeder).

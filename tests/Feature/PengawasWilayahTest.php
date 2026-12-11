@@ -2,7 +2,9 @@
 
 use App\Models\Dapur;
 use App\Models\Laporan;
+use App\Models\Room;
 use App\Models\User;
+use App\Models\UserRoomRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -110,6 +112,16 @@ test('pengawas tidak bisa buat laporan ke dapur di luar kabupaten/kotanya', func
     $this->pengawas->kabupaten_kota = 'Kota Serang';
     $this->pengawas->save();
     $this->pengawas->dapurs()->attach($dapurLuar->id);
+
+    // Pintu tulis laporan (LaporanController@store) kini lewat LaporanPolicy::create
+    // (isu #103): grant editor supaya request sampai ke validasi dapur.
+    UserRoomRole::query()->create([
+        'user_id' => $this->pengawas->id,
+        'room_id' => Room::ensureDefaultId(),
+        'module_id' => 'laporan',
+        'role' => 'editor',
+        'is_active' => true,
+    ]);
 
     $this->actingAs($this->pengawas)
         ->withHeaders(['User-Agent' => 'GentaCapacitor'])

@@ -97,7 +97,7 @@ Policy modul (canInRoom module+role di room aktif) ── tak ada baris user_roo
 
 **Portal kartu ruang** (`PortalController::allRooms()`): setiap kartu menampilkan modul + role yang dimiliki user di room tersebut plus statistik ringkas (berita/pegawai/dapur/unit organisasi, `groupBy room_id`, dibatasi room milik user). Pengalih room di header `x-portal-header` muncul kalau user punya > 1 room atau role admin.
 
-**Carve-out**: `laporan` & `cctv_anomaly_reports` sudah punya kolom `room_id` + RoomScope, tapi policy-nya belum room-scoped penuh (issue #103). Isolasi lintas-room tetap dijaga lapis `RoomScope` — detail data room lain → 404, bukan mengandalkan policy.
+**Room-scoped penuh (isu #103)**: `laporan` & `cctv_anomaly_reports` sudah punya kolom `room_id` + RoomScope, dan policy-nya (`LaporanPolicy`, `CctvAnomalyReportPolicy`) kini juga room-scoped lewat `AuthorizesRoom`. Isolasi lintas-room tetap dijaga lapis `RoomScope` — detail data room lain → 404 — plus fail-closed di level policy.
 
 ## Keputusan arsitektur
 Bagian "Keputusan" di `TASKS.md`. Ringkasan keputusan terpenting:

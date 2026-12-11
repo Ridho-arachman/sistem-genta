@@ -58,7 +58,7 @@ Admin membuat user divisi via `admin/users/create`:
 2. **Ganti room**: `POST /room/switch` (`RoomController@switch`, body `room_id`) hanya menerima room milik user — kalau tidak, 403 "Anda tidak memiliki akses ke ruangan tersebut."; sukses → `active_room_id` disimpan (kolom `users` + session) dan user kembali ke halaman asal atau `/portal` dengan status "Ruangan aktif berhasil diubah.". Pengalih room ada di header `x-portal-header`; portal menampilkan kartu ruang + modul + statistik per room.
 3. **Struktur URL**: session-based (Opsi B, keputusan #86) — URL modul tidak memuat room (`/humas/berita`); room aktif dibaca dari session/`active_room_id`.
 4. **Akses data per room**: setiap query model ber-`HasRoomScope` (Berita, Pegawai, Dapur, UnitOrganisasi, Laporan, Cctv, CctvAnomalyReport, ProgramPembinaan, PegawaiDapur) difilter `RoomScope` ke `room_id = active_room_id`; user belum memilih room → 0 baris (fail-closed). Aksi tulis/baca lewat policy `canInRoom()` (user × module × room × role) — tanpa baris `user_room_roles` yang cocok → 403. Superadmin (role `admin` atau baris `user_room_roles` role `superadmin`) lintas room, setiap bypass dicatat `Log::info`.
-5. **Carve-out**: `laporan` & `cctv-anomaly` belum room-scoped di level policy (issue #103), tapi lapis `RoomScope` tetap mengisolasi — membuka detail room lain → 404, tidak bocor.
+5. **Room-scoped penuh (isu #103)**: `laporan` & `cctv-anomaly` kini room-scoped di level policy (`LaporanPolicy` & `CctvAnomalyReportPolicy` memakai `AuthorizesRoom`), di atas lapis `RoomScope` yang tetap mengisolasi — membuka detail room lain → 404, tidak bocor.
 
 ## 13. Alur error utama
 - Validasi gagal → redirect back + `withErrors` → `<x-toast />` (alert daisyUI kanan-bawah).
