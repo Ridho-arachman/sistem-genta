@@ -356,6 +356,23 @@ class User extends Authenticatable
             ->exists();
     }
 
+    /**
+     * Superadmin = role user `admin`, atau punya baris user_room_roles aktif
+     * dengan role `superadmin`. `superadmin` ada di enum role matriks 4D
+     * (issue #79), bukan di kolom users.role.
+     */
+    public function isSuperadmin(): bool
+    {
+        if ($this->role === 'admin') {
+            return true;
+        }
+
+        return $this->roomRoles()
+            ->where('user_room_roles.role', 'superadmin')
+            ->where('user_room_roles.is_active', true)
+            ->exists();
+    }
+
     public function availableRooms(): Collection
     {
         return $this->roomRoles()

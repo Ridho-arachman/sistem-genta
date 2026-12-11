@@ -1,7 +1,9 @@
 <?php
 
 use App\Models\Berita;
+use App\Models\Room;
 use App\Models\User;
+use App\Models\UserRoomRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -10,6 +12,15 @@ beforeEach(function () {
     $this->admin = User::factory()->create(['role' => 'admin']);
     $this->humas = User::factory()->create(['role' => 'humas']);
     $this->organisasi = User::factory()->create(['role' => 'organisasi']);
+
+    // Matriks 4D: humas dapat hak admin_unit di module humas pada room aktifnya.
+    UserRoomRole::query()->create([
+        'user_id' => $this->humas->id,
+        'room_id' => Room::ensureDefaultId(),
+        'module_id' => 'humas',
+        'role' => 'admin_unit',
+        'is_active' => true,
+    ]);
 });
 
 // ==================== INDEX ====================

@@ -57,18 +57,10 @@ class RoomScope implements Scope
 
     /**
      * Superadmin = role user `admin`, atau punya baris user_room_roles aktif
-     * dengan role `superadmin`. `superadmin` ada di enum role matriks 4D
-     * (issue #79), bukan di kolom users.role.
+     * dengan role `superadmin`. Definisi tunggal ada di User::isSuperadmin().
      */
     protected function isSuperadmin(User $user): bool
     {
-        if ($user->role === 'admin') {
-            return true;
-        }
-
-        return $user->roomRoles()
-            ->where('user_room_roles.role', 'superadmin')
-            ->where('user_room_roles.is_active', true)
-            ->exists();
+        return $user->isSuperadmin();
     }
 }
