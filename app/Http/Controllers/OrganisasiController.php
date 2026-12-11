@@ -9,57 +9,17 @@ use Illuminate\Http\Request;
 class OrganisasiController extends Controller
 {
     /**
-     * Organisasi CRUD untuk divisi Organisasi & admin (web, butuh login + role organisasi/admin).
-     * - Organisasi & admin: akses penuh CRUD unit + program.
-     * - Pimpinan: read-only (index, show).
-     * - Role lain: 403.
+     * Organisasi CRUD (web, butuh login). Otorisasi tiap pintu lewat
+     * UnitOrganisasiPolicy / ProgramPembinaanPolicy (matriks 4D room-scoped,
+     * fail-closed): viewer boleh baca, editor+ boleh tulis. Pintu ini tidak
+     * lagi memakai kolom users.role langsung.
      */
-    public function __construct()
-    {
-        $this->authorizeOrganisasi();
-    }
-
-    /**
-     * Gate akses modul organisasi.
-     */
-    protected function authorizeOrganisasi(): void
-    {
-        $user = auth()->user();
-        if (! $user) {
-            abort(403, 'Akses ditolak. Harus login.');
-        }
-
-        $isOrganisasi = $user->role === 'organisasi';
-        $isAdmin = $user->role === 'admin';
-        $isPimpinan = $user->role === 'pimpinan';
-
-        if (! $isOrganisasi && ! $isAdmin && ! $isPimpinan) {
-            abort(403, 'Akses ditolak. Hanya Organisasi, admin, dan pimpinan yang dapat mengakses modul Organisasi.');
-        }
-
-        $this->organisasiAccess = [
-            'full' => $isOrganisasi || $isAdmin,
-            'readOnly' => $isPimpinan,
-        ];
-    }
-
-    /**
-     * Cek apakah akses tulis diizinkan.
-     */
-    protected function allowWrite(): void
-    {
-        if (! $this->organisasiAccess['full']) {
-            abort(403, 'Akses ditolak. Hanya Organisasi dan admin yang dapat mengubah data organisasi.');
-        }
-    }
 
     // ==================== UNIT ORGANISASI ====================
 
     public function unitIndex(Request $request)
     {
-        if (! ($this->organisasiAccess['full'] || $this->organisasiAccess['readOnly'])) {
-            abort(403);
-        }
+        $this->authorize('viewAny', UnitOrganisasi::class);
 
         $units = UnitOrganisasi::with('parent')->orderBy('urutan', 'asc')->orderBy('nama', 'asc')->get();
 
@@ -68,7 +28,7 @@ class OrganisasiController extends Controller
 
     public function unitCreate()
     {
-        $this->allowWrite();
+        $this->authorize('create', UnitOrganisasi::class);
 
         $units = UnitOrganisasi::orderBy('nama', 'asc')->get();
 
@@ -77,7 +37,7 @@ class OrganisasiController extends Controller
 
     public function unitStore(Request $request)
     {
-        $this->allowWrite();
+        $this->authorize('create', UnitOrganisasi::class);
 
         $validated = $request->validate([
             'nama' => ['required', 'string', 'max:255'],
@@ -95,9 +55,7 @@ class OrganisasiController extends Controller
 
     public function unitShow(UnitOrganisasi $unit)
     {
-        if (! ($this->organisasiAccess['full'] || $this->organisasiAccess['readOnly'])) {
-            abort(403);
-        }
+        $this->authorize('view', $unit);
 
         $unit->load(['children', 'programs']);
 
@@ -106,7 +64,7 @@ class OrganisasiController extends Controller
 
     public function unitEdit(UnitOrganisasi $unit)
     {
-        $this->allowWrite();
+        $this->authorize('update', $unit);
 
         $units = UnitOrganisasi::where('id', '!=', $unit->id)->orderBy('nama', 'asc')->get();
 
@@ -115,7 +73,7 @@ class OrganisasiController extends Controller
 
     public function unitUpdate(Request $request, UnitOrganisasi $unit)
     {
-        $this->allowWrite();
+        $this->authorize('update', $unit);
 
         $validated = $request->validate([
             'nama' => ['required', 'string', 'max:255'],
@@ -149,7 +107,7 @@ class OrganisasiController extends Controller
 
     public function unitDestroy(UnitOrganisasi $unit)
     {
-        $this->allowWrite();
+        $this->authorize('delete', $unit);
 
         // Tidak boleh hapus unit yang masih memiliki children atau program
         if ($unit->children()->exists()) {
@@ -174,9 +132,7 @@ class OrganisasiController extends Controller
 
     public function programIndex(Request $request)
     {
-        if (! ($this->organisasiAccess['full'] || $this->organisasiAccess['readOnly'])) {
-            abort(403);
-        }
+        $this->authorize('viewAny', ProgramPembinaan::class);
 
         $query = ProgramPembinaan::with('unit');
 
@@ -202,7 +158,7 @@ class OrganisasiController extends Controller
 
     public function programCreate()
     {
-        $this->allowWrite();
+        $this->authorize('create', ProgramPembinaan::class);
 
         $units = UnitOrganisasi::orderBy('nama', 'asc')->get();
 
@@ -211,7 +167,7 @@ class OrganisasiController extends Controller
 
     public function programStore(Request $request)
     {
-        $this->allowWrite();
+        $this->authorize('create', ProgramPembinaan::class);
 
         $validated = $request->validate([
             'nama' => ['required', 'string', 'max:255'],
@@ -232,9 +188,7 @@ class OrganisasiController extends Controller
 
     public function programShow(ProgramPembinaan $program)
     {
-        if (! ($this->organisasiAccess['full'] || $this->organisasiAccess['readOnly'])) {
-            abort(403);
-        }
+        $this->authorize('view', $program);
 
         $program->load('unit');
 
@@ -243,7 +197,7 @@ class OrganisasiController extends Controller
 
     public function programEdit(ProgramPembinaan $program)
     {
-        $this->allowWrite();
+        $this->authorize('update', $program);
 
         $units = UnitOrganisasi::orderBy('nama', 'asc')->get();
 
@@ -252,7 +206,7 @@ class OrganisasiController extends Controller
 
     public function programUpdate(Request $request, ProgramPembinaan $program)
     {
-        $this->allowWrite();
+        $this->authorize('update', $program);
 
         $validated = $request->validate([
             'nama' => ['required', 'string', 'max:255'],
@@ -273,7 +227,7 @@ class OrganisasiController extends Controller
 
     public function programDestroy(ProgramPembinaan $program)
     {
-        $this->allowWrite();
+        $this->authorize('delete', $program);
 
         $program->delete();
 

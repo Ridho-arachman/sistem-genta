@@ -1,13 +1,37 @@
 <?php
 
 use App\Models\Dapur;
+use App\Models\Room;
 use App\Models\User;
+use App\Models\UserRoomRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Permission;
 
 uses(RefreshDatabase::class);
 
-test('mitra bisa lihat halaman index dapur miliknya', function () {
+/**
+ * Mitra dengan grant matriks 4D dapur/editor di room aktif — izin create
+ * DapurPolicy kini fail-closed, jadi store butuh grant ini (seeder produksi
+ * memberi mitra dapur/editor + permission module.dapur).
+ */
+function makeMitra(): User
+{
     $mitra = User::factory()->create(['role' => 'mitra']);
+    $mitra->givePermissionTo(Permission::firstOrCreate(['name' => 'module.dapur', 'guard_name' => 'web']));
+    UserRoomRole::query()->create([
+        'user_id' => $mitra->id,
+        'room_id' => Room::ensureDefaultId(),
+        'module_id' => 'dapur',
+        'role' => 'editor',
+        'is_active' => true,
+    ]);
+    $mitra->setActiveRoom(Room::ensureDefaultId());
+
+    return $mitra;
+}
+
+test('mitra bisa lihat halaman index dapur miliknya', function () {
+    $mitra = makeMitra();
     Dapur::factory()->count(3)->create(['mitra_id' => $mitra->id]);
     Dapur::factory()->create(['mitra_id' => null]);
 
@@ -17,8 +41,26 @@ test('mitra bisa lihat halaman index dapur miliknya', function () {
         ->assertSee('Daftar Dapur');
 });
 
-test('mitra tidak bisa akses dapur bukan miliknya', function () {
+test('mitra tanpa grant dapur/editor tidak bisa membuat dapur via route (403 fail-closed)', function () {
+    Permission::firstOrCreate(['name' => 'module.dapur', 'guard_name' => 'web']);
     $mitra = User::factory()->create(['role' => 'mitra']);
+    $mitra->givePermissionTo('module.dapur');
+
+    // Punya permission module.dapur tapi tanpa baris user_room_roles dapur/editor
+    // di room aktif -> tetap fail-closed.
+    $this->actingAs($mitra)
+        ->post(route('mitra.dapurs.store'), [
+            'nama' => 'Dapur Tanpa Grant',
+            'kecamatan' => 'Kecamatan A',
+            'kabupaten_kota' => 'Kota Serang',
+        ])
+        ->assertForbidden();
+
+    $this->assertDatabaseMissing('dapurs', ['nama' => 'Dapur Tanpa Grant']);
+});
+
+test('mitra tidak bisa akses dapur bukan miliknya', function () {
+    $mitra = makeMitra();
     $dapurLain = Dapur::factory()->create(['mitra_id' => User::factory()->create(['role' => 'mitra'])->id]);
 
     $this->actingAs($mitra)
@@ -27,7 +69,7 @@ test('mitra tidak bisa akses dapur bukan miliknya', function () {
 });
 
 test('mitra bisa membuat dapur baru', function () {
-    $mitra = User::factory()->create(['role' => 'mitra']);
+    $mitra = makeMitra();
 
     $this->actingAs($mitra)
         ->post(route('mitra.dapurs.store'), [
@@ -48,7 +90,7 @@ test('mitra bisa membuat dapur baru', function () {
 });
 
 test('mitra tidak bisa membuat dapur dengan kabupaten_kota di luar Banten', function () {
-    $mitra = User::factory()->create(['role' => 'mitra']);
+    $mitra = makeMitra();
 
     $this->actingAs($mitra)
         ->post(route('mitra.dapurs.store'), [
@@ -60,7 +102,7 @@ test('mitra tidak bisa membuat dapur dengan kabupaten_kota di luar Banten', func
 });
 
 test('mitra bisa melihat detail dapur miliknya', function () {
-    $mitra = User::factory()->create(['role' => 'mitra']);
+    $mitra = makeMitra();
     $dapur = Dapur::factory()->create(['mitra_id' => $mitra->id, 'nama' => 'Dapur Saya']);
 
     $this->actingAs($mitra)
@@ -70,7 +112,7 @@ test('mitra bisa melihat detail dapur miliknya', function () {
 });
 
 test('mitra tidak bisa melihat detail dapur milik mitra lain', function () {
-    $mitra = User::factory()->create(['role' => 'mitra']);
+    $mitra = makeMitra();
     $dapurLain = Dapur::factory()->create(['mitra_id' => User::factory()->create(['role' => 'mitra'])->id]);
 
     $this->actingAs($mitra)
@@ -79,7 +121,7 @@ test('mitra tidak bisa melihat detail dapur milik mitra lain', function () {
 });
 
 test('mitra bisa mengedit dapur miliknya', function () {
-    $mitra = User::factory()->create(['role' => 'mitra']);
+    $mitra = makeMitra();
     $dapur = Dapur::factory()->create(['mitra_id' => $mitra->id, 'nama' => 'Dapur Lama']);
 
     $this->actingAs($mitra)
@@ -100,7 +142,7 @@ test('mitra bisa mengedit dapur miliknya', function () {
 });
 
 test('mitra tidak bisa mengedit dapur milik mitra lain', function () {
-    $mitra = User::factory()->create(['role' => 'mitra']);
+    $mitra = makeMitra();
     $dapurLain = Dapur::factory()->create(['mitra_id' => User::factory()->create(['role' => 'mitra'])->id]);
 
     $this->actingAs($mitra)
@@ -115,7 +157,7 @@ test('mitra tidak bisa mengedit dapur milik mitra lain', function () {
 });
 
 test('mitra tidak bisa mengubah status_verifikasi', function () {
-    $mitra = User::factory()->create(['role' => 'mitra']);
+    $mitra = makeMitra();
     $dapur = Dapur::factory()->create(['mitra_id' => $mitra->id, 'status_verifikasi' => 'belum_verifikasi']);
 
     $this->actingAs($mitra)

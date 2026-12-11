@@ -9,6 +9,17 @@ use Illuminate\Http\Request;
 
 class DapurController extends Controller
 {
+    /**
+     * Otorisasi resource lewat DapurPolicy (matriks 4D room-scoped, fail-closed):
+     * index -> viewAny, show -> view, create/store -> create,
+     * edit/update -> update, destroy -> delete. Pintu tanpa policy tulis/arsip
+     * (export/archive/restore) tetap dijaga kolom role seperti sebelumnya.
+     */
+    public function __construct()
+    {
+        $this->authorizeResource(Dapur::class, 'dapur');
+    }
+
     public function index()
     {
         $user = auth()->user();

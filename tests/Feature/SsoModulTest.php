@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Models\Room;
 use App\Models\User;
+use App\Models\UserRoomRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Models\Permission;
@@ -136,6 +138,15 @@ test('admin can access settings route', function () {
 
 test('pimpinan can access read/export modules', function () {
     $user = makeUser('pimpinan');
+    // Pintu DapurController fail-closed lewat matriks 4D (issue #87).
+    UserRoomRole::query()->create([
+        'user_id' => $user->id,
+        'room_id' => Room::ensureDefaultId(),
+        'module_id' => 'dapur',
+        'role' => 'viewer',
+        'is_active' => true,
+    ]);
+    $user->setActiveRoom(Room::ensureDefaultId());
 
     $this->actingAs($user)
         ->get(route('pimpinan.dapurs.index'))

@@ -78,7 +78,19 @@ test('seeder assign semua user existing ke unit-mbg dengan role sesuai divisi', 
 
     $room = Room::query()->where('kode', 'unit-mbg')->firstOrFail();
 
-    // Setiap user yang punya pemetaan role mendapat satu baris di unit-mbg.
+    // Setiap user dengan pemetaan role mendapat baris matriks 4D di unit-mbg.
+    // Beberapa divisi membaca >1 modul (mis. pimpinan: laporan + dapur +
+    // organisasi viewer) — pintu kontroler kini fail-closed lewat matriks ini.
+    $expectedCounts = [
+        'admin' => 1,
+        'pimpinan' => 3,
+        'pengawas' => 2,
+        'kepala_dapur' => 1,
+        'humas' => 1,
+        'sdm' => 1,
+        'organisasi' => 1,
+        'mitra' => 1,
+    ];
     $users = User::query()->get();
     foreach ($users as $user) {
         $count = UserRoomRole::query()
@@ -86,7 +98,7 @@ test('seeder assign semua user existing ke unit-mbg dengan role sesuai divisi', 
             ->where('room_id', $room->id)
             ->count();
 
-        expect($count)->toBe(1);
+        expect($count)->toBe($expectedCounts[$user->role]);
     }
 
     // Role mengikuti divisi: admin → superadmin.
@@ -94,6 +106,7 @@ test('seeder assign semua user existing ke unit-mbg dengan role sesuai divisi', 
     expect($admin->roomRoles()->first()->pivot->role)->toBe('superadmin');
 
     // Idempotent: menjalankan lagi tidak menambah baris.
+    $countBefore = UserRoomRole::query()->count();
     $this->seed(UserRoomRoleSeeder::class);
-    expect(UserRoomRole::query()->count())->toBe($users->count());
+    expect(UserRoomRole::query()->count())->toBe($countBefore);
 });

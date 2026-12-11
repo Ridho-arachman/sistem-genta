@@ -4,12 +4,35 @@ use App\Models\Cctv;
 use App\Models\CctvAnomalyReport;
 use App\Models\Dapur;
 use App\Models\Laporan;
+use App\Models\Room;
 use App\Models\User;
+use App\Models\UserRoomRole;
 use Illuminate\Database\Eloquent\LazyLoadingViolationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
+
+/**
+ * Grant dapur/viewer di room aktif — pintu DapurController kini fail-closed
+ * lewat DapurPolicy (issue #87), jadi pembaca dapur butuh baris matriks 4D.
+ * viewAny juga menuntut permission module.dapur (paritas produksi: pimpinan
+ * & kepala dapur memegangnya; pengawas hanya butuh ability `view`).
+ */
+function grantDapurViewer(User $user, bool $withModulePermission = true): void
+{
+    if ($withModulePermission) {
+        $user->givePermissionTo('module.dapur');
+    }
+    UserRoomRole::query()->create([
+        'user_id' => $user->id,
+        'room_id' => Room::ensureDefaultId(),
+        'module_id' => 'dapur',
+        'role' => 'viewer',
+        'is_active' => true,
+    ]);
+    $user->setActiveRoom(Room::ensureDefaultId());
+}
 
 /**
  * @return array{admin: User, pimpinan: User, kepala: User, pengawas: User, dapur: Dapur}
@@ -21,10 +44,18 @@ function auditUsersAndDapur(): array
     $pengawas = User::factory()->create(['role' => 'pengawas']);
     $pengawas->dapurs()->sync([(string) $dapur->id]);
 
+    $pimpinan = User::factory()->create(['role' => 'pimpinan']);
+    $kepala = User::factory()->create(['role' => 'kepala_dapur', 'dapur_id' => (string) $dapur->id]);
+
+    grantDapurViewer($pimpinan);
+    grantDapurViewer($kepala);
+    grantDapurViewer($pengawas, false);
+
     return [
-        'admin' => User::factory()->create(['role' => 'admin']),
-        'pimpinan' => User::factory()->create(['role' => 'pimpinan']),
-        'kepala' => User::factory()->create(['role' => 'kepala_dapur', 'dapur_id' => (string) $dapur->id]),
+        // Paritas produksi: role admin memegang module.dapur (PermissionSeeder).
+        'admin' => tap(User::factory()->create(['role' => 'admin']))->givePermissionTo('module.dapur'),
+        'pimpinan' => $pimpinan,
+        'kepala' => $kepala,
         'pengawas' => $pengawas,
         'dapur' => $dapur,
     ];

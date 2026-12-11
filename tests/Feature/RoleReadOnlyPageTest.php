@@ -3,7 +3,9 @@
 use App\Models\Cctv;
 use App\Models\CctvAnomalyReport;
 use App\Models\Dapur;
+use App\Models\Room;
 use App\Models\User;
+use App\Models\UserRoomRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -32,6 +34,16 @@ function assertNoAdminUrl(string $html): void
 test('pimpinan dapur list links to pimpinan dapur detail', function () {
     $dapur = Dapur::factory()->create();
     $pimpinan = User::factory()->create(['role' => 'pimpinan']);
+    // Pintu DapurController fail-closed lewat matriks 4D (issue #87).
+    $pimpinan->givePermissionTo('module.dapur');
+    UserRoomRole::query()->create([
+        'user_id' => $pimpinan->id,
+        'room_id' => Room::ensureDefaultId(),
+        'module_id' => 'dapur',
+        'role' => 'viewer',
+        'is_active' => true,
+    ]);
+    $pimpinan->setActiveRoom(Room::ensureDefaultId());
 
     $response = $this->actingAs($pimpinan)->get(route('pimpinan.dapurs.index'));
 

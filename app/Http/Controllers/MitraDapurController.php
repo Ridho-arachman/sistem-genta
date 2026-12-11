@@ -53,6 +53,9 @@ class MitraDapurController extends Controller
 
     public function store(Request $request)
     {
+        // Ajukan dapur baru: mitra + editor dapur di room aktif (DapurPolicy::create).
+        $this->authorize('create', Dapur::class);
+
         $validated = $request->validate([
             'nama' => ['required', 'string', 'max:255'],
             'alamat' => ['nullable', 'string'],

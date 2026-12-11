@@ -9,6 +9,8 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     $this->admin = User::factory()->create(['role' => 'admin']);
+    // Paritas produksi: role admin memegang module.dapur (PermissionSeeder).
+    $this->admin->givePermissionTo('module.dapur');
     $this->pengawas = User::factory()->create(['role' => 'pengawas']);
 });
 

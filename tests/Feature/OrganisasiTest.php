@@ -1,17 +1,35 @@
 <?php
 
 use App\Models\ProgramPembinaan;
+use App\Models\Room;
 use App\Models\UnitOrganisasi;
 use App\Models\User;
+use App\Models\UserRoomRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    // Room default: factory data organisasi dibuat di room ini.
+    $this->roomId = Room::ensureDefaultId();
+
+    // Otorisasi lewat UnitOrganisasiPolicy/ProgramPembinaanPolicy (matriks 4D
+    // room-scoped, fail-closed) — bukan kolom users.role.
     $this->admin = User::factory()->create(['role' => 'admin']);
     $this->organisasi = User::factory()->create(['role' => 'organisasi']);
     $this->pimpinan = User::factory()->create(['role' => 'pimpinan']);
     $this->humas = User::factory()->create(['role' => 'humas']);
+
+    foreach ([[$this->organisasi, 'admin_unit'], [$this->pimpinan, 'viewer']] as [$user, $role]) {
+        UserRoomRole::query()->create([
+            'user_id' => $user->id,
+            'room_id' => $this->roomId,
+            'module_id' => 'organisasi',
+            'role' => $role,
+            'is_active' => true,
+        ]);
+        $user->setActiveRoom($this->roomId);
+    }
 });
 
 // ==================== UNIT ORGANISASI ====================
@@ -314,4 +332,53 @@ test('organisasi can delete program', function () {
         ->assertSessionHas('status', 'Program pembinaan berhasil dihapus.');
 
     $this->assertSoftDeleted('program_pembinaan', ['id' => $program->id]);
+});
+
+// ==================== VIEWER ORGANISASI → PINTU TULIS 403 ====================
+// Issue #87 blocker B1: viewer (mis. pimpinan) hanya path read-only via view.
+
+test('viewer organisasi cannot update unit via route (403)', function () {
+    $unit = UnitOrganisasi::factory()->create(['nama' => 'Nama Lama']);
+
+    $this->actingAs($this->pimpinan)
+        ->put(route('organisasi.unit.update', $unit), [
+            'nama' => 'Nama Baru',
+            'tipe' => 'pelaksana',
+            'parent_id' => null,
+            'urutan' => 5,
+        ])
+        ->assertForbidden();
+
+    $this->assertDatabaseHas('unit_organisasi', ['id' => $unit->id, 'nama' => 'Nama Lama']);
+});
+
+test('viewer organisasi cannot delete unit via route (403)', function () {
+    $unit = UnitOrganisasi::factory()->create();
+
+    $this->actingAs($this->pimpinan)
+        ->delete(route('organisasi.unit.destroy', $unit))
+        ->assertForbidden();
+
+    $this->assertDatabaseHas('unit_organisasi', ['id' => $unit->id, 'deleted_at' => null]);
+});
+
+test('viewer organisasi cannot update or delete program via route (403)', function () {
+    $program = ProgramPembinaan::factory()->create(['nama' => 'Nama Lama']);
+
+    $this->actingAs($this->pimpinan)
+        ->put(route('organisasi.program.update', $program), [
+            'nama' => 'Nama Baru',
+            'unit_id' => (string) $program->unit_id,
+            'pembina' => 'Ibu B',
+            'periode_mulai' => '2026-01-01',
+            'periode_selesai' => '2026-12-31',
+            'status' => 'berjalan',
+        ])
+        ->assertForbidden();
+
+    $this->actingAs($this->pimpinan)
+        ->delete(route('organisasi.program.destroy', $program))
+        ->assertForbidden();
+
+    $this->assertDatabaseHas('program_pembinaan', ['id' => $program->id, 'nama' => 'Nama Lama']);
 });
