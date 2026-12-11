@@ -63,11 +63,12 @@ test('user non-admin dengan 1 room memunculkan badge read-only, bukan dropdown',
     $this->actingAs($this->singleRoomUser)
         ->get(route('portal'))
         ->assertOk()
+        // Scope header (bukan seluruh halaman): kartu room #85 memang
+        // memakai POST ke room.switch, jadi assertion whole-page soal
+        // /room/switch sudah tidak berlaku — yang diuji di sini hanya
+        // perilaku header: badge read-only tampil, trigger dropdown tidak.
         ->assertSee('Unit: Room Alpha')
-        // Badge read-only: tidak ada trigger dropdown "Ganti ruangan aktif"
-        // dan tidak ada form POST ke room.switch.
-        ->assertDontSee('Ganti ruangan aktif')
-        ->assertDontSee('/room/switch', false);
+        ->assertDontSee('Ganti ruangan aktif');
 });
 
 test('user tanpa active room memunculkan link ke room.select bukan switcher', function () {

@@ -113,3 +113,41 @@ test('klik kartu room: switch mengubah active room dan konteks data', function (
     expect(Berita::count())->toBe(1)
         ->and((string) Berita::first()->room_id)->toBe((string) $this->roomB->id);
 });
+
+test('portal merender kartu tiap room: nama, kode, tipe, stats, modul, role', function () {
+    Berita::factory()->count(2)->create(['room_id' => $this->roomA->id, 'author_id' => $this->user->id]);
+    Pegawai::factory()->count(1)->create(['room_id' => $this->roomA->id]);
+    Dapur::factory()->count(4)->create(['room_id' => $this->roomA->id]);
+    UnitOrganisasi::factory()->count(6)->create(['room_id' => $this->roomA->id]);
+
+    $response = $this->actingAs($this->user)
+        ->get(route('portal'))
+        ->assertOk()
+        // Kartu: nama + kode + tipe_label tiap room.
+        ->assertSee('Room Alpha')
+        ->assertSee('Room Bravo')
+        ->assertSee('room-a', false)
+        ->assertSee('room-b', false)
+        ->assertSee('Unit Usaha')
+        // Stats room A tampil dengan angka per baris.
+        ->assertSee('2</span> Berita', false)
+        ->assertSee('1</span> Pegawai', false)
+        ->assertSee('4</span> Dapur', false)
+        ->assertSee('6</span> Unit', false)
+        // Chip modul dan badge role per room.
+        ->assertSee('>humas</span>', false)
+        ->assertSee('admin_unit')
+        // Klik kartu = form POST ke room.switch (tanpa route baru).
+        ->assertSee('/room/switch', false)
+
+        // Tiap kartu/opsi switcher membawa room_id room masing-masing.
+        ->assertSee('value="'.$this->roomA->id.'"', false)
+        ->assertSee('value="'.$this->roomB->id.'"', false);
+});
+
+test('kartu room aktif memakai penanda "Ruangan aktif", bukan is_active payload', function () {
+    $this->actingAs($this->user)
+        ->get(route('portal'))
+        ->assertOk()
+        ->assertSee('Ruangan aktif');
+});
