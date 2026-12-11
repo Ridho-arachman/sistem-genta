@@ -54,6 +54,7 @@ Bagian "Keputusan" di `TASKS.md`. Ringkasan keputusan terpenting:
 2. URL player diturunkan dari `stream_key`: WHEP (`CCTV_WEBRTC_BASE`) dipakai lebih dulu, HLS (`CCTV_HLS_BASE`) jadi fallback (tidak disimpan di DB; kolom `hls_url`/`ip_address` dihapus).
 3. Queue driver database (tidak perlu Redis); `retry_after` 300 > timeout job 180.
 4. Tidak ada microservice; satu Laravel monolith.
+5. Struktur URL room: session-based (Opsi B) untuk MVP — URL modul tidak memuat room (`/humas/berita`); room aktif disimpan di session (`active_room_id`), diganti lewat route `room.switch`. Alasan: URL lebih bersih dan lebih mudah diimplementasikan; sudah berjalan penuh — `RoomScope` (trait `HasRoomScope`) membatasi query per room aktif, switcher dropdown di header `x-portal-header`, kartu room + stats di portal. Opsi A (URL prefix `/room/{room}/...`, mis. `/room/unit-mbg/humas/berita`) dicatat untuk fase lanjut bila deep-linking per room diperlukan.
 
 ## Skala
 400 dapur × 5 kamera = 2.000 probe / menit ≈ **33,3 probe/detik**. `Schedule::withoutOverlapping()` mencegah tumpang tindih; butuh banyak worker kalau probe sering kena timeout 8 detik.
