@@ -1,6 +1,6 @@
 # SECURITY — Keamanan
 
-**Status**: aktif · 2026-12-10
+**Status**: aktif · 2026-12-12
 
 ## Autentikasi & sesi
 - Session (web) + Sanctum (mobile). `BCRYPT_ROUNDS=12`. Session driver `database`.
@@ -13,7 +13,7 @@
 - **Onboarding akun divisi**: admin membuat akun divisi → field `is_active` (nonaktif = tidak bisa login) + `must_change_password` (wajib ganti password saat login pertama). Undangan via email berisi link reset password (Laravel password broker), **tidak ada password plaintext** di UI/log. Middleware `must.change.password` mengunci akses ke route lain sampai ganti password. Akun nonaktif (`is_active=false`) ditolak login dan sesi dicabut.
 
 ## Otorisasi
-Middleware `role:<admin|pimpinan|pengawas|kepala_dapur|humas|sdm|organisasi|mitra>` (`RoleMiddleware`) + `canAccessDapur()` (untuk detail dapur/CCTV). Alias `role:divisi` mencakup keempat peran divisi (humas/sdm/organisasi/mitra). Policy: `LaporanPolicy`, `CctvAnomalyReportPolicy`. Tidak ada auto-superadmin: admin tetap harus melewati route yang didaftarkan.
+Middleware `role:<admin|pimpinan|pengawas|kepala_dapur|humas|sdm|organisasi|mitra>` (`RoleMiddleware`) + `canAccessDapur()` (untuk detail dapur/CCTV) + `room.context` (`EnsureRoomContext`) + `room.access` (`ValidateRoomAccess`) untuk konteks ruang. Alias `role:divisi` mencakup keempat peran divisi (humas/sdm/organisasi/mitra). Policy: `LaporanPolicy`, `CctvAnomalyReportPolicy`. Tidak ada auto-superadmin: admin tetap harus melewati route yang didaftarkan.
 
 ### Izin modul (SSO-modul)
 Akses ke tiap modul web difiatkan oleh izin `module.*` (`module.users`, `module.dapur`, `module.cctv`, `module.cctv_anomalies`, `module.reports`, `module.settings`, `module.berita`, `module.pegawai`, `module.organisasi`) via Spatie `laravel-permission`, bukan sekadar role. Portal (`/portal`) menampilkan hanya kartu yang diizinkan; akses ke route modul tanpa izin → 403. `users.role` tetap digunakan untuk gate platform dan scope dapur.
@@ -30,6 +30,35 @@ Akses ke tiap modul web difiatkan oleh izin `module.*` (`module.users`, `module.
 | sdm | pegawai | Semua pegawai + relasi pegawai-dapur | `PegawaiPolicy` + `PegawaiDapurPolicy` |
 | organisasi | organisasi | Semua unit organisasi + program pembinaan | `UnitOrganisasiPolicy` + `ProgramPembinaanPolicy` |
 | mitra | dapur | Dapur milik mitra sendiri saja | `DapurPolicy` + `canAccessDapur()` + `scopeForUser()` fail-closed |
+
+### Matriks role × module × room (4D)
+
+Di atas matriks role × modul × data, hak akses dicatat per **ruang**: tabel `user_room_roles` menyimpan kombinasi user × room × module × role, dengan hierarki `viewer` < `editor` < `admin_unit` < `superadmin` (`canInRoom()` menerima role setara atau lebih tinggi). Grant default (`UserRoomRoleSeeder`, idempoten):
+
+| Role `users` | Module × role per room (grant default) |
+|---|---|
+| admin | users × superadmin (lintas room) |
+| pimpinan | laporan, dapur, organisasi × viewer |
+| pengawas | laporan, dapur × viewer |
+| kepala_dapur | dapur × viewer |
+| humas | humas × admin_unit |
+| sdm | sdm × admin_unit |
+| organisasi | organisasi × admin_unit |
+| mitra | dapur × editor |
+
+Policy model data (`BeritaPolicy`, `PegawaiPolicy`, `DapurPolicy`, `UnitOrganisasiPolicy`, `ProgramPembinaanPolicy`) memakai trait `AuthorizesRoom::canInRoom()`; record harus milik room aktif user (`belongsToActiveRoom()`). Room aktif user disimpan di `users.active_room_id` (+ session) dan hanya bisa diganti lewat `POST /room/switch` untuk room yang dimilikinya.
+
+#### Fail-closed per room
+- Tanpa baris `user_room_roles` aktif yang cocok (user + room + module + role) → policy false → 403. Tidak ada implicit allow.
+- `RoomScope` (global scope di semua model data): user tanpa `active_room_id` → `whereRaw('1 = 0')` → 0 baris, bukan semua data; query lainnya dibatasi `room_id = active_room_id`.
+- Room yang tidak dimiliki user (parameter `?room=`, route `room`, atau `POST /room/switch`) → 403 (`ValidateRoomAccess`, `RoomController@switch`).
+- Membuka detail data milik room lain → tidak lolos `RoomScope` → 404; isolasinya di lapis query, bukan mengandalkan policy.
+
+#### Superadmin bypass + jejak audit
+- Superadmin = `users.role = 'admin'` atau punya baris `user_room_roles` aktif dengan role `superadmin` (definisi tunggal `User::isSuperadmin()`).
+- Superadmin melewati `RoomScope` dan semua cek policy room-scoped; **setiap bypass dicatat** `Log::info` (`user_id`, model/policy, `module`, `room_id`) sebagai jejak audit.
+- Middleware `room.context`/`room.access` hanya memberi bypass role `admin`; user dengan baris `superadmin` di `user_room_roles` tetap butuh room aktif yang dimiliki (akses room lain diverifikasi `hasAccessToRoom`).
+- Carve-out: `laporan` & `cctv_anomaly_reports` sudah dibatasi `RoomScope`, tapi policy-nya belum room-scoped penuh (issue #103) — isolasi lintas-room tetap dijamin lapis `RoomScope`.
 
 #### Kebijakan fail-closed
 - `Dapur::scopeForUser()`: user tanpa role yang dikenali (bukan admin/pimpinan/mitra/kepala_dapur/pengawas) menerima `whereIn('id', [])` → 0 baris, bukan semua.

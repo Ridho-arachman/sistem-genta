@@ -1,6 +1,6 @@
 # API — Mobile & Web (GENTA)
 
-**Status**: aktif · 2026-12-10
+**Status**: aktif · 2026-12-12
 
 Tidak ada `routes/api.php`. Semua endpoint API berada di `routes/web.php`:
 
@@ -9,6 +9,7 @@ Semua route web terdokumentasi di `routes/web.php`. Ringkas:
 - Auth: `/login`, `/password.*`, `/logout`
 - Dashboard: `/dashboard` (redirect per peran)
 - Portal: `/portal` (launcher modul, wajib login + `restrict.platform`, menampilkan hanya kartu yang diizinkan)
+- Ruang: `GET /room/select` (halaman pilih ruang milik user), `POST /room/switch` (body `room_id`; ganti room aktif, 403 kalau ruang bukan milik user)
 - Admin: `admin/*` (role:admin) — dapur, CCTV, anomali, inspeksi, laporan, user, settings, berita, pegawai, organisasi
 - Divisi Humas: `humas/berita/*` (role:humas, web-only) — CRUD berita
 - Divisi SDM: `sdm/pegawai/*` (role:sdm, web-only) — CRUD pegawai + pivot pegawai-dapur
@@ -19,7 +20,7 @@ Semua route web terdokumentasi di `routes/web.php`. Ringkas:
 - Pengawas: `pengawas/*` (role:pengawas, mobile-only + `restrict.platform`)
 - Auth: `/password/change` (GET/PUT, wajib ganti password untuk `must_change_password`)
 
-Akses tiap modul web difiatkan oleh izin `module.*` (`module.users`, `module.dapur`, `module.cctv`, `module.cctv_anomalies`, `module.reports`, `module.settings`, `module.berita`, `module.pegawai`, `module.organisasi`) yang dikelola lewat Spatie `laravel-permission` dan disinkronkan ke user via Manajemen Pengguna; `users.role` tetap digunakan untuk gate platform dan scope dapur. API mobile (`/api/mobile`, Sanctum) tidak berubah.
+Akses tiap modul web difiatikan oleh izin `module.*` (`module.users`, `module.dapur`, `module.cctv`, `module.cctv_anomalies`, `module.reports`, `module.settings`, `module.berita`, `module.pegawai`, `module.organisasi`) yang dikelola lewat Spatie `laravel-permission` dan disinkronkan ke user via Manajemen Pengguna; `users.role` tetap digunakan untuk gate platform dan scope dapur. Di atas izin modul ada dimensi ruang: grup route web terproteksi memakai middleware `room.context` (paksa room aktif) + `room.access` (parameter `?room=` harus milik user), dan query model data dibatasi `RoomScope` ke `room_id = users.active_room_id`. API mobile (`/api/mobile`, Sanctum) tidak berubah — rute & controller-nya sama; tidak ada endpoint room khusus di mobile.
 
 Rate limit (cache `database`, tanpa Redis): endpoint kredensial (`/login`, `/forgot-password`, `/reset-password`, ganti profil/password) pakai limiter `auth` — 5/menit per IP dan 30/menit per email untuk guest, 5/menit per user untuk yang sudah login. Endpoint `/api/mobile/*` pakai limiter `mobile` — 30/menit per user. Semua rute web yang dilindungi autentikasi pakai limiter `web` — 60/menit per user per rute.
 

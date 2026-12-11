@@ -1,6 +1,6 @@
 # PRD — GENTA Pangan Banten (Pengawasan Dapur MBG)
 
-**Status**: aktif · **Terakhir diperbarui**: 2026-12-10
+**Status**: aktif · **Terakhir diperbarui**: 2026-12-12
 
 ## Ringkasan
 Aplikasi web + mobile untuk pengawasan operasional dapur Pangan Banten (Program MBG).
@@ -19,7 +19,7 @@ pimpinan (pimpinan) melihat dashboard read-only.
 | `organisasi` | web-only, modul Organisasi | divisi Organisasi |
 | `mitra` | web-only, modul Dapur (terbatas dapur sendiri) | mitra eksternal |
 
-Akses ke tiap modul ditentukan oleh **izin (permission)**, bukan sekadar role. Izin default per role tercantum di `ARCHITECTURE.md` dan di-seed lewat `PermissionSeeder`; admin mengatur izin per user via Manajemen Pengguna. Modul baru nanti tidak otomatis melekat ke admin — harus diberi izin secara eksplisit.
+Akses ke tiap modul ditentukan oleh **izin (permission)**, bukan sekadar role. Izin default per role tercantum di `ARCHITECTURE.md` dan di-seed lewat `PermissionSeeder`; admin mengatur izin per user via Manajemen Pengguna. Modul baru nanti tidak otomatis melekat ke admin — harus diberi izin secara eksplisit. Di atas izin modul ada dimensi **ruang (room)**: hak tiap user dicatat per kombinasi user × room × module × role (tabel `user_room_roles`), dan user bekerja dalam satu room aktif yang bisa diganti lewat switcher room. Detail matriks ada di `ARCHITECTURE.md` dan `SECURITY.md`.
 
 ## Fitur inti
 1. Manajemen dapur (CRUD admin) + wilayah Banten (provinsi/kabupaten/kecamatan) + geofence (map_embed_url).
@@ -34,12 +34,13 @@ Akses ke tiap modul ditentukan oleh **izin (permission)**, bukan sekadar role. I
 10. **Modul Organisasi (divisi Organisasi)**: CRUD Unit Organisasi + Program Pembinaan.
 11. **Modul Dapur Mitra (divisi Mitra)**: CRUD dapur milik mitra sendiri + status verifikasi.
 12. **Onboarding Akun Divisi**: Admin membuat akun divisi + kirim undangan email (link reset password, tanpa password plaintext); login pertama wajib ganti password (`must_change_password`); akun nonaktif (`is_active`) tidak bisa login dan sesi dicabut.
+13. **Room-scoping (unit usaha/cabang/departemen)**: data dipisah per ruang (`rooms`; kolom `room_id` di tabel data; room aktif `users.active_room_id`); hak akses per ruang lewat matriks `user_room_roles` (user × room × module × role dengan peran `viewer`/`editor`/`admin_unit`/`superadmin`); pindah room via `POST /room/switch` (session-based, Opsi B). Portal menampilkan kartu ruang milik user; superadmin bisa lintas ruang dan setiap bypass dicatat di log.
 
 ## Non-goals
 - **Rekaman video** tidak dipegang sistem ini. NVR hardware milik tim hardware.
 - Tidak membangun Cloudflare One Client untuk produksi; server pusat **pull RTSP dari IP publik dapur lewat port-forward 554** (user menangani workaround ISP).
 - Tidak ada fitur AI/LLM di rilis ini.
-- Tidak ada multi-tenancy di luar peran di atas; tidak ada billing.
+- Tidak ada multi-tenancy penuh (satu instance + satu database untuk semua unit/cabang, tanpa login/tenant terpisah) dan tidak ada billing. Sebagai gantinya, isolasi antar unit/cabang dilakukan lewat **room-scoping**: tabel `rooms` + `user_room_roles` + `users.active_room_id`, dengan data per ruang dipisah di tingkat query (bukan database terpisah).
 - Tidak ada SSO eksternal (OAuth/SAML/Keycloak/Google/Microsoft). Sebagai gantinya, sistem pakai **single-login + portal modul + izin per modul** dalam satu domain Laravel: satu akun, satu login, satu sesi, dan akses ke tiap modul ditentukan oleh izin (permission), bukan hanya role. Akses dari platform masih dikunci (`restrict.platform`): `pengawas` & `kepala_dapur` hanya lewat aplikasi mobile Capacitor, `admin` & `pimpinan` hanya lewat web/desktop, `humas`/`sdm`/`organisasi`/`mitra` hanya lewat web/desktop.
 
 ## Skala & SLA (target)

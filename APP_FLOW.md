@@ -1,6 +1,6 @@
 # APP_FLOW — Alur aplikasi
 
-**Status**: aktif · 2026-12-10
+**Status**: aktif · 2026-12-12
 
 ## 1. Login & hak akses
 1. `GET /login` → form. `POST /login` dibatasi limiter `auth`: 5/menit per IP dan 30/menit per email (429). Untuk yang sudah login: 5/menit per user.
@@ -10,6 +10,7 @@
    - humas & sdm & organisasi & mitra (web) → `portal` (launcher modul).
    Akses platform dibatasi oleh `restrict.platform`: `pengawas` & `kepala_dapur` hanya lewat aplikasi mobile Capacitor, `admin` & `pimpinan` & `humas` & `sdm` & `organisasi` & `mitra` hanya lewat web/desktop.
 2.1. `GET /portal` (wajib login + `restrict.platform`): menampilkan hanya kartu modul yang diizinkan akun (`Gate::allows('module.*')`). Klik kartu → belum login diarahkan ke `/login` lalu `redirect()->intended()` ke modul tujuan; sudah login tapi tidak punya izin → 403. Berpindah antar modul yang diizinkan tidak perlu login ulang (satu sesi).
+2.2. Saat login, user tanpa `active_room_id` otomatis diarahkan ke room pertama yang bisa diaksesnya (`AuthController`); kalau tidak punya room sama sekali, middleware `room.context` mengarahkan ke `GET /room/select` (lihat bagian 12).
 3. Soft-deleted (`deleted_at`) ditolak dengan pesan "Akun dinonaktifkan".
 4. Logout `POST /logout` → kembali ke landing.
 
@@ -52,14 +53,21 @@ Admin membuat user divisi via `admin/users/create`:
 - Login pertama akun dengan `must_change_password` → diarahkan ke `/password/change` (wajib ganti password baru, tidak bisa lanjut sebelum selesai).
 - Akun nonaktif (`is_active = false`) → tidak bisa login, sesi lama dicabut (soft delete tidak digunakan untuk ini; `is_active` boolean di `users`).
 
-## 12. Alur error utama
+## 12. Pilih & ganti ruang (room)
+1. **Pilih room pertama**: user belum punya `active_room_id` (dan bukan role admin) dilempar middleware `room.context` (`EnsureRoomContext`) ke `GET /room/select` — halaman kartu ruang milik user (`availableRooms()`: baris `user_room_roles` aktif + room aktif). Role admin (superadmin) tidak dipaksa, boleh lintas room tanpa room aktif.
+2. **Ganti room**: `POST /room/switch` (`RoomController@switch`, body `room_id`) hanya menerima room milik user — kalau tidak, 403 "Anda tidak memiliki akses ke ruangan tersebut."; sukses → `active_room_id` disimpan (kolom `users` + session) dan user kembali ke halaman asal atau `/portal` dengan status "Ruangan aktif berhasil diubah.". Pengalih room ada di header `x-portal-header`; portal menampilkan kartu ruang + modul + statistik per room.
+3. **Struktur URL**: session-based (Opsi B, keputusan #86) — URL modul tidak memuat room (`/humas/berita`); room aktif dibaca dari session/`active_room_id`.
+4. **Akses data per room**: setiap query model ber-`HasRoomScope` (Berita, Pegawai, Dapur, UnitOrganisasi, Laporan, Cctv, CctvAnomalyReport, ProgramPembinaan, PegawaiDapur) difilter `RoomScope` ke `room_id = active_room_id`; user belum memilih room → 0 baris (fail-closed). Aksi tulis/baca lewat policy `canInRoom()` (user × module × room × role) — tanpa baris `user_room_roles` yang cocok → 403. Superadmin (role `admin` atau baris `user_room_roles` role `superadmin`) lintas room, setiap bypass dicatat `Log::info`.
+5. **Carve-out**: `laporan` & `cctv-anomaly` belum room-scoped di level policy (issue #103), tapi lapis `RoomScope` tetap mengisolasi — membuka detail room lain → 404, tidak bocor.
+
+## 13. Alur error utama
 - Validasi gagal → redirect back + `withErrors` → `<x-toast />` (alert daisyUI kanan-bawah).
 - 403 (peran tidak sesuai) → halaman 403/redirect login.
 - 429 (rate limit) → halaman 429, dengan header `Retry-After`. Terjadi pada endpoint kredensial dan API mobile saat melebihi batas.
 - Kamera offline → status per kamera di UI + notifikasi FCM admin.
 - Mobile: error ditampilkan inline.
 
-### 12.1 Tabel status error
+### 13.1 Tabel status error
 
 | Kelas | Trigger | Respons | Di mana |
 |---|---|---|---|
@@ -67,6 +75,7 @@ Admin membuat user divisi via `admin/users/create`:
 | Akun nonaktif | `deleted_at` atau `is_active=false` | `Email atau password salah` (pesan generik) | `AuthController@login`, `sendResetLink`, `reset` |
 | 429 | melebihi batas rate limit | halaman 429 + header `Retry-After` | limiter `auth` / `mobile` / `web` |
 | 403 | peran tidak sesuai | halaman 403 | middleware |
+| 403 | room bukan milik user | halaman 403 | `ValidateRoomAccess` (`room.access`), `RoomController@switch` |
 | Validasi form | `validate()` gagal | kembali ke form + `withErrors` + `withInput` | semua controller |
 | CCTV tidak reachable | MediaMTX/HLS tidak menjawab | status `offline`, `last_checked_at` terisi, FCM saat transisi | `CctvHealthCheckJob` |
 | MediaMTX down | API `:9997` mati | `syncStreamPath` log warning, publish jalan terus | `MediaMtxClient` |
@@ -87,7 +96,7 @@ Admin membuat user divisi via `admin/users/create`:
 - Halaman error custom (404/500) belum dibuat — error umum memakai default Laravel.
 - Tidak ada alert lintas halaman (mis. notif banner "sistem dalam pemeliharaan") selain toast inline.
 
-## 13. Yang TIDAK ada (jangan diharapkan di kode)
+## 14. Yang TIDAK ada (jangan diharapkan di kode)
 - Tidak ada route `/register`.
 - Tidak ada `routes/api.php`, tidak ada WebSocket/reverb/broadcast.
 - Tidak ada remember-me token rotation khusus (bawaan Laravel).

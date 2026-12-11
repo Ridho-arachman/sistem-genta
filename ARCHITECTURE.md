@@ -1,6 +1,6 @@
 # ARCHITECTURE — GENTA Pangan Banten
 
-**Status**: aktif · 2026-12-10
+**Status**: aktif · 2026-12-12
 
 ## Topologi aliran data
 
@@ -23,8 +23,9 @@ Tidak ada rekaman; tidak ada broadcasting/WebSocket; tidak ada `routes/api.php` 
 | Lapisan | Lokasi | Catatan |
 |---|---|---|
 | Routing | `routes/web.php` | Semua route + Sanctum di sini; tidak ada `api.php` |
-| Controller | `app/Http/Controllers/*` | AdminController, DashboardController, DapurController, CctvController, InspeksiController, LaporanController, CctvAnomalyReportController, BeritaController, PortalController, MitraDapurController, Api\MobileController, Auth\AuthController |
-| Model | `app/Models/*` | ULID string PK (`keyType=string`, `incrementing=false`); tabel `jobs`/`failed_jobs` sudah bigint auto-increment |
+| Controller | `app/Http/Controllers/*` | AdminController, DashboardController, DapurController, CctvController, InspeksiController, LaporanController, CctvAnomalyReportController, BeritaController, PortalController, MitraDapurController, RoomController, Api\MobileController, Auth\AuthController |
+| Model | `app/Models/*` | ULID string PK (`keyType=string`, `incrementing=false`); tabel `jobs`/`failed_jobs` sudah bigint auto-increment. `Room` + `UserRoomRole` ikut pola yang sama |
+| Middleware | `app/Http/Middleware/*` | RoleMiddleware, RestrictPlatformAccess, MustChangePasswordMiddleware, EnsureRoomContext (alias `room.context`), ValidateRoomAccess (alias `room.access`) |
 | Policy | `app/Policies/*` | Berita, CctvAnomalyReport, Dapur, Laporan, Pegawai, PegawaiDapur, ProgramPembinaan, UnitOrganisasi |
 | Service | `app/Services/*` | CsvExport, FcmService, MediaMtxClient, RtspProbe |
 | Job | `app/Jobs/*` | CctvHealthCheckJob, CctvAlertJob |
@@ -47,6 +48,56 @@ Tidak ada rekaman; tidak ada broadcasting/WebSocket; tidak ada `routes/api.php` 
 - `organisasi`: `module.organisasi`.
 - `mitra`: `module.dapur` (dibatasi policy Mitra — hanya dapur milik sendiri).
 - Modul baru nanti **tidak otomatis** diberikan ke admin; admin memberikan izin secara eksplisit lewat Manajemen Pengguna. Jaring pengaman: sistem menolak kondisi sampai 0 akun punya `module.users`.
+
+## Arsitektur room-scoped (unit usaha / cabang / departemen)
+
+Satu instance melayani banyak unit/cabang dengan **room-scoping**: bukan tenant terpisah, tapi isolasi data per ruang di tingkat query + otorisasi. Izin menjadi matriks 3D **user × module × room** (role per kombinasi: `viewer` < `editor` < `admin_unit` < `superadmin`), disimpan di tabel `user_room_roles` (PK komposit `user_id + room_id + module_id + role`). Room aktif user disimpan di `users.active_room_id` (+ session, Opsi B — lihat keputusan #5).
+
+```
+Matriks izin 3D (user × module × room) — tabel user_room_roles:
+
+ user \ room        unit-mbg                      cabang-serang
+                    module   role                 module   role
+ pimpinan           laporan  viewer               laporan  viewer
+                    dapur    viewer
+ humas              humas    admin_unit           humas    viewer
+ superadmin         lintas room (bypass RoomScope + policy, semua dicatat log)
+
+ Hierarki role (canInRoom): viewer < editor < admin_unit < superadmin
+ (role yang diminta dipenuhi oleh role setara atau lebih tinggi)
+```
+
+Alur room scope per request:
+
+```
+Request (auth + restrict.platform + room.context + room.access)
+        │
+        ▼
+users.active_room_id ── null ──► redirect GET /room/select (pilih room; role admin bebas)
+        │ ada
+        ▼
+Model ber-HasRoomScope ──► RoomScope: WHERE room_id = active_room_id
+        │  (Berita, Pegawai, Dapur, UnitOrganisasi, Laporan, Cctv,
+        │   CctvAnomalyReport, ProgramPembinaan, PegawaiDapur)
+        ├── superadmin ──► lewati filter + Log::info (jejak audit)
+        └── belum pilih room ──► whereRaw('1 = 0') → 0 baris (fail-closed)
+        ▼
+Policy modul (canInRoom module+role di room aktif) ── tak ada baris user_room_roles ──► 403 (fail-closed)
+```
+
+| Komponen | Lokasi | Peran |
+|---|---|---|
+| `rooms` | tabel | unit usaha/cabang/departemen: `kode` unik, `tipe`, `parent_id` (hirarki), `is_active`, soft deletes |
+| `user_room_roles` | tabel | matriks user × room × module × role + `is_active` |
+| `RoomScope` / `HasRoomScope` | `app/Scopes`, `app/Traits` | global scope per model data: query dibatasi ke room aktif; superadmin bypass + log; belum pilih room → 0 baris |
+| `AuthorizesRoom` / `canInRoom()` | `app/Policies/Concerns` | keputusan user + room + module + role untuk policy (Berita, Pegawai, Dapur, UnitOrganisasi, ProgramPembinaan); fail-closed |
+| `EnsureRoomContext` | middleware `room.context` | paksa user punya room aktif; tanpa → redirect `room.select`; role admin bebas |
+| `ValidateRoomAccess` | middleware `room.access` | parameter `?room=`/route `room` harus room milik user, kalau tidak 403 |
+| `RoomController` | `app/Http/Controllers` | `room.select` (kartu ruang milik user) + `room.switch` (ganti room aktif, 403 kalau bukan milik user) |
+
+**Portal kartu ruang** (`PortalController::allRooms()`): setiap kartu menampilkan modul + role yang dimiliki user di room tersebut plus statistik ringkas (berita/pegawai/dapur/unit organisasi, `groupBy room_id`, dibatasi room milik user). Pengalih room di header `x-portal-header` muncul kalau user punya > 1 room atau role admin.
+
+**Carve-out**: `laporan` & `cctv_anomaly_reports` sudah punya kolom `room_id` + RoomScope, tapi policy-nya belum room-scoped penuh (issue #103). Isolasi lintas-room tetap dijaga lapis `RoomScope` — detail data room lain → 404, bukan mengandalkan policy.
 
 ## Keputusan arsitektur
 Bagian "Keputusan" di `TASKS.md`. Ringkasan keputusan terpenting:
