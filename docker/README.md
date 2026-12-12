@@ -1,6 +1,6 @@
 # Docker (dev) — Docker Compose
 
-Mode dev memakai Docker Compose. Manifest Kubernetes hanya untuk prod dan ada di [`k8s/`](../k8s/README.md); deploy prod kini memakai Dokploy Compose — lihat [`DEPLOYMENT.md`](../DEPLOYMENT.md).
+Mode dev memakai Docker Compose. Deploy prod memakai Dokploy Compose — lihat [`DEPLOYMENT.md`](../DEPLOYMENT.md).
 
 ## Struktur
 

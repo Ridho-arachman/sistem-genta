@@ -136,4 +136,3 @@ unreachable sampai stack CCTV (MediaMTX) hadir — perilaku benar, bukan bug.
 
 - Dev lokal: [README.md](README.md) (bagian Dev Docker) dan [docker/README.md](docker/README.md).
 - Image & proses in-image: komentar di `Dockerfile`, `entrypoint.sh`, `supervisord.conf`.
-- Stack lama k8s tetap ada sebagai rujukan: [k8s/README.md](k8s/README.md).

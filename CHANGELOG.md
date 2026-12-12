@@ -35,6 +35,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Sumber kebenar
 - `README.md`: tabel peran diperbarui (8 role, 9 modul), portal launcher deskripsi divisi.
 - `TASKS.md`: pivot SSO-divisi ditandai selesai, CHANGELOG.md entri versi.
 
+### Removed
+- **Folder `k8s/`** (issue #109): manifest Kubernetes/Kustomize (`base/` + `overlays/prod/`) dihapus — eksplorasi K8s di luar lingkup #104, produksi resmi memakai Dokploy Compose; jejak K8s dibersihkan dari `README.md` (baris container/struktur direktori + runbook prod), `DEPLOYMENT.md`, `docker/README.md`, `.dockerignore`, `.gitignore`, `.env.example`.
+
 ### Fixed
 - `Dapur::scopeForUser()` fail-closed: user tanpa role dikenali → `whereIn('id', [])` → 0 baris.
 - User mitra hanya melihat dapur `mitra_id` = user ID.

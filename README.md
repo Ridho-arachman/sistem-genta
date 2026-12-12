@@ -108,7 +108,7 @@ Otorisasi diterapkan melalui `RoleMiddleware` + `restrict.platform` (gate platfo
 | Notifikasi | Firebase Cloud Messaging |
 | Pengujian | Pest 5 — suite harus hijau (angka tes mengikuti keluaran `vendor/bin/pest`) |
 | Kualitas Kode | Laravel Pint |
-| Container | Docker Compose (dev: app, queue, scheduler, Vite, Postgres, MediaMTX) + Kubernetes/Kustomize (prod) |
+| Container | Docker Compose (dev: app, queue, scheduler, Vite, Postgres, MediaMTX); prod: image Docker via Dokploy Compose |
 
 ### Struktur Direktori
 
@@ -142,13 +142,12 @@ database/migrations/          # Skema database
 database/seeders/             # Data demo: user, dapur Banten, CCTV, laporan, settings, anomali
 android/                      # Proyek Capacitor (Android)
 docker/                       # Dockerfile dan Docker Compose (dev)
-k8s/                          # Manifest Kubernetes/Kustomize (prod)
 tests/                        # Tes Pest (Feature & Unit)
 ```
 
 ## Mode Pengembangan
 
-Pengembangan memakai Docker Compose — **tidak memakai Kubernetes**. Kubernetes/Kustomize hanya untuk produksi, ada di [Deployment](#deployment).
+Pengembangan memakai Docker Compose — **tidak memakai Kubernetes**. Rincian produksi ada di [Deployment](#deployment).
 
 Semua perintah dijalankan dari **root repo**. Kalau belum ada `.env`, salin dari `.env.example` lalu isi `APP_KEY`, `DB_PASSWORD`, dan `FCM_SERVER_KEY` — `.env` adalah sumber kebenaran nilai aplikasi dan perintah `docker compose` wajib memakai `--env-file .env`.
 
@@ -210,78 +209,6 @@ Buka `http://192.168.101.6:8000`. Detail teknis: [docker/README.md](docker/READM
 ## Deployment
 
 Produksi memakai image Docker `genta-app:prod` sebagai **Dokploy Compose Application** (`docker-compose.yml` + `docker-compose.prod.yml`, port 8080) — Vite dev server tidak dipakai. Langkah lengkap (ENV, Traefik domain + TLS, Postgres Dokploy, checkpoint jaringan, backup pg_dump, monitoring Uptime Kuma): [DEPLOYMENT.md](DEPLOYMENT.md).
-
-Stack Kubernetes/Kustomize di `k8s/overlays/prod` tetap ada sebagai rujukan/alternatif. Detail teknis: [k8s/README.md](k8s/README.md).
-
-Prasyarat: Docker, `kubectl` yang terhubung ke klaster, StorageClass default aktif (PVC `genta-postgres-data`), serta ingress controller dan sertifikat TLS untuk akses eksternal.
-
-| Komponen | Docker image | Replika |
-|----------|--------------|---------|
-| Postgres (DB, session, queue, cache) | `postgres:16-alpine` | 1 |
-| Web (nginx + php-fpm) | `genta-app:prod` | 2 |
-| Queue (`queue:work`) | `genta-app:prod` | 3 |
-| Scheduler (`schedule:work`) | `genta-app:prod` | 1 |
-| MediaMTX (streaming CCTV) | `bluenviron/mediamtx:1.21.4` | 1 |
-
-Semua komponen di klaster terhubung lewat nama Service K8s (`genta-postgres`, `genta-mediamtx`, dll.), bukan `127.0.0.1` host laptop. Nilai klaster (`DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, dll.) ditetapkan di `k8s/base/app-configmap.yaml` dan mengalahkan `.env` saat deployed (urutan `envFrom`: Secret dulu, ConfigMap kedua). Pastikan `DB_PASSWORD` di `.env` cocok dengan data PVC lama.
-
-Setup sekali:
-
-```bash
-# Buat namespace (abaikan kalau sudah ada)
-kubectl create namespace genta-prod 2>/dev/null || true
-
-# PVC PostgreSQL (data aman walau klaster dihapus dan dijalankan ulang; sengaja tidak masuk kustomize)
-kubectl -n genta-prod apply --validate=false -f k8s/base/postgres-pvc.yaml
-
-# Secret aplikasi dari .env (ulang perintah ini setiap kali .env berubah)
-kubectl -n genta-prod create secret generic genta-app-secret \
-  --from-env-file=.env --dry-run=client -o yaml | kubectl apply --validate=false -f -
-```
-
-Build, deploy, dan migrasi:
-
-```bash
-docker build --target prod -t genta-app:prod .
-kubectl apply --validate=false -k k8s/overlays/prod
-kubectl -n genta-prod exec deploy/genta-web -- php artisan migrate --force
-```
-
-Akses tanpa ingress — `kubectl port-forward` di terminal terpisah:
-
-```bash
-kubectl -n genta-prod port-forward svc/genta-web 8001:80
-kubectl -n genta-prod port-forward svc/genta-mediamtx 8898:8888 8899:8889 9998:9997 8555:8554
-```
-
-Buka `http://localhost:8001`.
-
-Ingress & TLS: `ingress.yaml` sudah mengarahkan trafik eksternal ke `svc/genta-web`.
-
-```bash
-# Sertifikat self-signed untuk uji coba; ganti dengan sertifikat asli di produksi
-openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
-  -keyout tls.key -out tls.crt -subj "/CN=genta.example.com"
-
-kubectl -n genta-prod create secret tls genta-tls --key tls.key --cert tls.crt
-```
-
-Ubah host `genta.example.com` di `k8s/overlays/prod/ingress.yaml` sesuai domain produksi. Template sertifikat: `k8s/overlays/prod/tls-secret.example.yaml`.
-
-Operasi harian:
-
-```bash
-kubectl -n genta-prod get pods
-kubectl -n genta-prod logs -f deployment/genta-web
-kubectl -n genta-prod logs -f deployment/genta-queue
-kubectl -n genta-prod rollout restart deployment/genta-web
-
-# Hentikan deployment (PVC sengaja tidak ikut terhapus — data aman)
-kubectl delete -k k8s/overlays/prod
-
-# Hapus data PostgreSQL hanya kalau benar-benar ingin membuang data:
-# kubectl delete pvc genta-postgres-data -n genta-prod
-```
 
 ## Konfigurasi
 
