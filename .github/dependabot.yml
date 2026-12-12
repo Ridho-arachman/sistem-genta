@@ -4,6 +4,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    target-branch: feature/sso
     open-pull-requests-limit: 5
     labels:
       - dependencies
@@ -15,6 +16,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    target-branch: feature/sso
     open-pull-requests-limit: 5
     labels:
       - dependencies
@@ -26,6 +28,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    target-branch: feature/sso
     open-pull-requests-limit: 5
     labels:
       - dependencies
@@ -34,6 +37,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    target-branch: feature/sso
     open-pull-requests-limit: 5
     labels:
       - dependencies
