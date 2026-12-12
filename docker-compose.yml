@@ -3,7 +3,7 @@
 #
 #   Dev : docker compose up -d --build
 #         (override ikut otomatis: app :8000, vite :5173, postgres + queue +
-#         scheduler sebagai service; ENV dari .env host)
+#         scheduler sebagai service; ENV dari .env.dev via env_file)
 #   Prod: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 #         (ENV dari UI Dokploy, tidak ada .env; port 8080:8080)
 #
@@ -42,7 +42,7 @@ services:
       # sendirian tetap membangun image prod.
     # ENV-only: seluruh konfigurasi runtime berasal dari ENV container — image
     # tidak memuat .env. Daftar ENV prod ada di docker-compose.prod.yml; nilai
-    # dev berasal dari .env host lewat override.
+    # dev berasal dari .env.dev (env_file di docker-compose.override.yml).
     # Healthcheck nginx in-image pada 8080 (override dev memakai 8000).
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/up"]
