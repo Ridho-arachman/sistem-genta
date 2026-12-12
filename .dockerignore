@@ -15,4 +15,6 @@ k8s/**/app-secret.env
 .github
 mediamtx.yml
 public/hot
+/public/build
+bootstrap/cache/*.php
 storage/*.key

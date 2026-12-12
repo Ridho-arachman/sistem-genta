@@ -5,13 +5,15 @@ Mode dev memakai Docker Compose. Manifest Kubernetes hanya untuk prod dan ada di
 ## Struktur
 
 ```text
-docker/
-├── Dockerfile              # image prod (nginx + php-fpm), dipakai k8s
-├── Dockerfile.dev          # image dev (artisan serve), dipakai compose
-├── docker-compose.yml      # app, queue, scheduler, vite, postgres, mediamtx
-├── mediamtx.yml            # konfigurasi media server
-├── nginx/default.conf      # konfigurasi nginx untuk image prod
-└── php/opcache.ini         # konfigurasi opcache untuk image prod
+repo/
+├── Dockerfile              # multi-stage (base/dev/builder/prod), dipakai k8s & compose
+├── entrypoint.sh           # entrypoint prod: package:discover + cache + supervisord
+├── supervisord.conf        # proses in-image prod: php-fpm, nginx, queue, scheduler
+├── opcache.ini             # konfigurasi opcache image prod
+├── docker/
+│   ├── docker-compose.yml  # app, queue, scheduler, vite, postgres, mediamtx
+│   ├── mediamtx.yml        # konfigurasi media server (CCTV)
+│   └── nginx/default.conf  # konfigurasi nginx image prod (listen 8080)
 ```
 
 ## Menjalankan

@@ -5,6 +5,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Sumber kebenar
 ## [Unreleased]
 
 ### Added
+- **Containerization root Dockerfile** (issue #104): satu `Dockerfile` multi-stage di root (`base`/`dev`/`builder`/`prod`). Prod: nginx + php-fpm + supervisor (queue worker + scheduler) in-image, non-root `www-data`, `EXPOSE 8080`, HEALTHCHECK `/up`, config env-only (tanpa `.env` di image). `opcache.ini` pindah ke root; `docker/Dockerfile` + `docker/Dockerfile.dev` dihapus; nginx dev compose menunjuk target `dev`.
 - **Pivot SSO-divisi (single login + portal modul + izin per modul + 4 divisi baru)**:
   - 4 peran divisi baru: `humas` (modul Berita), `sdm` (modul Pegawai), `organisasi` (modul Organisasi), `mitra` (modul Dapur terbatas).
   - Total 9 izin modul: `module.users`, `module.dapur`, `module.cctv`, `module.cctv_anomalies`, `module.reports`, `module.settings`, `module.berita`, `module.pegawai`, `module.organisasi`.

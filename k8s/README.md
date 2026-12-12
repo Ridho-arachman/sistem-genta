@@ -40,7 +40,7 @@ kubectl -n genta-prod create secret generic genta-app-secret \
 ## Deploy
 
 ```bash
-docker build -f docker/Dockerfile -t genta-app:prod .
+docker build --target prod -t genta-app:prod .
 kubectl apply --validate=false -k k8s/overlays/prod
 kubectl -n genta-prod exec deploy/genta-web -- php artisan migrate --force
 kubectl -n genta-prod port-forward svc/genta-web 8001:80
