@@ -2,7 +2,6 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -14,7 +13,8 @@ return new class extends Migration
             $table->string('kode')->unique(); // contoh: unit-mbg, unit-pertanian, cabang-serang
             $table->string('nama');
             $table->enum('tipe', ['unit_usaha', 'cabang', 'departemen'])->default('unit_usaha');
-            $table->foreignUlid('parent_id')->nullable()->constrained('rooms')->nullOnDelete();
+            // tanpa ->constrained(): FK inline jalan sebelum PK ada -> SQLSTATE 42830 di Postgres, ditambah di blok Schema::table bawah
+            $table->foreignUlid('parent_id')->nullable();
             $table->boolean('is_active')->default(true);
             $table->softDeletes();
             $table->timestamps();
@@ -34,9 +34,7 @@ return new class extends Migration
             $table->foreign('deleted_by')->references('id')->on('users')->nullOnDelete();
         });
 
-        if (DB::getDriverName() === 'pgsql') {
-            DB::statement("ALTER TABLE rooms ADD CONSTRAINT rooms_tipe_check CHECK (tipe IN ('unit_usaha', 'cabang', 'departemen'))");
-        }
+        // check ("tipe" in (...)) sudah dibuat inline oleh grammar enum Laravel — ALTER eksplisit bentrok 42710
     }
 
     public function down(): void
