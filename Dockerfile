@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Image sistem-genta — satu file multi-stage.
-#   --target dev    : artisan serve, source di-bind-mount saat runtime
+#   --target dev    : php -S dev server, source di-bind-mount saat runtime
 #   --target prod   : nginx + php-fpm + supervisor (queue & scheduler), non-root
 # Build dari root repo:
 #   docker build --target dev  -t genta-app:dev  .
@@ -49,7 +49,13 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 EXPOSE 8000
 
-CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
+# Serve langsung `php -S` (bukan `php artisan serve`) — sama alasannya seperti
+# command dev di docker-compose.override.yml (#107): artisan serve men-spawn
+# child dengan env MINIMAL (passthrough saja) sehingga ENV container tidak
+# terlihat oleh server; php -S mewarisi env container penuh. Router =
+# server.php framework Laravel (file yang sama dipakai artisan serve), cwd
+# public/ karena router memakai getcwd() sebagai docroot.
+CMD ["sh", "-c", "cd public && exec php -S 0.0.0.0:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php"]
 
 ###############################################################################
 # builder: vendor prod + aset frontend. Stage dibuang — hanya vendor/ dan

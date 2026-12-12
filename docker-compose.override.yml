@@ -1,10 +1,12 @@
 # Override DEV — otomatis dipakai berdampingan dengan docker-compose.yml selama
-# tidak ada -f lain. App dev = `artisan serve`; queue & scheduler jalan sebagai
-# service terpisah karena image target dev TIDAK menjalankan supervisor.
+# tidak ada -f lain. App dev = `php -S` (dev server Laravel); queue & scheduler
+# jalan sebagai service terpisah karena image target dev TIDAK menjalankan
+# supervisor.
 #
 # Bind mount repo (di WSL ext4 supaya I/O cepat); vendor/ + node_modules/ di
 # named volume supaya isinya milik container, tidak menabrak isi host. Compose
-# membaca .env di root repo (sumber kebenaran nilai dev) lewat env_file.
+# membaca .env.dev di root repo (sumber kebenaran nilai dev, di-commit) lewat
+# env_file — stack dev TIDAK membaca dan tidak butuh file .env milik mode lokal.
 x-logging: &logging
   driver: json-file
   options:
@@ -19,9 +21,9 @@ x-app: &app
     dockerfile: Dockerfile
     target: dev
   env_file:
-    - .env
-  # DB diarahkan ke service postgres stack ini — menimpa nilai .env host untuk
-  # app, queue, dan scheduler (nilai lain tetap dari .env).
+    - .env.dev
+  # DB diarahkan ke service postgres stack ini — menimpa nilai .env.dev untuk
+  # app, queue, dan scheduler (nilai lain tetap dari .env.dev).
   environment:
     DB_CONNECTION: pgsql
     DB_HOST: postgres
@@ -48,12 +50,22 @@ services:
     <<: *app
     # Boot: tunggu postgres sehat (depends_on) -> migrate --force (TANPA --seed)
     # -> serve. composer install mengisi named volume vendor/ saat pertama jalan.
+    # Serve = `php -S` LANGSUNG, bukan `php artisan serve` (#107): artisan serve
+    # men-spawn child `php -S server.php` dengan env MINIMAL (passthrough saja),
+    # sehingga ENV container dari env_file (.env.dev) tidak terlihat oleh server
+    # dan bootstrap jatuh balik membaca file .env. php -S mewarisi env container
+    # penuh. Router = server.php framework Laravel (file yang sama yang dipakai
+    # artisan serve); dijalankan dari public/ karena router memakai getcwd()
+    # sebagai docroot.
+    # shortcut: path vendor/laravel di-hardcode — kalau framework pindah
+    # resources/server.php di masa depan, sesuaikan baris ini.
     command:
       - sh
       - -c
       - composer install --no-interaction --no-progress &&
         php artisan migrate --force &&
-        php artisan serve --host=0.0.0.0 --port=8000
+        cd public &&
+        exec php -S 0.0.0.0:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
     ports:
       - "8000:8000"
     healthcheck:
@@ -122,7 +134,7 @@ services:
     image: node:22-alpine
     working_dir: /app
     env_file:
-      - .env
+      - .env.dev
     volumes:
       - .:/app
       - genta-node-modules:/app/node_modules
