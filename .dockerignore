@@ -1,19 +1,43 @@
+# Build context image (Dockerfile root). Aturan "ketat" issue #104: repo, CI,
+# compose, k8s, tests, dependency, log, .env, dan file CCTV tidak masuk image.
+# nginx/default.conf TETAP di context — dicopy oleh image prod.
+
+# --- repo & CI ---
 .git
 .github
+
+# --- compose files (manifest deploy, bukan isi image) ---
+docker-compose.yml
+docker-compose.override.yml
+docker-compose.prod.yml
+
+# --- k8s (stack lama; produksi kini Dokploy Compose) ---
+k8s
+
+# --- docker/ lama (dev compose dipindah ke root) + CCTV ---
+docker/docker-compose.yml
+docker/README.md
+docker/mediamtx.yml
+
+# --- file CCTV/MediaMTX (stack CCTV issue terpisah) ---
+mediamtx*
+
+# --- dependency & test ---
 node_modules
 vendor
+tests
+
+# --- env: .env* tidak masuk image, kecuali .env.example ---
+.env
+.env.*
+!.env.example
+
+# --- state & output lokal ---
 storage/logs/*.log
 storage/framework/cache/data/*
 storage/framework/sessions/*
 storage/framework/views/*
 storage/backups
-.env
-.env.*
-!.env.example
-k8s/**/app-secret.env
-.git
-.github
-mediamtx.yml
 public/hot
 /public/build
 bootstrap/cache/*.php

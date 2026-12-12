@@ -1,0 +1,62 @@
+# Fondasi compose — dipakai bersama oleh variant dev (docker-compose.override.yml,
+# otomatis) dan prod (docker-compose.prod.yml).
+#
+#   Dev : docker compose up -d --build
+#         (override ikut otomatis: app :8000, vite :5173, postgres + queue +
+#         scheduler sebagai service; ENV dari .env host)
+#   Prod: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#         (ENV dari UI Dokploy, tidak ada .env; port 8080:8080)
+#
+# Postgres TIDAK ada di fondasi: dev override menyediakannya, prod memakai
+# Postgres one-click milik Dokploy.
+#
+# DEVIASI sadar dari teks issue #104: fondasi memakai SATU service `app` untuk
+# prod — image prod sudah menjalankan queue:work + schedule:work via supervisor
+# (lihat supervisord.conf). Servis terpisah hanya muncul di dev (image target dev
+# tidak menjalankan supervisor). Pemisahan service untuk scaling horizontal
+# menyusul bila diperlukan.
+name: genta
+
+# Log rotation seragam: maks 2 x 10MB per servis (hemat disk VPS).
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: 2
+
+# Jaringan internal app: trafik antar-servis (app <-> postgres dev) tetap di
+# sini; Postgres tidak menerbitkan port ke host.
+networks:
+  genta-net:
+    driver: bridge
+
+services:
+  app:
+    image: genta-app:prod
+    pull_policy: build
+    build:
+      context: .
+      dockerfile: Dockerfile
+      # target tidak diset di fondasi: dev override -> dev, prod file -> prod.
+      # Tanpa target, Docker build stage terakhir (= prod) — kombo fondasi
+      # sendirian tetap membangun image prod.
+    # ENV-only: seluruh konfigurasi runtime berasal dari ENV container — image
+    # tidak memuat .env. Daftar ENV prod ada di docker-compose.prod.yml; nilai
+    # dev berasal dari .env host lewat override.
+    # Healthcheck nginx in-image pada 8080 (override dev memakai 8000).
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/up"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks:
+      - genta-net
+    logging: *logging
+    deploy:
+      resources:
+        limits:
+          # Prod: nginx + php-fpm + queue + scheduler satu container (supervisor).
+          # Steady ~150-250MB; limit 512M menjaga total stack VPS <=1,6GB.
+          memory: 512M
+          cpus: "1.0"

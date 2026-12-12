@@ -1,0 +1,43 @@
+# Prod — Compose Application di Dokploy.
+# Deploy: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# - Tanpa bind mount: semua kode ada di dalam image (COPY di Dockerfile).
+# - Tanpa file .env: ENV diisi lewat UI Dokploy (Environment), masuk ke
+#   konfigurasi Laravel saat boot via entrypoint (config:cache dari env runtime).
+# - Domain + TLS ditangani Traefik dari UI Dokploy; app hanya mengekspos 8080.
+# - Postgres memakai Postgres one-click Dokploy, BUKAN service di stack ini.
+#   CCTV/MediaMTX juga tetap di luar stack ini (issue terpisah).
+#
+# Catatan DATABASE_URL: config/database.php aplikasi ini membaca DB_* (dan
+# DB_URL kalau diset), bukan DATABASE_URL. Isi DB_* dari panel Postgres Dokploy;
+# kalau Postgres Dokploy memberi satu string URL, petakan ke DB_* atau set DB_URL.
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: prod
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+    # ENV wajib di UI Dokploy. Nilai tanpa default (APP_KEY, APP_URL, DB_*) yang
+    # kosong akan bikin aplikasi error saat boot — jangan deploy sebelum terisi.
+    environment:
+      APP_KEY: ${APP_KEY}
+      APP_ENV: ${APP_ENV:-production}
+      APP_DEBUG: ${APP_DEBUG:-false}
+      APP_URL: ${APP_URL}
+      DB_CONNECTION: ${DB_CONNECTION:-pgsql}
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_DATABASE: ${DB_DATABASE}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      CACHE_STORE: ${CACHE_STORE:-database}
+      SESSION_DRIVER: ${SESSION_DRIVER:-database}
+      QUEUE_CONNECTION: ${QUEUE_CONNECTION:-database}
+      CCTV_MEDIAMTX_API: ${CCTV_MEDIAMTX_API}
+      CCTV_HLS_BASE: ${CCTV_HLS_BASE}
+      CCTV_WEBRTC_BASE: ${CCTV_WEBRTC_BASE}
+    # deploy.resources.limits (512M / 1 cpu) + log rotation diwarisi dari
+    # docker-compose.yml fondasi.

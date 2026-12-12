@@ -179,11 +179,11 @@ Streaming tidak memutar `rtsp_url` langsung di browser: Laravel mendaftarkan `st
 
 ### Dev Docker (Docker Compose)
 
-Prasyarat: Docker Desktop (atau Docker Engine + Compose plugin). PHP, Composer, Node.js, PostgreSQL, dan MediaMTX sudah ada di container — tidak perlu dipasang di host. Compose menimpa `DB_CONNECTION=pgsql`, `DB_HOST=postgres`, dan `CCTV_MEDIAMTX_API=http://mediamtx:9997` di dalam container.
+Prasyarat: Docker Engine native (WSL 2) + Compose plugin (Docker Desktop tidak perlu). PHP, Composer, Node.js, dan PostgreSQL sudah ada di container — tidak perlu dipasang di host. Docker Compose memakai `docker-compose.yml` (fondasi) + `docker-compose.override.yml` (dev, otomatis); `.env` root repo dibaca langsung oleh override. Compose menimpa `DB_CONNECTION=pgsql` dan `DB_HOST=postgres` di dalam container.
 
 ```bash
-docker compose --env-file .env -f docker/docker-compose.yml up -d --build
-docker compose --env-file .env -f docker/docker-compose.yml exec app sh
+docker compose up -d --build
+docker compose exec app sh
 ```
 
 Perintah kedua membuka shell di container `app`. Dari situ jalankan perintah apa pun langsung di lingkungan aplikasi, misalnya:
@@ -197,19 +197,21 @@ php artisan test --compact
 
 Ketik `exit` untuk keluar. `db:seed` mengisi data demo dan aman diulang.
 
-Service yang ikut jalan: `app` (`:8000`), `queue`, `scheduler`, `vite` (`:5173`), `postgres`, dan `mediamtx` (`:8554`, `:8888`, `:8889`, `:9997`); cek Control API dengan `curl http://127.0.0.1:9997/v3/paths/list`.
+Service yang ikut jalan: `app` (`:8000`), `queue`, `scheduler`, `vite` (`:5173`), dan `postgres`. MediaMTX/CCTV belum masuk stack compose ini — menyusul di issue terpisah; konfigurasinya (`docker/mediamtx.yml`) tetap ada. `vendor/` dan `node_modules/` ada di named volume, jadi saat pertama jalan container menjalankan `composer install`/`npm ci` sendiri (butuh internet).
 
 Hot reload: source di-bind-mount ke `/app` dan Vite jalan sebagai service, jadi **tidak perlu `npm run dev` maupun `npm run build` di host** saat CSS, Blade, atau JS berubah. Kalau CSS/JS gagal dimuat (`net::ERR_FAILED`) setelah ganti IP, hapus `public/hot` dan `public/fonts-manifest.dev.json`, lalu:
 
 ```bash
-docker compose --env-file .env -f docker/docker-compose.yml up -d --force-recreate vite
+docker compose up -d --force-recreate vite
 ```
 
 Buka `http://192.168.101.6:8000`. Detail teknis: [docker/README.md](docker/README.md).
 
 ## Deployment
 
-Produksi memakai image Docker `genta-app:prod` dan manifest Kubernetes/Kustomize di `k8s/overlays/prod` — Vite dev server tidak dipakai. Detail teknis: [k8s/README.md](k8s/README.md).
+Produksi memakai image Docker `genta-app:prod` sebagai **Dokploy Compose Application** (`docker-compose.yml` + `docker-compose.prod.yml`, port 8080) — Vite dev server tidak dipakai. Langkah lengkap (ENV, Traefik domain + TLS, Postgres Dokploy, checkpoint jaringan, backup pg_dump, monitoring Uptime Kuma): [DEPLOYMENT.md](DEPLOYMENT.md).
+
+Stack Kubernetes/Kustomize di `k8s/overlays/prod` tetap ada sebagai rujukan/alternatif. Detail teknis: [k8s/README.md](k8s/README.md).
 
 Prasyarat: Docker, `kubectl` yang terhubung ke klaster, StorageClass default aktif (PVC `genta-postgres-data`), serta ingress controller dan sertifikat TLS untuk akses eksternal.
 

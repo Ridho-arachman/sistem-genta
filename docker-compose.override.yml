@@ -1,0 +1,146 @@
+# Override DEV — otomatis dipakai berdampingan dengan docker-compose.yml selama
+# tidak ada -f lain. App dev = `artisan serve`; queue & scheduler jalan sebagai
+# service terpisah karena image target dev TIDAK menjalankan supervisor.
+#
+# Bind mount repo (di WSL ext4 supaya I/O cepat); vendor/ + node_modules/ di
+# named volume supaya isinya milik container, tidak menabrak isi host. Compose
+# membaca .env di root repo (sumber kebenaran nilai dev) lewat env_file.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: 2
+
+x-app: &app
+  image: genta-app:dev
+  pull_policy: build
+  build:
+    context: .
+    dockerfile: Dockerfile
+    target: dev
+  env_file:
+    - .env
+  # DB diarahkan ke service postgres stack ini — menimpa nilai .env host untuk
+  # app, queue, dan scheduler (nilai lain tetap dari .env).
+  environment:
+    DB_CONNECTION: pgsql
+    DB_HOST: postgres
+    DB_PORT: 5432
+    DB_DATABASE: ${DB_DATABASE:-genta}
+    DB_USERNAME: ${DB_USERNAME:-genta}
+    DB_PASSWORD: ${DB_PASSWORD:-genta}
+  volumes:
+    - .:/app
+    - genta-vendor:/app/vendor
+    - genta-node-modules:/app/node_modules
+  restart: unless-stopped
+  networks:
+    - genta-net
+  logging: *logging
+  deploy:
+    resources:
+      limits:
+        memory: 512M
+        cpus: "1.0"
+
+services:
+  app:
+    <<: *app
+    # Boot: tunggu postgres sehat (depends_on) -> migrate --force (TANPA --seed)
+    # -> serve. composer install mengisi named volume vendor/ saat pertama jalan.
+    command:
+      - sh
+      - -c
+      - composer install --no-interaction --no-progress &&
+        php artisan migrate --force &&
+        php artisan serve --host=0.0.0.0 --port=8000
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8000/up"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      # composer install pertama kali bisa berapa menit (terutama bind mount NTFS).
+      start_period: 120s
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  queue:
+    <<: *app
+    command: php artisan queue:listen
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  scheduler:
+    <<: *app
+    command: php artisan schedule:work
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-genta}
+      POSTGRES_USER: ${DB_USERNAME:-genta}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-genta}
+    volumes:
+      - genta-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${DB_USERNAME:-genta} -d ${DB_DATABASE:-genta}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    networks:
+      - genta-net
+    logging: *logging
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
+
+  vite:
+    image: node:22-alpine
+    working_dir: /app
+    env_file:
+      - .env
+    volumes:
+      - .:/app
+      - genta-node-modules:/app/node_modules
+    # npm ci mengisi named volume node_modules/ saat pertama jalan.
+    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0"
+    ports:
+      - "5173:5173"
+    restart: unless-stopped
+    networks:
+      - genta-net
+    logging: *logging
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
+
+volumes:
+  genta-vendor:
+  genta-node-modules:
+  genta-postgres-data:
