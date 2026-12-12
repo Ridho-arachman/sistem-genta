@@ -122,7 +122,7 @@ Disinkronkan dari `TRD.md` (dihapus, isi digabung ke sini).
 | Database | PostgreSQL (dev `laravel`) |
 | Queue / cache / session | driver `database` (tabel `jobs`, `failed_jobs`, `cache`, `sessions`) |
 | Redis | tidak dipakai |
-| Web server | `php artisan serve` (dev) → nginx (prod, belum) |
+| Web server | dev: `php -S` langsung di container (router `server.php` dari `public/`; `php artisan serve` tidak dipakai karena child prosesnya hanya mewarisi env minimal — lihat #107); prod: nginx + php-fpm + supervisor in-image (#104) |
 | Bundler frontend | Vite (`laravel-vite-plugin`) + Tailwind v4 + daisyUI 5 |
 | Mobile | Capacitor (`@capacitor/geolocation`) |
 

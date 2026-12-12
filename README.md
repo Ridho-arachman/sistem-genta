@@ -149,15 +149,22 @@ tests/                        # Tes Pest (Feature & Unit)
 
 Pengembangan memakai Docker Compose — **tidak memakai Kubernetes**. Rincian produksi ada di [Deployment](#deployment).
 
-Semua perintah dijalankan dari **root repo**. Kalau belum ada `.env`, salin dari `.env.example` lalu isi `APP_KEY`, `DB_PASSWORD`, dan `FCM_SERVER_KEY` — `.env` adalah sumber kebenaran nilai aplikasi dan perintah `docker compose` wajib memakai `--env-file .env`.
+Semua perintah dijalankan dari **root repo**. Ada **dua mode dev**, masing-masing memakai berkas env sendiri:
 
-**Berlaku untuk kedua mode dev:** pakai IP LAN laptop di `.env` (`APP_URL=http://192.168.101.6:8000`) dan di `capacitor.config.json` (`"url": "http://192.168.101.6:8000"`). `vite.config.js` membaca host dari `APP_URL`, jadi `public/hot` (`http://<IP>:5173`) ikut berubah otomatis. HP harus satu Wi-Fi dengan PC. Setelah seeding, **simpan ulang tiap kamera** (Edit → Save) supaya `stream_key` terdaftar sebagai path MediaMTX.
+| Mode | Berkas env | Catatan |
+| --- | --- | --- |
+| **Lokal** (tanpa Docker) | `.env` (tidak di-commit) | Belum ada? `cp .env.example .env`, lalu isi `APP_KEY`, `DB_PASSWORD`, dan `FCM_SERVER_KEY`. Untuk PostgreSQL di host set `DB_HOST=127.0.0.1`. `.env` adalah sumber kebenaran nilai aplikasi di mode ini. |
+| **Docker dev** (Compose) | `.env.dev` (sudah di-commit, dev-safe) | Stack dev otomatis membaca `.env.dev` lewat `env_file` — **tidak perlu file `.env` sama sekali**, tidak ada flag `--env-file`. |
+
+`.env.dev` sengaja tanpa rahasia asli (`APP_KEY` kosong; smoke dan health check jalan tanpa key). Kalau butuh login/session penuh di dev container: jalankan `php artisan key:generate --show` di host, tempel hasilnya ke baris `APP_KEY` di `.env.dev` lokal — jangan commit perubahan itu. Produksi memakai template `.env.production.example` (nilai diisi di panel Dokploy, tidak di-commit) — lihat [Konfigurasi](#konfigurasi).
+
+**Berlaku untuk kedua mode dev:** pakai IP LAN laptop di berkas env mode Anda — `.env` (mode lokal) atau `.env.dev` (`APP_URL=http://192.168.101.6:8000`; ubah lokal tanpa commit) — dan di `capacitor.config.json` (`"url": "http://192.168.101.6:8000"`). `vite.config.js` membaca host dari `APP_URL`, jadi `public/hot` (`http://<IP>:5173`) ikut berubah otomatis. HP harus satu Wi-Fi dengan PC. Setelah seeding, **simpan ulang tiap kamera** (Edit → Save) supaya `stream_key` terdaftar sebagai path MediaMTX.
 
 > IP Wi-Fi dari DHCP bisa berubah. Setelah ganti IP, perbarui dua file di atas dan jalankan `npx cap copy android` saat membangun ulang APK supaya salinan IP di `android/app/src/main/assets/capacitor.config.json` ikut ter-refresh. Halaman "Alamat server" (`public/index.html`) juga bisa menerima IP baru lewat formnya tanpa install ulang APK.
 
 ### Dev lokal (tanpa Docker)
 
-Prasyarat: PHP 8.5 beserta ekstensi Laravel, Composer 2, Node.js 20+, PostgreSQL, dan MediaMTX. Nilai `.env`: `DB_CONNECTION=pgsql`, `CCTV_HLS_BASE=http://127.0.0.1:8888`, `CCTV_MEDIAMTX_API=http://127.0.0.1:9997`.
+Prasyarat: PHP 8.5 beserta ekstensi Laravel, Composer 2, Node.js 20+, PostgreSQL, dan MediaMTX. Belum ada `.env`? `cp .env.example .env` lalu isi `APP_KEY` (`php artisan key:generate`) — untuk PostgreSQL di host set `DB_HOST=127.0.0.1`. Nilai `.env` mode ini: `DB_CONNECTION=pgsql`, `CCTV_HLS_BASE=http://127.0.0.1:8888`, `CCTV_MEDIAMTX_API=http://127.0.0.1:9997`.
 
 Pakai **empat terminal terpisah**:
 
@@ -178,7 +185,7 @@ Streaming tidak memutar `rtsp_url` langsung di browser: Laravel mendaftarkan `st
 
 ### Dev Docker (Docker Compose)
 
-Prasyarat: Docker Engine native (WSL 2) + Compose plugin (Docker Desktop tidak perlu). PHP, Composer, Node.js, dan PostgreSQL sudah ada di container — tidak perlu dipasang di host. Docker Compose memakai `docker-compose.yml` (fondasi) + `docker-compose.override.yml` (dev, otomatis); `.env` root repo dibaca langsung oleh override. Compose menimpa `DB_CONNECTION=pgsql` dan `DB_HOST=postgres` di dalam container.
+Prasyarat: Docker Engine native (WSL 2) + Compose plugin (Docker Desktop tidak perlu). PHP, Composer, Node.js, dan PostgreSQL sudah ada di container — tidak perlu dipasang di host. Docker Compose memakai `docker-compose.yml` (fondasi) + `docker-compose.override.yml` (dev, otomatis); berkas env `.env.dev` (sudah di-commit) dibaca langsung oleh override lewat `env_file` — mode ini **tidak perlu file `.env`**. Compose menimpa `DB_CONNECTION=pgsql` dan `DB_HOST=postgres` di dalam container.
 
 ```bash
 docker compose up -d --build
@@ -212,12 +219,12 @@ Produksi memakai image Docker `genta-app:prod` sebagai **Dokploy Compose Applica
 
 ## Konfigurasi
 
-Konfigurasi utama berada di `.env`. Variabel yang perlu diperhatikan:
+Konfigurasi utama berada di berkas env mode Anda — `.env` (lokal) atau `.env.dev` (dev Docker); produksi memakai template `.env.production.example` (nilai asli diisi di panel Dokploy, tidak di-commit). Variabel yang perlu diperhatikan:
 
 | Variabel | Keterangan |
 | --- | --- |
 | `APP_URL` | URL dasar aplikasi — pakai IP LAN (mis. `http://192.168.101.6:8000`) supaya HP bisa mengakses; dibaca juga oleh `vite.config.js` |
-| `DB_CONNECTION`, `DB_HOST` | Docker Compose memaksa `pgsql` dan host `postgres` di dalam container; `.env.example` tetap `sqlite` untuk jalur tanpa Docker |
+| `DB_CONNECTION`, `DB_HOST` | Compose dev memaksa `pgsql` dan host `postgres` di dalam container (`.env.dev` sudah berisi nilai itu); `.env.example` tetap `sqlite` untuk jalur lokal tanpa Docker — set `DB_HOST=127.0.0.1` bila PostgreSQL di host |
 | `SESSION_DRIVER`, `CACHE_STORE`, `QUEUE_CONNECTION` | Driver session, cache, dan antrean (`database`) |
 | `FCM_SERVER_KEY` | Server key Firebase Cloud Messaging untuk push notification (wakili variabel yang dibaca `FcmService`) |
 | `CCTV_HLS_BASE` | Base URL HLS media server (kosong = preview kamera tidak tampil) |

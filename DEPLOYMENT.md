@@ -45,6 +45,8 @@ Di Dokploy: **New Application → Compose**:
 
 ### ENV wajib (UI Dokploy → Environment)
 
+Template checklist-nya ada di `.env.production.example` (root repo, di-commit; semua nilai sengaja kosong = daftar yang wajib diisi). Nilai asli hanya diisi lewat panel Dokploy — tidak ada `.env` di repo maupun image.
+
 | Variabel | Contoh | Catatan |
 |---|---|---|
 | `APP_KEY` | `base64:...` | dari `.env` lokal (`php artisan key:generate --show`) |

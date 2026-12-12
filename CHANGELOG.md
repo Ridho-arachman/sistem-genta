@@ -26,6 +26,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Sumber kebenar
 - `ENV.md`: catatan kebutuhan mailer produksi untuk undangan akun divisi.
 
 ### Changed
+- **Dokumentasi env dev/prod** (issue #110): `.env.production.example` baru (template ENV produksi, semua nilai kosong = checklist panel Dokploy, tidak di-commit); docs dev kini membedakan dua mode — lokal memakai `.env` (dari `.env.example`, `DB_HOST=127.0.0.1`), Docker dev memakai `.env.dev` yang di-commit (nol file `.env`) — `README.md`, `docker/README.md`, `ARCHITECTURE.md` (web server dev: `php -S` langsung, bukan `php artisan serve`), `DEPLOYMENT.md` (rujukan checklist ENV produksi).
 - `PRD.md`: daftar 8 role (admin, pimpinan, pengawas, kepala_dapur, humas, sdm, organisasi, mitra), 9 modul, non-goals diperbarui.
 - `ARCHITECTURE.md`: 4 divisi roles, 9 modul, mapping izin default, shell web bergaya portal untuk semua role web.
 - `APP_FLOW.md`: alur login → portal/divisi dashboard, alur modul Berita/Pegawai/Organisasi/Dapur Mitra, alur onboarding akun divisi.
