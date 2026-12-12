@@ -23,8 +23,7 @@
 ###############################################################################
 # base: runtime app tanpa build tools
 # Catatan versi: 8.5 (bukan 8.3) karena composer.lock terkunci ke symfony/*
-# v8.2.1 yang require php >=8.4.1. composer.json masih menyatakan php ^8.3
-# (stale, dilaporkan ke pemilik repo; tidak ditambal di sini).
+# v8.2.1 yang require php >=8.4.1; composer.json sudah menyatakan ^8.5 (#108).
 ###############################################################################
 FROM php:8.5-fpm-alpine AS base
 
