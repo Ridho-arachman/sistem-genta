@@ -10,9 +10,9 @@ storage/backups
 .env
 .env.*
 !.env.example
-k8s/**/app-secret.env
 .git
 .github
 mediamtx.yml
 public/hot
+public/build
 storage/*.key

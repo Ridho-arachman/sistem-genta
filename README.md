@@ -100,7 +100,7 @@ Otorisasi diterapkan melalui `RoleMiddleware` pada level rute, dan `Policy`/`$th
 | Notifikasi | Firebase Cloud Messaging |
 | Pengujian | Pest 5 — suite harus hijau (angka tes mengikuti keluaran `vendor/bin/pest`) |
 | Kualitas Kode | Laravel Pint |
-| Container | Docker Compose (dev: app, queue, scheduler, Vite, Postgres, MediaMTX) + Kubernetes/Kustomize (prod) |
+| Container | Docker Compose v2 (dev: app, Postgres, MediaMTX) — `Dockerfile` multi-stage di root; stage prod menyusul |
 
 ### Struktur Direktori
 
@@ -133,18 +133,21 @@ routes/web.php                # Rute web dan API mobile
 database/migrations/          # Skema database
 database/seeders/             # Data demo: user, dapur Banten, CCTV, laporan, settings, anomali
 android/                      # Proyek Capacitor (Android)
-docker/                       # Dockerfile dan Docker Compose (dev)
-k8s/                          # Manifest Kubernetes/Kustomize (prod)
+Dockerfile                    # multi-stage: base (php:8.5-cli) + dev (Composer, Node/Vite)
+docker-compose.yml            # base: app + postgres (healthcheck /up, depends_on healthy)
+docker-compose.dev.yml        # override dev: target dev, .env.dev, bind-mount, mediamtx
+mediamtx.yml                  # konfigurasi MediaMTX (dipakai host maupun container)
+.env.dev                      # env khusus Docker dev (jalur lokal tetap pakai .env)
 tests/                        # Tes Pest (Feature & Unit)
 ```
 
 ## Mode Pengembangan
 
-Pengembangan memakai Docker Compose — **tidak memakai Kubernetes**. Kubernetes/Kustomize hanya untuk produksi, ada di [Deployment](#deployment).
+Pengembangan memakai Docker Compose v2 dari **root repo** (`docker-compose.yml` + override `docker-compose.dev.yml`, image dari `Dockerfile` multi-stage). Deployment produksi menyusul — lihat [Deployment](#deployment).
 
-Semua perintah dijalankan dari **root repo**. Kalau belum ada `.env`, salin dari `.env.example` lalu isi `APP_KEY`, `DB_PASSWORD`, dan `FCM_SERVER_KEY` — `.env` adalah sumber kebenaran nilai aplikasi dan perintah `docker compose` wajib memakai `--env-file .env`.
+Aturan env terpisah: jalur **lokal tanpa Docker** memakai `.env` (kalau belum ada, salin dari `.env.example` lalu isi `APP_KEY`, `DB_PASSWORD`, dan `FCM_SERVER_KEY`); jalur **Docker** memakai `.env.dev` yang sudah di-commit, dan semua perintah `docker compose` wajib memakai `--env-file .env.dev`.
 
-**Berlaku untuk kedua mode dev:** pakai IP LAN laptop di `.env` (`APP_URL=http://192.168.101.6:8000`) dan di `capacitor.config.json` (`"url": "http://192.168.101.6:8000"`). `vite.config.js` membaca host dari `APP_URL`, jadi `public/hot` (`http://<IP>:5173`) ikut berubah otomatis. HP harus satu Wi-Fi dengan PC. Setelah seeding, **simpan ulang tiap kamera** (Edit → Save) supaya `stream_key` terdaftar sebagai path MediaMTX.
+**Berlaku untuk kedua mode dev:** pakai IP LAN laptop di file env yang aktif — `.env` untuk lokal, `.env.dev` untuk Docker (`APP_URL=http://192.168.101.6:8000`) — dan di `capacitor.config.json` (`"url": "http://192.168.101.6:8000"`). `vite.config.js` membaca host dari `APP_URL`, jadi `public/hot` (`http://<IP>:5173`) ikut berubah otomatis. HP harus satu Wi-Fi dengan PC. Setelah seeding, **simpan ulang tiap kamera** (Edit → Save) supaya `stream_key` terdaftar sebagai path MediaMTX.
 
 > IP Wi-Fi dari DHCP bisa berubah. Setelah ganti IP, perbarui dua file di atas dan jalankan `npx cap copy android` saat membangun ulang APK supaya salinan IP di `android/app/src/main/assets/capacitor.config.json` ikut ter-refresh. Halaman "Alamat server" (`public/index.html`) juga bisa menerima IP baru lewat formnya tanpa install ulang APK.
 
@@ -158,7 +161,7 @@ Pakai **empat terminal terpisah**:
 php artisan serve          # web server
 php artisan queue:work     # antrean (health check, notifikasi, ekspor)
 php artisan schedule:work  # scheduler — health check tiap menit
-.\mediamtx.exe .\docker\mediamtx.yml   # media server (sesuaikan path binary)
+.\mediamtx.exe .\mediamtx.yml   # media server (sesuaikan path binary)
 ```
 
 Siapkan database dengan `php artisan migrate --force` lalu `php artisan db:seed`. Cek MediaMTX dengan `curl -s http://127.0.0.1:9997/v3/paths/list` dan `curl -s -I http://127.0.0.1:8888/`. Aset produksi sudah ada di `public/build`, jadi `npm run dev` hanya perlu dijalankan bila aset belum ter-build.
@@ -171,11 +174,11 @@ Streaming tidak memutar `rtsp_url` langsung di browser: Laravel mendaftarkan `st
 
 ### Dev Docker (Docker Compose)
 
-Prasyarat: Docker Desktop (atau Docker Engine + Compose plugin). PHP, Composer, Node.js, PostgreSQL, dan MediaMTX sudah ada di container — tidak perlu dipasang di host. Compose menimpa `DB_CONNECTION=pgsql`, `DB_HOST=postgres`, dan `CCTV_MEDIAMTX_API=http://mediamtx:9997` di dalam container.
+Prasyarat: Docker Desktop (atau Docker Engine + Compose plugin). PHP, Composer, Node.js, PostgreSQL, dan MediaMTX sudah ada di dalam image/container — tidak perlu dipasang di host. Env aplikasi dibaca dari `.env.dev` (bukan `.env` lokal; `CCTV_MEDIAMTX_API=http://mediamtx:9997` sudah terisi di sana), dan compose menimpa `DB_CONNECTION=pgsql`, `DB_HOST=postgres`, `DB_PORT=5432` di dalam container.
 
 ```bash
-docker compose --env-file .env -f docker/docker-compose.yml up -d --build
-docker compose --env-file .env -f docker/docker-compose.yml exec app sh
+docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml exec app sh
 ```
 
 Perintah kedua membuka shell di container `app`. Dari situ jalankan perintah apa pun langsung di lingkungan aplikasi, misalnya:
@@ -187,91 +190,21 @@ php artisan tinker
 php artisan test --compact
 ```
 
-Ketik `exit` untuk keluar. `db:seed` mengisi data demo dan aman diulang.
+Ketik `exit` untuk keluar. `db:seed` mengisi data demo dan aman diulang. Health check `app` otomatis memukul `/up` dan `depends_on` menunggu `postgres` `service_healthy`.
 
-Service yang ikut jalan: `app` (`:8000`), `queue`, `scheduler`, `vite` (`:5173`), `postgres`, dan `mediamtx` (`:8554`, `:8888`, `:8889`, `:9997`); cek Control API dengan `curl http://127.0.0.1:9997/v3/paths/list`.
+Service yang ikut jalan: `app` (`:8000`), `postgres`, dan `mediamtx` (`:8554`, `:8888`, `:8889`, `:9997`); cek Control API dengan `curl http://127.0.0.1:9997/v3/paths/list`.
 
-Hot reload: source di-bind-mount ke `/app` dan Vite jalan sebagai service, jadi **tidak perlu `npm run dev` maupun `npm run build` di host** saat CSS, Blade, atau JS berubah. Kalau CSS/JS gagal dimuat (`net::ERR_FAILED`) setelah ganti IP, hapus `public/hot` dan `public/fonts-manifest.dev.json`, lalu:
+Hot reload: source repo di-bind-mount ke `/app` (dengan volume anonim untuk `/app/vendor`, `/app/node_modules`, `/app/public/build` supaya dependency hasil build image tidak tertimpa folder host), jadi ubah PHP/Blade langsung termuat dan aset hasil `npm run build` di dalam image tetap dipakai. Untuk ubah CSS/JS, jalankan Vite dev server di dalam container (menulis `public/hot` ke source):
 
 ```bash
-docker compose --env-file .env -f docker/docker-compose.yml up -d --force-recreate vite
+docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml exec app npm run dev -- --host 0.0.0.0
 ```
 
-Buka `http://192.168.101.6:8000`. Detail teknis: [docker/README.md](docker/README.md).
+Buka `http://localhost:8000` (atau IP LAN sesuai `APP_URL` di `.env.dev`).
 
 ## Deployment
 
-Produksi memakai image Docker `genta-app:prod` dan manifest Kubernetes/Kustomize di `k8s/overlays/prod` — Vite dev server tidak dipakai. Detail teknis: [k8s/README.md](k8s/README.md).
-
-Prasyarat: Docker, `kubectl` yang terhubung ke klaster, StorageClass default aktif (PVC `genta-postgres-data`), serta ingress controller dan sertifikat TLS untuk akses eksternal.
-
-| Komponen | Docker image | Replika |
-|----------|--------------|---------|
-| Postgres (DB, session, queue, cache) | `postgres:16-alpine` | 1 |
-| Web (nginx + php-fpm) | `genta-app:prod` | 2 |
-| Queue (`queue:work`) | `genta-app:prod` | 3 |
-| Scheduler (`schedule:work`) | `genta-app:prod` | 1 |
-| MediaMTX (streaming CCTV) | `bluenviron/mediamtx:1.21.4` | 1 |
-
-Semua komponen di klaster terhubung lewat nama Service K8s (`genta-postgres`, `genta-mediamtx`, dll.), bukan `127.0.0.1` host laptop. Nilai klaster (`DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, dll.) ditetapkan di `k8s/base/app-configmap.yaml` dan mengalahkan `.env` saat deployed (urutan `envFrom`: Secret dulu, ConfigMap kedua). Pastikan `DB_PASSWORD` di `.env` cocok dengan data PVC lama.
-
-Setup sekali:
-
-```bash
-# Buat namespace (abaikan kalau sudah ada)
-kubectl create namespace genta-prod 2>/dev/null || true
-
-# PVC PostgreSQL (data aman walau klaster dihapus dan dijalankan ulang; sengaja tidak masuk kustomize)
-kubectl -n genta-prod apply --validate=false -f k8s/base/postgres-pvc.yaml
-
-# Secret aplikasi dari .env (ulang perintah ini setiap kali .env berubah)
-kubectl -n genta-prod create secret generic genta-app-secret \
-  --from-env-file=.env --dry-run=client -o yaml | kubectl apply --validate=false -f -
-```
-
-Build, deploy, dan migrasi:
-
-```bash
-docker build -f docker/Dockerfile -t genta-app:prod .
-kubectl apply --validate=false -k k8s/overlays/prod
-kubectl -n genta-prod exec deploy/genta-web -- php artisan migrate --force
-```
-
-Akses tanpa ingress — `kubectl port-forward` di terminal terpisah:
-
-```bash
-kubectl -n genta-prod port-forward svc/genta-web 8001:80
-kubectl -n genta-prod port-forward svc/genta-mediamtx 8898:8888 8899:8889 9998:9997 8555:8554
-```
-
-Buka `http://localhost:8001`.
-
-Ingress & TLS: `ingress.yaml` sudah mengarahkan trafik eksternal ke `svc/genta-web`.
-
-```bash
-# Sertifikat self-signed untuk uji coba; ganti dengan sertifikat asli di produksi
-openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
-  -keyout tls.key -out tls.crt -subj "/CN=genta.example.com"
-
-kubectl -n genta-prod create secret tls genta-tls --key tls.key --cert tls.crt
-```
-
-Ubah host `genta.example.com` di `k8s/overlays/prod/ingress.yaml` sesuai domain produksi. Template sertifikat: `k8s/overlays/prod/tls-secret.example.yaml`.
-
-Operasi harian:
-
-```bash
-kubectl -n genta-prod get pods
-kubectl -n genta-prod logs -f deployment/genta-web
-kubectl -n genta-prod logs -f deployment/genta-queue
-kubectl -n genta-prod rollout restart deployment/genta-web
-
-# Hentikan deployment (PVC sengaja tidak ikut terhapus — data aman)
-kubectl delete -k k8s/overlays/prod
-
-# Hapus data PostgreSQL hanya kalau benar-benar ingin membuang data:
-# kubectl delete pvc genta-postgres-data -n genta-prod
-```
+Produksi **belum di-setup ulang**: folder `k8s/` lama sudah dihapus (issue #123). Stage `builder`/`prod` di `Dockerfile` root, `docker-compose.prod.yml`, dan `.env.prod` menyusul — sampai stage prod ada, jalankan hanya mode dev Compose di atas.
 
 ## Konfigurasi
 
@@ -280,17 +213,17 @@ Konfigurasi utama berada di `.env`. Variabel yang perlu diperhatikan:
 | Variabel | Keterangan |
 | --- | --- |
 | `APP_URL` | URL dasar aplikasi — pakai IP LAN (mis. `http://192.168.101.6:8000`) supaya HP bisa mengakses; dibaca juga oleh `vite.config.js` |
-| `DB_CONNECTION`, `DB_HOST` | Docker Compose memaksa `pgsql` dan host `postgres` di dalam container; `.env.example` tetap `sqlite` untuk jalur tanpa Docker |
+| `DB_CONNECTION`, `DB_HOST` | Compose menimpa `pgsql` + host `postgres` di dalam container (`.env.dev` juga sudah berisi nilai itu); `.env.example` tetap `sqlite` untuk jalur tanpa Docker |
 | `SESSION_DRIVER`, `CACHE_STORE`, `QUEUE_CONNECTION` | Driver session, cache, dan antrean (`database`) |
 | `FCM_SERVER_KEY` | Server key Firebase Cloud Messaging untuk push notification (wakili variabel yang dibaca `FcmService`) |
 | `CCTV_HLS_BASE` | Base URL HLS media server (kosong = preview kamera tidak tampil) |
-| `CCTV_MEDIAMTX_API`, `CCTV_MEDIAMTX_USER`, `CCTV_MEDIAMTX_PASS` | Control API MediaMTX dan kredensialnya (kosong = sinkronisasi path nonaktif); Compose memaksa `http://mediamtx:9997`, jalur tanpa Docker pakai `http://127.0.0.1:9997` |
+| `CCTV_MEDIAMTX_API`, `CCTV_MEDIAMTX_USER`, `CCTV_MEDIAMTX_PASS` | Control API MediaMTX dan kredensialnya (kosong = sinkronisasi path nonaktif); Docker dev memakai `http://mediamtx:9997` (ada di `.env.dev`), jalur tanpa Docker pakai `http://127.0.0.1:9997` |
 | `CCTV_MEDIAMTX_RTSP` | Alamat RTSP MediaMTX untuk path turunan (kamera dengan RTSP URL sama) |
 | `CCTV_WEBRTC_BASE` | Base URL WebRTC/WHEP media server (kosong = pemutar hanya HLS) |
 | `CCTV_PROBE_TIMEOUT` | Batas waktu probe ffprobe per kamera (detik) |
 | `CCTV_FFPROBE` | Nama/path binary ffprobe (kosongkan saja bila `ffprobe` sudah ada di PATH) |
 
-Nilai sensitif seperti `.env`, keystore, dan cookie lokal tidak disertakan dalam repositori.
+Nilai sensitif seperti `.env`, keystore, dan cookie lokal tidak disertakan dalam repositori. `.env.dev` hanya untuk dev Docker (APP_KEY khusus dev di dalamnya) dan tidak dipakai di produksi.
 
 ## Akun Awal
 

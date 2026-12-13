@@ -1,0 +1,34 @@
+# Override dev — dipakai bersama file base:
+#   docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+services:
+  app:
+    build:
+      target: dev
+    env_file:
+      - .env.dev
+    volumes:
+      # Bind-mount source agar ubah PHP/Blade langsung termuat; volume anonim
+      # menjaga dependency hasil build image agar tidak tertimpa folder host.
+      - .:/app
+      - /app/vendor
+      - /app/node_modules
+      - /app/public/build
+    ports:
+      - "8000:8000"
+    command: php artisan serve --host=0.0.0.0 --port=8000
+    restart: unless-stopped
+
+  # MediaMTX masih dipakai saat dev (sinkronisasi path + preview HLS/WHEP CCTV).
+  mediamtx:
+    image: bluenviron/mediamtx:1.21.4
+    command: /mediamtx.yml
+    volumes:
+      - ./mediamtx.yml:/mediamtx.yml:ro
+    ports:
+      - "8554:8554"
+      - "8888:8888"
+      - "8889:8889"
+      - "9997:9997"
+      - "8189:8189/udp"
+      - "8890:8890/udp"
+    restart: unless-stopped

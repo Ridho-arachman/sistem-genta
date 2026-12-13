@@ -1,0 +1,40 @@
+# Compose v2 (Docker Desktop) — file base: app + postgres.
+# Dev: docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+# Env aplikasi untuk Docker tidak memakai .env lokal, melainkan .env.dev (dev) / .env.prod (prod, menyusul).
+name: genta
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: "5432"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8000/up"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-genta}
+      POSTGRES_USER: ${DB_USERNAME:-genta}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-genta}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres-data:
