@@ -5,6 +5,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Sumber kebenar
 ## [Unreleased]
 
 ### Added
+- Setup Docker baru di root (issue #123): `Dockerfile` multi-stage — stage `base` (`php:8.5-cli` + ekstensi pgsql, mbstring, xml, curl, zip, gd, intl, opcache) dan stage `dev` (Composer + Node 22 untuk `npm run build` Vite + Xdebug terpasang tapi off by default); stage builder/prod menyusul.
+- `docker-compose.yml` (base: `app` + `postgres`, healthcheck `/up`, `depends_on` condition healthy) + `docker-compose.dev.yml` (override dev: target `dev`, `env_file: .env.dev`, bind-mount source dengan volume anonim `vendor`/`node_modules`/`public/build`, service `mediamtx`).
+- `.env.dev` (di-commit): env khusus Docker dev — `DB_HOST=postgres`, `CCTV_MEDIAMTX_API=http://mediamtx:9997`; aturan env terpisah: lokal `.env`, Docker `.env.dev`/`.env.prod` (prod menyusul).
+- `mediamtx.yml` di root (pindahan dari `docker/mediamtx.yml`) untuk MediaMTX versi host maupun container.
+
+### Removed
+- Folder `docker/` (Dockerfile prod nginx+fpm, Dockerfile.dev, docker-compose.yml, nginx/, php/) dan `k8s/` (base + overlays) — dihapus dan dibuat ulang sebagai setup baru di root (issue #123); deploy produksi menyusul.
+
+### Added
 - Rate limit bawaan Laravel (cache `database`, tanpa Redis): 3 named limiter di `AppServiceProvider` — `auth` (5/menit IP + 30/menit email untuk guest, 5/menit per user untuk yang login) pada endpoint kredensial, `mobile` (30/menit per user) pada `/api/mobile/*`, dan `web` (60/menit per user per rute) pada semua rute terproteksi. Tes regresi: `LoginRateLimitTest` dan `MobileApiTest`.
 - Tes regresi untuk perbaikan di bawah: `MobileApiTest` (check-in hanya dapur assignment + geofence berulang tak membuat laporan ganda + simpan FCM token), `InspeksiExportTest` (XLSX admin memuat semua laporan, XLSX berskope `createdBy` hanya memuat milik sendiri), `AdminDashboardTest` (progress/status dapur benar), `UserSoftDeleteTest` (restore mempertahankan assignment + statistik tak menghitung user terhapus), dan satu tes di `LaporanTest` (foto dengan ekstensi non-gambar disimpan sebagai `.jpg`).
 - `NoLazyLoadingTest` (audit N+1 formal): 17 halaman daftar/dashboard dijalankan dengan `Model::preventLazyLoading()` — hijau sekarang; kalau ada view yang membaca relasi tak di-eager load, tes ini gagal alih-alih menambah query per baris.
@@ -13,11 +22,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Sumber kebenar
 - Pemutar CCTV WebRTC/WHEP (commit fitur sebelumnya belum masuk changelog): kartu Monitoring CCTV dan halaman detail membuka sesi WHEP (`CCTV_WEBRTC_BASE/{stream_key}/whep`) lebih dulu, lalu fallback ke HLS (hls.js dimuat lazy). Badge kartu jadi `connecting` selama video belum mulai, supaya tidak muncul jeda `offline` setelah kamera disimpan. Env baru `CCTV_WEBRTC_BASE` dan `CCTV_MEDIAMTX_RTSP` didokumentasikan di `.env.example`, `README.md`, dan `ENV.md`.
 
 ### Changed
+- README/ENV.md (issue #123): mode dev Docker kini dari root — `docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml ...`; bagian Deployment Kubernetes diganti catatan "prod menyusul" sampai stage prod ada; service dev Compose tinggal `app`, `postgres`, dan `mediamtx` (queue/scheduler/vite tidak lagi jalan otomatis).
 - IP dev server: `vite.config.js` membaca `APP_URL` (`.env`) untuk `server.origin`, sehingga ganti Wi-Fi cukup satu tempat (`.env`) — sebelumnya `server.origin` ditulis tangan lagi dengan IP yang sama.
 - SP kini punya policy (`SpWarningPolicy`) dan `SpWarningController` memakai `$this->authorize(...)` di semua aksi, mengikuti pola `CctvAnomalyReportPolicy` (kelola = admin, lihat = admin/pimpinan).
 - `App\Http\Controllers\Controller` memakai trait `AuthorizesRequests`, jadi empat controller (CCTV, CCTV anomali, Dapur, Inspeksi) tidak perlu mendeklarasikan trait yang sama lagi.
 - `.env.example` mencatat `SANCTUM_STATEFUL_DOMAINS` dan `SANCTUM_TOKEN_PREFIX` (kosong default; mobile sudah pakai token Bearer).
 - Komponen Blade pengawas vs admin (`status-badge`, `page-heading`) sengaja **tidak** digabung: keduanya beda props dan kelas (badge status laporan `diperiksa/temuan/...` vs badge `ok/warn/off` kamera & dapur), jadi menggabungkan akan menambah props kondisional, bukan mengurangi kode.
+
+### Removed
+- Folder `docker/` (Dockerfile lama, Dockerfile.dev, docker-compose.yml, nginx/, php/, README) dan `k8s/` (base, overlays, README) — diganti setup Docker baru di root (issue #123); `.dockerignore` dan `.gitignore` dibersihkan dari referensi `k8s/`.
 
 ### Fixed
 - README salah soal `public/hot`: file itu di-generate plugin Laravel saat dev server Vite mulai (isinya `server.origin`), bukan diisi manual. Konsekuensinya `public/fonts-manifest.dev.json` juga bacaan IP-nya dari `public/hot` — kalau `public/hot` masih sisa run lama, manifest ikut memakai IP lama dan menyebabkan `net::ERR_FAILED` saat load font; cara memperbaiki kini tertulis (hapus kedua file, jalankan ulang `npm run dev`).
