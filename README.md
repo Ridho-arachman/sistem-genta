@@ -21,295 +21,46 @@
 
 ---
 
-## Daftar Isi
+## Tentang
 
-- [About](#about)
-- [Ringkasan](#ringkasan)
-- [Fitur Utama](#fitur-utama)
-- [Peran dan Hak Akses](#peran-dan-hak-akses)
-- [Arsitektur](#arsitektur)
-- [Mode Pengembangan](#mode-pengembangan)
-- [Deployment](#deployment)
-- [Konfigurasi](#konfigurasi)
-- [Akun Awal](#akun-awal)
-- [API Mobile](#api-mobile)
-- [Build Aplikasi Mobile](#build-aplikasi-mobile)
-- [Pengujian dan Kualitas Kode](#pengujian-dan-kualitas-kode)
-- [Keamanan](#keamanan)
-- [Release](#release)
-- [Dokumentasi](#dokumentasi)
-- [Lisensi](#lisensi)
+GENTA Pangan Banten adalah sistem pengawasan operasional program Makan Bergizi Gratis (MBG) di Provinsi Banten: pendataan dapur dan CCTV, health check kamera otomatis, alur laporan pengawas hingga tindak lanjut anomali, serta API untuk aplikasi mobile pengawas — dalam satu aplikasi web internal.
 
-## About
+Sistem dipakai empat peran: `admin` (kelola seluruh data), `pimpinan` (pemantauan dan ekspor), `pengawas` (laporan lapangan, via aplikasi mobile), dan `kepala_dapur` (status dapur sendiri, via aplikasi mobile). Detail produk dan peran: [docs/PRD.md](docs/PRD.md).
 
-GENTA Pangan Banten adalah sistem pengawasan operasional program Makan Bergizi Gratis (MBG) di Provinsi Banten. Masalah yang dipecahkan: data dapur, kamera CCTV, laporan pengawas, dan anomali CCTV selama ini terpencar dan tidak bisa dipantau dari satu tempat. GENTA menyatukannya dalam satu aplikasi web internal — pendataan dapur dan CCTV, health check kamera otomatis, alur laporan hingga tindak lanjut anomali, serta API untuk aplikasi mobile pengawas.
+Status saat ini: **pengembangan menuju pilot** — belum dipakai penuh di produksi. Urutan rilis dan sisa pekerjaan dilacak di [docs/TASKS.md](docs/TASKS.md) serta [board Kanban](https://github.com/users/Ridho-arachman/projects/17); riwayat perubahan ada di [CHANGELOG.md](CHANGELOG.md).
 
-Sistem dipakai empat peran: `admin` (kelola seluruh data), `pimpinan` (pemantauan dan ekspor), `pengawas` (laporan lapangan), dan `kepala_dapur` (status dapur sendiri).
+## Mulai cepat
 
-Status saat ini: **pengembangan menuju pilot** — belum dipakai penuh di produksi. Urutan rilis dan sisa pekerjaan dilacak di [TASKS.md](TASKS.md) serta [board Kanban](https://github.com/users/Ridho-arachman/projects/17); riwayat perubahan ada di [CHANGELOG.md](CHANGELOG.md).
-
-## Ringkasan
-
-Aplikasi dibangun di atas Laravel 13 dengan empat panel pengguna yang terpisah sesuai peran: administrator, pimpinan, pengawas lapangan, dan kepala dapur.
-
-## Fitur Utama
-
-| Modul | Cakupan |
-| --- | --- |
-| **Autentikasi** | Login, logout, lupa dan reset password, redirect berbasis peran, rate limiting |
-| **Dashboard** | Ringkasan statistik dan aktivitas sesuai peran pengguna |
-| **Dapur** | CRUD data dapur, status operasional, progres, geofence, data wilayah |
-| **CCTV** | Registrasi perangkat, health check otomatis (ffprobe), status, live preview HLS, monitoring terpusat |
-| **Anomali CCTV** | Pelaporan, penanganan, dan ekspor data anomali |
-| **Laporan** | Penyusunan laporan pengawas dan tindak lanjut |
-| **Inspeksi** | Pemantauan laporan inspeksi pengawas dan ekspor (index, create, export) |
-| **Manajemen Pengguna** | CRUD pengguna, arsip, pemulihan, hapus permanen, jejak audit |
-| **Pengaturan** | Pengaturan aplikasi dan pengelolaan profil, email, serta password |
-| **Notifikasi** | Push notification melalui Firebase Cloud Messaging |
-| **API Mobile** | Registrasi token FCM, sinkronisasi lokasi, geofence, auto check-in |
-
-## Peran dan Hak Akses
-
-| Modul | `admin` | `pimpinan` | `pengawas` | `kepala_dapur` |
-| --- | :---: | :---: | :---: | :---: |
-| Dashboard | Lihat | Lihat | Lihat | Lihat |
-| Dapur | Kelola | Lihat | Detail saja | Lihat |
-| CCTV | Kelola | Lihat | — | Lihat |
-| Anomali CCTV | Kelola | Lihat + ekspor | — | — |
-| Inspeksi | Kelola | Lihat + ekspor | Lihat | — |
-| Laporan | Kelola | — | Buat | — |
-| Manajemen Pengguna | Kelola | — | — | — |
-| Pengaturan | Kelola | Lihat | Lihat | Lihat |
-
-Otorisasi diterapkan melalui `RoleMiddleware` pada level rute, dan `Policy`/`$this->authorize()` di level model (`CctvAnomalyReportPolicy`, `LaporanPolicy`).
-
-> Akses dibatasi per platform lewat `RestrictPlatformAccess` (`restrict.platform`): `pengawas` dan `kepala_dapur` hanya bisa lewat aplikasi mobile Capacitor (`User-Agent` `GentaCapacitor` atau cookie `capacitor_app=1`), sedangkan `admin` dan `pimpinan` hanya lewat web/desktop browser. Akses dari platform yang salah akan di-logout dan diarahkan ke login. Karena itu, modul CCTV/Anomali untuk pengawas hanya tersedia via aplikasi mobile.
-
-## Arsitektur
-
-### Teknologi
-
-| Lapisan | Teknologi |
-| --- | --- |
-| Backend | Laravel 13, PHP 8.5, Laravel Sanctum |
-| Frontend | Blade, Tailwind CSS 4, daisyUI 5, Alpine.js 3, Leaflet, Vite 8 |
-| Database | PostgreSQL (driver `pgsql`) |
-| Queue / cache / session | driver `database` |
-| Streaming CCTV | MediaMTX (HLS) + health check ffprobe |
-| Mobile | Capacitor (Android) |
-| Notifikasi | Firebase Cloud Messaging |
-| Pengujian | Pest 5 — suite harus hijau (angka tes mengikuti keluaran `vendor/bin/pest`) |
-| Kualitas Kode | Laravel Pint |
-| Container | Docker Compose v2 (dev: app, Postgres, MediaMTX) — `Dockerfile` multi-stage di root; stage prod menyusul |
-
-### Struktur Direktori
-
-```text
-app/
-├── Console/                  # Perintah Artisan kustom
-├── Exports/                  # Kelas ekspor data
-├── Http/
-│   ├── Controllers/          # Controller web per modul
-│   │   ├── Api/              # MobileController
-│   │   └── Auth/             # AuthController
-│   ├── Middleware/           # RoleMiddleware, RestrictPlatformAccess
-│   └── Requests/             # Validasi form request
-├── Jobs/                     # Pekerjaan antrean
-├── Models/                   # Model Eloquent
-├── Policies/                 # Kebijakan otorisasi
-├── Services/                 # CsvExport, FcmService, MediaMtxClient, RtspProbe
-└── helpers.php
-
-resources/views/
-├── admin/                    # Panel administrator
-├── pimpinan/               # Panel pimpinan
-├── pengawas/                 # Panel pengawas
-├── kepala-dapur/             # Panel kepala dapur
-├── auth/                     # Halaman autentikasi
-├── components/               # Komponen Blade
-└── layouts/                  # Layout utama
-
-routes/web.php                # Rute web dan API mobile
-database/migrations/          # Skema database
-database/seeders/             # Data demo: user, dapur Banten, CCTV, laporan, settings, anomali
-android/                      # Proyek Capacitor (Android)
-Dockerfile                    # multi-stage: base (php:8.5-cli) + dev (Composer, Node/Vite)
-docker-compose.yml            # base: app + postgres (healthcheck /up, depends_on healthy)
-docker-compose.dev.yml        # override dev: target dev, .env.dev, bind-mount, mediamtx
-mediamtx.yml                  # konfigurasi MediaMTX (dipakai host maupun container)
-.env.dev                      # env khusus Docker dev (jalur lokal tetap pakai .env)
-tests/                        # Tes Pest (Feature & Unit)
-```
-
-## Mode Pengembangan
-
-Pengembangan memakai Docker Compose v2 dari **root repo** (`docker-compose.yml` + override `docker-compose.dev.yml`, image dari `Dockerfile` multi-stage). Deployment produksi menyusul — lihat [Deployment](#deployment).
-
-Aturan env terpisah: jalur **lokal tanpa Docker** memakai `.env` (kalau belum ada, salin dari `.env.example` lalu isi `APP_KEY`, `DB_PASSWORD`, dan `FCM_SERVER_KEY`); jalur **Docker** memakai `.env.dev` yang sudah di-commit, dan semua perintah `docker compose` wajib memakai `--env-file .env.dev`.
-
-**Berlaku untuk kedua mode dev:** pakai IP LAN laptop di file env yang aktif — `.env` untuk lokal, `.env.dev` untuk Docker (`APP_URL=http://192.168.101.6:8000`) — dan di `capacitor.config.json` (`"url": "http://192.168.101.6:8000"`). `vite.config.js` membaca host dari `APP_URL`, jadi `public/hot` (`http://<IP>:5173`) ikut berubah otomatis. HP harus satu Wi-Fi dengan PC. Setelah seeding, **simpan ulang tiap kamera** (Edit → Save) supaya `stream_key` terdaftar sebagai path MediaMTX.
-
-> IP Wi-Fi dari DHCP bisa berubah. Setelah ganti IP, perbarui dua file di atas dan jalankan `npx cap copy android` saat membangun ulang APK supaya salinan IP di `android/app/src/main/assets/capacitor.config.json` ikut ter-refresh. Halaman "Alamat server" (`public/index.html`) juga bisa menerima IP baru lewat formnya tanpa install ulang APK.
-
-### Dev lokal (tanpa Docker)
-
-Prasyarat: PHP 8.5 beserta ekstensi Laravel, Composer 2, Node.js 20+, PostgreSQL, dan MediaMTX. Nilai `.env`: `DB_CONNECTION=pgsql`, `CCTV_HLS_BASE=http://127.0.0.1:8888`, `CCTV_MEDIAMTX_API=http://127.0.0.1:9997`.
-
-Pakai **empat terminal terpisah**:
-
-```bash
-php artisan serve          # web server
-php artisan queue:work     # antrean (health check, notifikasi, ekspor)
-php artisan schedule:work  # scheduler — health check tiap menit
-.\mediamtx.exe .\mediamtx.yml   # media server (sesuaikan path binary)
-```
-
-Siapkan database dengan `php artisan migrate --force` lalu `php artisan db:seed`. Cek MediaMTX dengan `curl -s http://127.0.0.1:9997/v3/paths/list` dan `curl -s -I http://127.0.0.1:8888/`. Aset produksi sudah ada di `public/build`, jadi `npm run dev` hanya perlu dijalankan bila aset belum ter-build.
-
-Streaming tidak memutar `rtsp_url` langsung di browser: Laravel mendaftarkan `stream_key` ke MediaMTX lewat Control API, lalu browser memutar **WebRTC/WHEP dulu** (`CCTV_WEBRTC_BASE/{stream_key}/whep`) dan jatuh ke **HLS** (`CCTV_HLS_BASE/{stream_key}/index.m3u8`) bila WHEP tidak tersedia. Preview ada di halaman **detail CCTV** maupun kartu Monitoring CCTV, dan kartu tetap memutar selama `stream_key` terdaftar walau badge status masih `offline` (status diperbarui tiap menit oleh health check).
-
-> `CCTV_HLS_BASE` wajib `http://127.0.0.1:8888` saat preview dibuka dari browser pada PC yang menjalankan MediaMTX: MediaMTX memasang cookie `Secure` untuk HLS, dan browser hanya menerimanya pada origin yang trusted — `http://127.0.0.1` dan `http://localhost` ya, `http://192.168.x.x` tidak. Kalau preview dibuka dari Android/WebView di Wi-Fi (bukan dari PC MediaMTX), letakkan MediaMTX di belakang HTTPS atau pakai WebRTC (`:8889`) sebagai pengganti HLS; mengganti `CCTV_HLS_BASE` ke IP LAN saja **tidak** cukup.
-
-> Status kamera memakai `CCTV_HLS_BASE` juga: health check meminta `index.m3u8?cookieCheck=1` untuk memastikan stream benar-benar bisa diputar (bukan sekadar path terdaftar di MediaMTX). Karena itu preview yang jalan di browser **pasti** berarti status `online`, dan RTSP yang mati/kedaluwarsa akan turun jadi `offline`. Satu kamera mati butuh waktu tunggu sumber sampai `sourceOnDemandStartTimeout` (default 10 detik) sebelum status berubah.
-
-### Dev Docker (Docker Compose)
-
-Prasyarat: Docker Desktop (atau Docker Engine + Compose plugin). PHP, Composer, Node.js, PostgreSQL, dan MediaMTX sudah ada di dalam image/container — tidak perlu dipasang di host. Env aplikasi dibaca dari `.env.dev` (bukan `.env` lokal; `CCTV_MEDIAMTX_API=http://mediamtx:9997` sudah terisi di sana), dan compose menimpa `DB_CONNECTION=pgsql`, `DB_HOST=postgres`, `DB_PORT=5432` di dalam container.
-
-```bash
-docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml up -d --build
-docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml exec app sh
-```
-
-Perintah kedua membuka shell di container `app`. Dari situ jalankan perintah apa pun langsung di lingkungan aplikasi, misalnya:
-
-```bash
-php artisan migrate --force
-php artisan db:seed
-php artisan tinker
-php artisan test --compact
-```
-
-Ketik `exit` untuk keluar. `db:seed` mengisi data demo dan aman diulang. Health check `app` otomatis memukul `/up` dan `depends_on` menunggu `postgres` `service_healthy`.
-
-Service yang ikut jalan: `app` (`:8000`), `postgres`, dan `mediamtx` (`:8554`, `:8888`, `:8889`, `:9997`); cek Control API dengan `curl http://127.0.0.1:9997/v3/paths/list`.
-
-Hot reload: source repo di-bind-mount ke `/app` (dengan volume anonim untuk `/app/vendor`, `/app/node_modules`, `/app/public/build` supaya dependency hasil build image tidak tertimpa folder host), jadi ubah PHP/Blade langsung termuat dan aset hasil `npm run build` di dalam image tetap dipakai. Untuk ubah CSS/JS, jalankan Vite dev server di dalam container (menulis `public/hot` ke source):
-
-```bash
-docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml exec app npm run dev -- --host 0.0.0.0
-```
-
-Buka `http://localhost:8000` (atau IP LAN sesuai `APP_URL` di `.env.dev`).
-
-## Deployment
-
-Produksi **belum di-setup ulang**: folder `k8s/` lama sudah dihapus (issue #123). Stage `builder`/`prod` di `Dockerfile` root, `docker-compose.prod.yml`, dan `.env.prod` menyusul — sampai stage prod ada, jalankan hanya mode dev Compose di atas.
-
-## Konfigurasi
-
-Konfigurasi utama berada di `.env`. Variabel yang perlu diperhatikan:
-
-| Variabel | Keterangan |
-| --- | --- |
-| `APP_URL` | URL dasar aplikasi — pakai IP LAN (mis. `http://192.168.101.6:8000`) supaya HP bisa mengakses; dibaca juga oleh `vite.config.js` |
-| `DB_CONNECTION`, `DB_HOST` | Compose menimpa `pgsql` + host `postgres` di dalam container (`.env.dev` juga sudah berisi nilai itu); `.env.example` tetap `sqlite` untuk jalur tanpa Docker |
-| `SESSION_DRIVER`, `CACHE_STORE`, `QUEUE_CONNECTION` | Driver session, cache, dan antrean (`database`) |
-| `FCM_SERVER_KEY` | Server key Firebase Cloud Messaging untuk push notification (wakili variabel yang dibaca `FcmService`) |
-| `CCTV_HLS_BASE` | Base URL HLS media server (kosong = preview kamera tidak tampil) |
-| `CCTV_MEDIAMTX_API`, `CCTV_MEDIAMTX_USER`, `CCTV_MEDIAMTX_PASS` | Control API MediaMTX dan kredensialnya (kosong = sinkronisasi path nonaktif); Docker dev memakai `http://mediamtx:9997` (ada di `.env.dev`), jalur tanpa Docker pakai `http://127.0.0.1:9997` |
-| `CCTV_MEDIAMTX_RTSP` | Alamat RTSP MediaMTX untuk path turunan (kamera dengan RTSP URL sama) |
-| `CCTV_WEBRTC_BASE` | Base URL WebRTC/WHEP media server (kosong = pemutar hanya HLS) |
-| `CCTV_PROBE_TIMEOUT` | Batas waktu probe ffprobe per kamera (detik) |
-| `CCTV_FFPROBE` | Nama/path binary ffprobe (kosongkan saja bila `ffprobe` sudah ada di PATH) |
-
-Nilai sensitif seperti `.env`, keystore, dan cookie lokal tidak disertakan dalam repositori. `.env.dev` hanya untuk dev Docker (APP_KEY khusus dev di dalamnya) dan tidak dipakai di produksi.
-
-## Akun Awal
-
-Setelah menjalankan `php artisan db:seed` lewat shell container `app` (atau `php artisan migrate --seed` di host), tersedia akun berikut:
-
-| Email | Password | Peran |
-| --- | --- | --- |
-| `admin@test.com` | `password` | Administrator |
-| `pimpinan@test.com` | `password` | Pimpinan |
-| `pengawas@test.com` | `password` | Pengawas |
-| `pengawas2@test.com` | `password` | Pengawas |
-| `pengawas3@test.com` | `password` | Pengawas |
-| `kepaladapur@test.com` | `password` | Kepala Dapur |
-
-> Akun di atas hanya untuk pengembangan. Seluruh kredensial wajib diganti sebelum digunakan di lingkungan produksi.
-
-## API Mobile
-
-Endpoint mobile tersedia pada prefix `api/mobile` dan menggunakan autentikasi token Sanctum.
-
-```http
-Authorization: Bearer <token>
-```
-
-| Method | Endpoint | Deskripsi |
-| --- | --- | --- |
-| `POST` | `/api/mobile/fcm-token` | Menyimpan token FCM perangkat |
-| `POST` | `/api/mobile/absensi/auto-checkin` | Check-in otomatis berdasarkan lokasi |
-
-## Build Aplikasi Mobile
-
-```bash
-npm run build
-npx cap sync android
-```
-
-Setelah itu bangun APK lewat Android Studio (`Build > Generate Signed App Bundle / APK`) atau `./gradlew assembleRelease` dari direktori `android/`. Skrip build batch/PowerShell yang dulu ada sudah dihapus dari repositori.
-
-APK release ditandatangani menggunakan `gentapangan.keystore` — sesuai `storeFile` di `android/app/build.gradle`, file ini tidak disimpan di repositori (`.gitignore` mem-ignore `*.keystore`), jadi tiap pembuat APK menyediakan sendiri.
-
-## Pengujian dan Kualitas Kode
-
-```bash
-php artisan test --compact
-```
-
-Cakupan pengujian mencakup autentikasi dan rate limit login, CCTV (health check, sinkronisasi MediaMTX, anomali), dapur, laporan, dan API mobile. Backend memakai SQLite in-memory dan server MediaMTX dipaksa nonaktif agar tes tetap terisolasi dari jaringan nyata.
-
-Menjalankan formatter:
-
-```bash
-vendor/bin/pint --dirty
-```
-
-CI (GitHub Actions) menjalankan `composer validate`, Pint, Pest, dan build aset (`npm run build`) pada setiap push dan pull request — lihat [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
-
-## Keamanan
-
-- Otorisasi berbasis peran pada rute dan kebijakan pada level model
-- Proteksi CSRF, escaping output Blade, dan pencegahan SQL injection melalui Eloquent
-- Rate limiting pada rute autentikasi (limiter `auth`: 5/menit IP + 30/menit email), API mobile (limiter `mobile`: 30/menit per user), dan semua rute web terproteksi (limiter `web`: 60/menit per user per rute)
-- Hashing password dengan bcrypt
-- Token API Sanctum (`expiration` masih `null` di `config/sanctum.php`, atur bila ingin token kedaluwarsa)
-- Kolom audit dan soft delete untuk manajemen pengguna
-
-Laporkan potensi kerentanan secara internal kepada tim pengelola sistem, bukan melalui issue publik.
-
-## Release
-
-Versi mengikuti [Semantic Versioning](https://semver.org/) `vMAJOR.MINOR.PATCH`. Riwayat rilis tercatat di [halaman Releases](https://github.com/Ridho-arachman/sistem-genta/releases) dan di [CHANGELOG.md](CHANGELOG.md).
-
-Alur rilis:
-
-1. Perbarui [CHANGELOG.md](CHANGELOG.md) — pindahkan isi `Unreleased` ke versi baru (format [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)).
-2. Gunakan [Conventional Commits](https://www.conventionalcommits.org/) pada setiap commit: `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`.
-3. Buat tag lalu push (branch ikut terkirim agar commit rilis ada di remote):
-   ```bash
-   git tag v2.1.0
-   git push origin master --follow-tags
-   ```
-4. Workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) berjalan otomatis: Pint, Pest, dan build aset dijalankan ulang, lalu GitHub Release diterbitkan dengan catatan yang di-generate dari commit dan label pull request (kategori diatur di [`.github/release.yml`](.github/release.yml)).
-
-Catatan: paket APK release belum dibuat otomatis oleh CI — build dan penandatanganan masih manual karena keystore (`gentapangan.keystore`) tidak disimpan di repositori.
+- **Dev Docker** (disarankan): `docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml up -d --build`, lalu buka `http://localhost:8000`
+- **Dev lokal tanpa Docker**: `php artisan serve` + `queue:work` + `schedule:work` + MediaMTX — lihat [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
+- **Tes**: `php artisan test --compact` — lihat [docs/TESTING.md](docs/TESTING.md)
+- **Konfigurasi env**: lihat [docs/ENV.md](docs/ENV.md)
 
 ## Dokumentasi
-Penamaan docs utama di root repo: [PRD](PRD.md), [ARCHITECTURE](ARCHITECTURE.md), [TRD](TRD.md), [DATABASE](DATABASE.md), [API](API.md), [TESTING](TESTING.md), [CHANGELOG](CHANGELOG.md), [TASKS](TASKS.md).
+
+Dokumen topik ada di [`docs/`](docs); root hanya menyimpan dokumen tetap berikut:
+
+| File | Isi |
+| --- | --- |
+| [AGENTS.md](AGENTS.md) / [CLAUDE.md](CLAUDE.md) | Instruksi agent (Laravel Boost + peta dokumentasi) |
+| [CHANGELOG.md](CHANGELOG.md) | Riwayat rilis (Keep a Changelog) |
+| [SECURITY.md](SECURITY.md) | Kebijakan & catatan keamanan |
+
+| Dokumen | Topik |
+| --- | --- |
+| [docs/PRD.md](docs/PRD.md) | Produk: kebutuhan, peran, fitur, non-goals, skala/SLA |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Arsitektur, topologi, TRD (runtime & paket), teknologi, struktur direktori |
+| [docs/APP_FLOW.md](docs/APP_FLOW.md) | Alur aplikasi per modul + status error (ERROR_STATES) |
+| [docs/API.md](docs/API.md) | Endpoint web & mobile, rate limit, error model |
+| [docs/DATABASE.md](docs/DATABASE.md) | Skema tabel & migrasi penting |
+| [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) | Token desain, komponen, responsif |
+| [docs/PERFORMANCE.md](docs/PERFORMANCE.md) | Anggaran performa, runbook queue, biaya & rate limit |
+| [docs/ENV.md](docs/ENV.md) | Variabel environment & aturan env per mode |
+| [docs/TESTING.md](docs/TESTING.md) | Strategi & cakupan tes |
+| [docs/CODE_STYLE.md](docs/CODE_STYLE.md) | Gaya kode & konvensi penamaan |
+| [docs/TASKS.md](docs/TASKS.md) | Backlog, keputusan, rencana rilis (IMPLEMENTATION_PLAN) |
+| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Menjalankan dev (lokal/Docker), akun awal, build mobile, rilis |
+| [docs/AI.md](docs/AI.md) | Panduan fitur AI (belum ada fitur AI aktif) |
 
 ## Lisensi
 

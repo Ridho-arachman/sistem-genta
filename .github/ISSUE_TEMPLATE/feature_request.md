@@ -14,4 +14,4 @@ assignees: []
 
 ## Sumber
 
-<!-- Dokumen atau issue terkait: PRD.md, TASKS.md, issue #… -->
+<!-- Dokumen atau issue terkait: docs/PRD.md, docs/TASKS.md, issue #… -->
