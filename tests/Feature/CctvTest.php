@@ -44,12 +44,13 @@ test('admin cctv index filter by status', function () {
     Cctv::factory()->create(['dapur_id' => $this->dapur->id, 'nama' => 'Kamera Offline', 'status' => 'offline']);
     Cctv::factory()->create(['dapur_id' => $this->dapur->id, 'nama' => 'Kamera Maintenance', 'status' => 'maintenance']);
 
+    // Filter status berjalan di client via Alpine (semua kamera selalu ada di payload JSON);
+    // server meneruskan query status ke link export.
     $this->actingAs($this->admin)
         ->get(route('admin.cctvs.index', ['status' => 'offline']))
         ->assertOk()
         ->assertSee('Kamera Offline')
-        ->assertDontSee('Kamera Online')
-        ->assertDontSee('Kamera Maintenance');
+        ->assertSee('status=offline', false);
 });
 
 test('admin can create cctv', function () {
