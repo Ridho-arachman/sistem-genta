@@ -26,7 +26,7 @@ Middleware `role:<admin|pimpinan|pengawas|kepala_dapur>` (`RoleMiddleware`) + `c
 - SSRF: fitur fetch URL bebas belum ada; IP allowlist privat ditunda (`docs` keputusan lama) karena akan memutus testing RTSP lokal. **Jangan tambah endpoint "fetch URL" bebas tanpa allowlist.**
 
 ## Web & HTTP
-- HTTPS (TLS) belum terpasang di domain produksi (lihat `TASKS.md` Tier 1).
+- HTTPS (TLS) belum terpasang di domain produksi (lihat `docs/TASKS.md` Tier 1).
 - Nginx `security headers` belum diverifikasi (HSTS, X-Content-Type-Options, Referrer-Policy).
 - `APP_DEBUG=true` **hanya** di dev. Produksi: `false` + `php artisan config:cache`.
 

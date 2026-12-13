@@ -160,12 +160,12 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 <!-- genta-project-docs -->
 # GENTA — Peta dokumentasi
 
-Aturan Laravel Boost di atas tetap berlaku. Dokumen proyek (root repo):
+Aturan Laravel Boost di atas tetap berlaku. Dokumen proyek sejak 2026-12-14 (issue #125) ada di `docs/`; root hanya tersisa `README.md` (index) + `CHANGELOG.md` + `SECURITY.md`:
 
-- Produk & kode: `PRD.md`, `TRD.md`, `ARCHITECTURE.md`, `APP_FLOW.md`, `DATABASE.md`, `API.md`
-- Frontend & UX: `DESIGN_SYSTEM.md`, `RESPONSIVE.md`, `ERROR_STATES.md`, `PERFORMANCE.md`
-- Proses & kualitas: `TESTING.md`, `CODE_STYLE.md`, `ENV.md`, `SECURITY.md`, `IMPLEMENTATION_PLAN.md`
-- AI (belum ada fitur): `PROMPT_ENGINEERING.md`, `AI_EVALUATION_AND_BENCHMARKS.md`, `MEMORY_AND_CONTEXT.md`, `COST_AND_RATE_LIMITS.md`
-- Status: `CHANGELOG.md` (kebenaran perubahan), `TASKS.md` (backlog)
+- Produk & kode: `docs/PRD.md`, `docs/ARCHITECTURE.md` (termasuk TRD), `docs/APP_FLOW.md` (termasuk ERROR_STATES), `docs/DATABASE.md`, `docs/API.md`
+- Frontend & UX: `docs/DESIGN_SYSTEM.md` (termasuk RESPONSIVE), `docs/PERFORMANCE.md` (termasuk COST_AND_RATE_LIMITS)
+- Proses & kualitas: `docs/TESTING.md`, `docs/CODE_STYLE.md`, `docs/ENV.md`, `SECURITY.md`, `docs/TASKS.md` (termasuk IMPLEMENTATION_PLAN), `docs/DEVELOPMENT.md`
+- AI (belum ada fitur): `docs/AI.md` (gabungan PROMPT_ENGINEERING + MEMORY_AND_CONTEXT + AI_EVALUATION_AND_BENCHMARKS)
+- Status: `CHANGELOG.md` (kebenaran perubahan), `docs/TASKS.md` (backlog)
 
-`docs/` (modul lama, usang) dihapus 2026-11-18; sumber kebenaran tunggal adalah dokumen root di atas.
+`docs/` (modul lama, usang) dihapus 2026-11-18; sejak 2026-12-14 `docs/` dipakai lagi untuk dokumen topik di atas (issue #125).

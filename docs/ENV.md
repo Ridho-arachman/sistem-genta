@@ -40,3 +40,26 @@
 - Perubahan key produksi lewat environment manager / CI secrets, bukan edit manual di server produksi (kecuali darurat).
 - `phpunit.xml` memaksa `CCTV_HLS_BASE=""` dan `CCTV_MEDIAMTX_API=""` (test hermetic).
 - Device API mobile menggunakan `APP_URL` sebagai base; tidak ada variabel `API_BASE_URL` terpisah.
+
+---
+
+<!-- Ringkasan konfigurasi (dipindah dari README.md) -->
+
+## Konfigurasi
+
+Konfigurasi utama berada di `.env`. Variabel yang perlu diperhatikan:
+
+| Variabel | Keterangan |
+| --- | --- |
+| `APP_URL` | URL dasar aplikasi — pakai IP LAN (mis. `http://192.168.101.6:8000`) supaya HP bisa mengakses; dibaca juga oleh `vite.config.js` |
+| `DB_CONNECTION`, `DB_HOST` | Compose menimpa `pgsql` + host `postgres` di dalam container (`.env.dev` juga sudah berisi nilai itu); `.env.example` tetap `sqlite` untuk jalur tanpa Docker |
+| `SESSION_DRIVER`, `CACHE_STORE`, `QUEUE_CONNECTION` | Driver session, cache, dan antrean (`database`) |
+| `FCM_SERVER_KEY` | Server key Firebase Cloud Messaging untuk push notification (wakili variabel yang dibaca `FcmService`) |
+| `CCTV_HLS_BASE` | Base URL HLS media server (kosong = preview kamera tidak tampil) |
+| `CCTV_MEDIAMTX_API`, `CCTV_MEDIAMTX_USER`, `CCTV_MEDIAMTX_PASS` | Control API MediaMTX dan kredensialnya (kosong = sinkronisasi path nonaktif); Docker dev memakai `http://mediamtx:9997` (ada di `.env.dev`), jalur tanpa Docker pakai `http://127.0.0.1:9997` |
+| `CCTV_MEDIAMTX_RTSP` | Alamat RTSP MediaMTX untuk path turunan (kamera dengan RTSP URL sama) |
+| `CCTV_WEBRTC_BASE` | Base URL WebRTC/WHEP media server (kosong = pemutar hanya HLS) |
+| `CCTV_PROBE_TIMEOUT` | Batas waktu probe ffprobe per kamera (detik) |
+| `CCTV_FFPROBE` | Nama/path binary ffprobe (kosongkan saja bila `ffprobe` sudah ada di PATH) |
+
+Nilai sensitif seperti `.env`, keystore, dan cookie lokal tidak disertakan dalam repositori. `.env.dev` hanya untuk dev Docker (APP_KEY khusus dev di dalamnya) dan tidak dipakai di produksi.
