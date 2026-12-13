@@ -42,12 +42,12 @@ Streaming tidak memutar `rtsp_url` langsung di browser: Laravel mendaftarkan `st
 Prasyarat: Docker Desktop (atau Docker Engine + Compose plugin). PHP, Composer, Node.js, PostgreSQL, dan MediaMTX sudah ada di dalam image/container — tidak perlu dipasang di host. Env aplikasi dibaca dari `.env.dev` (bukan `.env` lokal; `CCTV_MEDIAMTX_API=http://mediamtx:9997` sudah terisi di sana), dan compose menimpa `DB_CONNECTION=pgsql`, `DB_HOST=postgres`, `DB_PORT=5432` di dalam container.
 
 ```bash
-./scripts/dev.sh   # pintasan; identik dengan perintah panjang di bawah
+composer docker   # pintasan; identik dengan perintah panjang di bawah
 docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml up -d --build
 docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml exec app sh
 ```
 
-Matikan semuanya dengan `./scripts/dev.sh stop` (identik dengan `... down`).
+Matikan semuanya dengan `composer docker-down` (identik dengan `... down`).
 
 Perintah kedua membuka shell di container `app`. Dari situ jalankan perintah apa pun langsung di lingkungan aplikasi, misalnya:
 

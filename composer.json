@@ -54,6 +54,13 @@
             "Composer\\Config::disableProcessTimeout",
             "@php artisan dev"
         ],
+        "docker": [
+            "Composer\\Config::disableProcessTimeout",
+            "docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml up -d --build"
+        ],
+        "docker-down": [
+            "docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml down"
+        ],
         "test": [
             "@php artisan config:clear --ansi @no_additional_args",
             "@php artisan test"
