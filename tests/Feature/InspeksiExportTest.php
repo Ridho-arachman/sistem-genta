@@ -64,7 +64,7 @@ function sheetFromZip(string $zipContent): string
     $sheet = (string) $zip->getFromName('xl/worksheets/sheet1.xml');
     $shared = $zip->getFromName('xl/sharedStrings.xml');
     if ($shared !== false) {
-        $sheet .= "\n" . (string) $shared;
+        $sheet .= "\n".(string) $shared;
     }
     $zip->close();
     unlink($tempFile);
