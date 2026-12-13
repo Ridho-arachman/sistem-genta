@@ -1,5 +1,6 @@
 # Override dev — dipakai bersama file base:
 #   docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+# CCTV (mediamtx) hanya jalan saat diminta, tambahkan --profile cctv pada setiap perintah compose.
 services:
   app:
     build:
@@ -17,12 +18,13 @@ services:
       - "8000:8000"
       - "5173:5173" # Vite dev server saat dijalankan di dalam container (hot reload aset)
     command: php artisan serve --host=0.0.0.0 --port=8000
-    restart: unless-stopped
 
-  # MediaMTX masih dipakai saat dev (sinkronisasi path + preview HLS/WHEP CCTV).
+  # MediaMTX masih dipakai saat dev (sinkronisasi path + preview HLS/WHEP CCTV),
+  # tapi hanya saat dipakai: profile "cctv" supaya tidak makan RAM/CPU tiap hari.
   mediamtx:
     image: bluenviron/mediamtx:1.21.4
     command: /mediamtx.yml
+    profiles: ["cctv"]
     volumes:
       - ./mediamtx.yml:/mediamtx.yml:ro
     ports:
@@ -33,3 +35,12 @@ services:
       - "8189:8189/udp"
       - "8890:8890/udp"
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "2"
+    deploy:
+      resources:
+        limits:
+          memory: 128M
