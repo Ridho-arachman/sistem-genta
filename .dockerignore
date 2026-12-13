@@ -15,4 +15,7 @@ storage/backups
 mediamtx.yml
 public/hot
 public/build
+# symlink/junction storage:link — targetnya hanya valid di dalam container,
+# di host Windows menggantung dan membuat build context gagal (invalid file request).
+/public/storage
 storage/*.key
