@@ -31,7 +31,7 @@ Status saat ini: **pengembangan menuju pilot** — belum dipakai penuh di produk
 
 ## Mulai cepat
 
-- **Dev Docker** (disarankan): `docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml up -d --build`, lalu buka `http://localhost:8000`. CCTV/mediamtx hanya jalan dengan tambahan `--profile cctv` — lihat [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
+- **Dev Docker** (disarankan): `docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml up -d --build`, lalu buka `http://localhost:8000`
 - **Dev lokal tanpa Docker**: `php artisan serve` + `queue:work` + `schedule:work` + MediaMTX — lihat [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
 - **Tes**: `php artisan test --compact` — lihat [docs/TESTING.md](docs/TESTING.md)
 - **Konfigurasi env**: lihat [docs/ENV.md](docs/ENV.md)
