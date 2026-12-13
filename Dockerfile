@@ -20,12 +20,8 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 FROM base AS dev
 
-# Node untuk build aset Vite (npm run build) di dalam image.
-ARG TARGETARCH
-ARG NODE_VERSION=22.14.0
-RUN curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-${TARGETARCH}.tar.xz" -o /tmp/node.tar.xz \
-    && tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 \
-    && rm /tmp/node.tar.xz
+# Node.js 22 untuk build aset Vite (npm run build) di dalam image.
+COPY --from=node:22 /usr/local /usr/local
 
 COPY composer.json composer.lock package.json package-lock.json ./
 # --no-scripts: artisan belum ada di stage ini (post-autoload-dump butuh artisan).
