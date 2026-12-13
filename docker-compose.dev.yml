@@ -10,6 +10,10 @@ services:
       # Bind-mount source agar ubah PHP/Blade langsung termuat; volume anonim
       # menjaga dependency hasil build image agar tidak tertimpa folder host.
       - .:/app
+      # Proses web (php -S hasil artisan serve) tidak mewarisi env compose,
+      # jadi .env di dalam container WAJIB dipaksa ke .env.dev — kalau tidak,
+      # .env host (arah DB lokal 127.0.0.1) yang terbaca lewat bind mount.
+      - ./.env.dev:/app/.env:ro
       - /app/vendor
       - /app/node_modules
       - /app/public/build
