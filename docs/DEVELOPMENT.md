@@ -47,7 +47,7 @@ docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.y
 docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml exec app sh
 ```
 
-Matikan semuanya dengan `composer docker-down` (identik dengan `... down`).
+Matikan semuanya dengan `composer docker-down` (identik dengan `... down`). Pantau log gabungan real-time (app + postgres + mediamtx) dengan `composer docker-logs` — tekan `Ctrl+C` untuk berhenti mengikuti, container tetap jalan.
 
 Perintah kedua membuka shell di container `app`. Dari situ jalankan perintah apa pun langsung di lingkungan aplikasi, misalnya:
 
