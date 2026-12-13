@@ -5,10 +5,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Sumber kebenar
 ## [Unreleased]
 
 ### Added
-- Setup Docker baru di root (issue #123): `Dockerfile` multi-stage — stage `base` (`php:8.5-cli` + ekstensi pgsql, mbstring, xml, curl, zip, gd, intl, opcache) dan stage `dev` (Composer + Node 22 untuk `npm run build` Vite); stage builder/prod menyusul.
+- Setup Docker baru di root (issue #123): `Dockerfile` multi-stage — stage `base` (`php:8.5-cli` + ekstensi pgsql, mbstring, xml, curl, zip, gd, intl, opcache) dan stage `dev` (Composer + Node 22 untuk `npm run build` Vite + Xdebug terpasang tapi off by default); stage builder/prod menyusul.
 - `docker-compose.yml` (base: `app` + `postgres`, healthcheck `/up`, `depends_on` condition healthy) + `docker-compose.dev.yml` (override dev: target `dev`, `env_file: .env.dev`, bind-mount source dengan volume anonim `vendor`/`node_modules`/`public/build`, service `mediamtx`).
 - `.env.dev` (di-commit): env khusus Docker dev — `DB_HOST=postgres`, `CCTV_MEDIAMTX_API=http://mediamtx:9997`; aturan env terpisah: lokal `.env`, Docker `.env.dev`/`.env.prod` (prod menyusul).
 - `mediamtx.yml` di root (pindahan dari `docker/mediamtx.yml`) untuk MediaMTX versi host maupun container.
+
+### Removed
+- Folder `docker/` (Dockerfile prod nginx+fpm, Dockerfile.dev, docker-compose.yml, nginx/, php/) dan `k8s/` (base + overlays) — dihapus dan dibuat ulang sebagai setup baru di root (issue #123); deploy produksi menyusul.
+
+### Added
 - Rate limit bawaan Laravel (cache `database`, tanpa Redis): 3 named limiter di `AppServiceProvider` — `auth` (5/menit IP + 30/menit email untuk guest, 5/menit per user untuk yang login) pada endpoint kredensial, `mobile` (30/menit per user) pada `/api/mobile/*`, dan `web` (60/menit per user per rute) pada semua rute terproteksi. Tes regresi: `LoginRateLimitTest` dan `MobileApiTest`.
 - Tes regresi untuk perbaikan di bawah: `MobileApiTest` (check-in hanya dapur assignment + geofence berulang tak membuat laporan ganda + simpan FCM token), `InspeksiExportTest` (XLSX admin memuat semua laporan, XLSX berskope `createdBy` hanya memuat milik sendiri), `AdminDashboardTest` (progress/status dapur benar), `UserSoftDeleteTest` (restore mempertahankan assignment + statistik tak menghitung user terhapus), dan satu tes di `LaporanTest` (foto dengan ekstensi non-gambar disimpan sebagai `.jpg`).
 - `NoLazyLoadingTest` (audit N+1 formal): 17 halaman daftar/dashboard dijalankan dengan `Model::preventLazyLoading()` — hijau sekarang; kalau ada view yang membaca relasi tak di-eager load, tes ini gagal alih-alih menambah query per baris.

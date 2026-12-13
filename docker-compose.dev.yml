@@ -15,6 +15,7 @@ services:
       - /app/public/build
     ports:
       - "8000:8000"
+      - "5173:5173" # Vite dev server saat dijalankan di dalam container (hot reload aset)
     command: php artisan serve --host=0.0.0.0 --port=8000
     restart: unless-stopped
 

@@ -5,14 +5,13 @@
 
 FROM php:8.5-cli AS base
 
-# mbstring, xml, dan curl sudah bawaan image php resmi; yang dipasang di sini:
-# pgsql, zip, gd, intl (+ bcmath untuk PhpSpreadsheet), lalu opcache di-enable.
+# mbstring, xml, curl, dan opcache sudah bawaan image php resmi (opcache di sini
+# hanya di-enable untuk CLI lewat ini); yang dipasang: pgsql, zip, gd, intl, bcmath.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         git unzip zip curl xz-utils \
         libpq-dev libpng-dev libjpeg-dev libfreetype6-dev libzip-dev libonig-dev libxml2-dev libicu-dev \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j"$(nproc)" pdo_pgsql bcmath zip gd intl \
-    && docker-php-ext-enable opcache \
     && printf 'opcache.enable_cli=1\n' > /usr/local/etc/php/conf.d/opcache-cli.ini \
     && rm -rf /var/lib/apt/lists/*
 
@@ -29,8 +28,15 @@ RUN curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-l
     && rm /tmp/node.tar.xz
 
 COPY composer.json composer.lock package.json package-lock.json ./
-RUN composer install --no-interaction --no-progress \
+# --no-scripts: artisan belum ada di stage ini (post-autoload-dump butuh artisan).
+RUN composer install --no-interaction --no-progress --no-scripts \
     && npm ci --no-audit --no-fund
+
+# Xdebug opsional, off by default (aktifkan dengan XDEBUG_MODE=debug).
+RUN pecl install xdebug \
+    && docker-php-ext-enable xdebug \
+    && printf 'xdebug.mode=off\n' > /usr/local/etc/php/conf.d/xdebug.ini \
+    && rm -rf /tmp/pear
 
 COPY . .
 RUN npm run build

@@ -34,6 +34,7 @@
 
 ## Aturan
 - `.env` tidak pernah di-commit (sudah `.gitignore`).
+- Env terpisah per mode: lokal = `.env` (dari `.env.example`), Docker dev = `.env.dev` (di-commit, tanpa nilai rahasia — khusus dev), produksi = `.env.prod` (menyusul).
 - Aturan env terpisah: jalur lokal memakai `.env`; Docker dev memakai `.env.dev` (di-commit, siap pakai — APP_KEY di dalamnya khusus dev), produksi menyusul memakai `.env.prod`. Semua perintah `docker compose` wajib memakai `--env-file .env.dev`.
 - `.env.example` tidak boleh berisi nilai rahasia.
 - Perubahan key produksi lewat environment manager / CI secrets, bukan edit manual di server produksi (kecuali darurat).
