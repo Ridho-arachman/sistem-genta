@@ -10,7 +10,7 @@ Ringkasan singkat ada di [README](../README.md); konfigurasi env di [ENV.md](ENV
 
 Pengembangan memakai Docker Compose v2 dari **root repo** (`docker-compose.yml` + override `docker-compose.dev.yml`, image dari `Dockerfile` multi-stage). Deployment produksi menyusul — lihat [Deployment](#deployment).
 
-Aturan env terpisah: jalur **lokal tanpa Docker** memakai `.env` (kalau belum ada, salin dari `.env.example` lalu isi `APP_KEY`, `DB_PASSWORD`, dan `FCM_SERVER_KEY`); jalur **Docker** memakai `.env.dev` yang sudah di-commit, dan semua perintah `docker compose` wajib memakai `--env-file .env.dev`.
+Aturan env terpisah: jalur **lokal tanpa Docker** memakai `.env` (kalau belum ada, salin dari `.env.example` lalu isi `APP_KEY`, `DB_PASSWORD`, dan `FCM_SERVER_KEY`); jalur **Docker** memakai `.env.dev` lokal (salin dari `.env.dev.example` lalu isi `APP_KEY`; tidak di-commit karena bisa berisi kredensial), dan semua perintah `docker compose` wajib memakai `--env-file .env.dev`.
 
 **Berlaku untuk kedua mode dev:** pakai IP LAN laptop di file env yang aktif — `.env` untuk lokal, `.env.dev` untuk Docker (`APP_URL=http://192.168.101.6:8000`) — dan di `capacitor.config.json` (`"url": "http://192.168.101.6:8000"`). `vite.config.js` membaca host dari `APP_URL`, jadi `public/hot` (`http://<IP>:5173`) ikut berubah otomatis. HP harus satu Wi-Fi dengan PC. Setelah seeding, **simpan ulang tiap kamera** (Edit → Save) supaya `stream_key` terdaftar sebagai path MediaMTX.
 

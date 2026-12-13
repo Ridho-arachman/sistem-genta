@@ -34,8 +34,8 @@
 
 ## Aturan
 - `.env` tidak pernah di-commit (sudah `.gitignore`).
-- Env terpisah per mode: lokal = `.env` (dari `.env.example`), Docker dev = `.env.dev` (di-commit, tanpa nilai rahasia — khusus dev), produksi = `.env.prod` (menyusul).
-- Aturan env terpisah: jalur lokal memakai `.env`; Docker dev memakai `.env.dev` (di-commit, siap pakai — APP_KEY di dalamnya khusus dev), produksi menyusul memakai `.env.prod`. Semua perintah `docker compose` wajib memakai `--env-file .env.dev`.
+- Env terpisah per mode: lokal = `.env` (dari `.env.example`), Docker dev = `.env.dev` (dari `.env.dev.example`, tidak di-commit), produksi = `.env.prod` (menyusul, juga tidak di-commit).
+- Aturan env terpisah: jalur lokal memakai `.env`; Docker dev memakai `.env.dev` (lokal, tidak di-commit — salin dari `.env.dev.example` lalu isi `APP_KEY`), produksi menyusul memakai `.env.prod`. Semua perintah `docker compose` wajib memakai `--env-file .env.dev`.
 - `.env.example` tidak boleh berisi nilai rahasia.
 - Perubahan key produksi lewat environment manager / CI secrets, bukan edit manual di server produksi (kecuali darurat).
 - `phpunit.xml` memaksa `CCTV_HLS_BASE=""` dan `CCTV_MEDIAMTX_API=""` (test hermetic).
