@@ -65,6 +65,10 @@
             "Composer\\Config::disableProcessTimeout",
             "docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml logs -f --tail=100"
         ],
+        "docker-shell": [
+            "Composer\\Config::disableProcessTimeout",
+            "docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml exec app bash"
+        ],
         "test": [
             "@php artisan config:clear --ansi @no_additional_args",
             "@php artisan test"

@@ -44,7 +44,7 @@ Prasyarat: Docker Desktop (atau Docker Engine + Compose plugin). PHP, Composer, 
 ```bash
 composer docker   # pintasan; identik dengan perintah panjang di bawah
 docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml up -d --build
-docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml exec app sh
+composer docker-shell   # buka terminal di dalam container app
 ```
 
 Matikan semuanya dengan `composer docker-down` (identik dengan `... down`). Pantau log gabungan real-time (app + postgres + mediamtx) dengan `composer docker-logs` — tekan `Ctrl+C` untuk berhenti mengikuti, container tetap jalan.
