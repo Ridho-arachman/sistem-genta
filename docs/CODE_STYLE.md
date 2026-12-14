@@ -17,6 +17,7 @@
 - Alpine.js untuk interaksi kecil; tidak ada React (meski `@heroicons/react` terpasang, jangan dipakai di Blade).
 - Token desain terpusat di `resources/css/app.css` (lihat `DESIGN_SYSTEM.md`).
 - `x-toast` untuk notifikasi; `@error('field')` untuk pesan validasi inline.
+- SEMUA pesan UI (error/sukses/validasi) wajib bahasa Indonesia — pesan validasi Laravel bersumber dari `lang/id`; form memakai `novalidate`, atribut `required` dipertahankan.
 
 ## JavaScript / CSS
 - Font self-hosted via `@fontsource/*` (Inter, Space Grotesk, JetBrains Mono).

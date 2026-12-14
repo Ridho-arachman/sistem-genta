@@ -50,7 +50,7 @@ Selain itu ada **arbiter** `max-[900px]:*` pada sidebar admin (off-canvas di baw
 2. **Admin shell**: sidebar fixed 230px; konten `lg:ml-[230px]`; hamburger `lg:hidden`; konten `pt-[64px]` (navbar fixed 72px, sidebar mulai `top-[72px]`).
 3. **Tabel**: dibungkus `overflow-x-auto` di panel; halaman list admin tidak horizontal scroll saat < 640px.
 4. **Grid stat**: `grid-cols-2 lg:grid-cols-4` (dashboard), `grid-cols-1 lg:grid-cols-2` (kartu dapur kepala-dapur).
-5. **Form**: `grid-cols-1 md:grid-cols-3` untuk input berlabel; label kecil uppercase.
+5. **Form**: `grid-cols-1 md:grid-cols-3` untuk input berlabel; label kecil uppercase. `<form>` memakai `novalidate` (atribut `required` dipertahankan); pesan error validasi tampil di bawah field dalam bahasa Indonesia (`@error` / `x-admin::form-field`).
 6. **Navbar**: brand text disembunyikan di < `sm:` (tinggal logo), nama user dipotong dengan `max-w-[160px] truncate`.
 7. **Landing**: kelas reveal via Alpine `fade-up`.
 
