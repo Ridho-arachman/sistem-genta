@@ -51,6 +51,8 @@ Matikan semuanya dengan `composer docker-down` (identik dengan `... down`). Pant
 
 **pgAdmin (hanya dev)** menyala bareng `composer docker` di [http://localhost:5050](http://localhost:5050) — login pakai `PGADMIN_DEFAULT_EMAIL`/`PGADMIN_DEFAULT_PASSWORD` dari `.env.dev`. Pertama kali masuk, daftarkan server: host `postgres`, port `5432`, dan user/password/nama database dari `DB_*` di `.env.dev` (sekali saja; tersimpan di volume). Start pertama bisa agak lama (±1 menit).
 
+**Worker queue** juga ikut menyala (service `queue`, `php artisan queue:listen`) untuk memproses job tersimpan seperti alert CCTV. Pakai `queue:listen`, jadi perubahan kode langsung terbaca tanpa restart. Log-nya ikut di `composer docker-logs` (filter dengan `docker compose ... logs queue`).
+
 Perintah kedua membuka shell di container `app` (di jendela terminal terpisah — terminal interaktif tidak bisa dibawa lewat Composer, jadi jendela baru dibuka otomatis). Dari situ jalankan perintah apa pun langsung di lingkungan aplikasi, misalnya:
 
 ```bash

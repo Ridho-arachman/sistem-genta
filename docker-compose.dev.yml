@@ -46,6 +46,32 @@ services:
         limits:
           memory: 256M
 
+  # Queue worker — memproses job tersimpan (alert CCTV dll). Pakai queue:listen
+  # (bukan queue:work) agar perubahan kode langsung terbaca di job berikutnya, khas dev.
+  queue:
+    build:
+      target: dev
+    command: php artisan queue:listen --tries=3 --timeout=60
+    env_file:
+      - .env.dev
+    volumes:
+      - .:/app
+      - ./.env.dev:/app/.env:ro
+      - /app/vendor
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "2"
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
   # MediaMTX masih dipakai saat dev (sinkronisasi path + preview HLS/WHEP CCTV).
   mediamtx:
     image: bluenviron/mediamtx:1.21.4
