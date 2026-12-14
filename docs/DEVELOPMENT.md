@@ -49,6 +49,8 @@ composer docker-shell   # buka jendela terminal baru yang masuk ke container app
 
 Matikan semuanya dengan `composer docker-down` (identik dengan `... down`). Pantau log gabungan real-time (app + postgres + mediamtx) dengan `composer docker-logs` — tekan `Ctrl+C` untuk berhenti mengikuti, container tetap jalan.
 
+**pgAdmin (hanya dev)** menyala bareng `composer docker` di [http://localhost:5050](http://localhost:5050) — login pakai `PGADMIN_DEFAULT_EMAIL`/`PGADMIN_DEFAULT_PASSWORD` dari `.env.dev`. Pertama kali masuk, daftarkan server: host `postgres`, port `5432`, dan user/password/nama database dari `DB_*` di `.env.dev` (sekali saja; tersimpan di volume). Start pertama bisa agak lama (±1 menit).
+
 Perintah kedua membuka shell di container `app` (di jendela terminal terpisah — terminal interaktif tidak bisa dibawa lewat Composer, jadi jendela baru dibuka otomatis). Dari situ jalankan perintah apa pun langsung di lingkungan aplikasi, misalnya:
 
 ```bash

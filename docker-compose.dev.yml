@@ -69,3 +69,32 @@ services:
       resources:
         limits:
           memory: 128M
+
+  # pgAdmin — kelola database Postgres lewat browser (hanya dev): http://localhost:5050.
+  # Login pakai PGADMIN_DEFAULT_EMAIL/PASSWORD dari .env.dev; lalu daftarkan server
+  # dengan host `postgres`, port 5432, dan user/password/database dari DB_* di .env.dev.
+  pgadmin:
+    image: dpage/pgadmin4:9
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@sistem-genta.dev}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-genta-dev}
+    volumes:
+      - pgadmin-data:/var/lib/pgadmin
+    ports:
+      - "5050:80"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "2"
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+volumes:
+  pgadmin-data:
