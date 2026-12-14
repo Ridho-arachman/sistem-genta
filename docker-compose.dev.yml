@@ -72,6 +72,32 @@ services:
         limits:
           memory: 256M
 
+  # Scheduler — menjalankan tugas terjadwal (health check CCTV tiap menit).
+  # schedule:work jalan di depan, mengeksekusi jadwal yang jatuh tempo tiap menit.
+  scheduler:
+    build:
+      target: dev
+    command: php artisan schedule:work
+    env_file:
+      - .env.dev
+    volumes:
+      - .:/app
+      - ./.env.dev:/app/.env:ro
+      - /app/vendor
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "2"
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
   # MediaMTX masih dipakai saat dev (sinkronisasi path + preview HLS/WHEP CCTV).
   mediamtx:
     image: bluenviron/mediamtx:1.21.4
