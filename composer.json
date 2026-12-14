@@ -67,7 +67,7 @@
         ],
         "docker-shell": [
             "Composer\\Config::disableProcessTimeout",
-            "docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml exec app bash"
+            "start \"Genta App Shell\" cmd /k docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml exec app bash"
         ],
         "test": [
             "@php artisan config:clear --ansi @no_additional_args",
