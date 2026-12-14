@@ -60,13 +60,9 @@ php artisan test --compact
 
 Ketik `exit` untuk keluar. `db:seed` mengisi data demo dan aman diulang. Health check `app` otomatis memukul `/up` dan `depends_on` menunggu `postgres` `service_healthy`.
 
-Service yang ikut jalan: `app` (`:8000`), `postgres`, dan `mediamtx` (`:8554`, `:8888`, `:8889`, `:9997`); cek Control API dengan `curl http://127.0.0.1:9997/v3/paths/list`.
+Service yang ikut jalan: `app` (`:8000`), `postgres`, `vite` (`:5173` — hot reload CSS/JS), dan `mediamtx` (`:8554`, `:8888`, `:8889`, `:9997`); cek Control API dengan `curl http://127.0.0.1:9997/v3/paths/list`.
 
-Hot reload: source repo di-bind-mount ke `/app` (dengan volume anonim untuk `/app/vendor`, `/app/node_modules`, `/app/public/build` supaya dependency hasil build image tidak tertimpa folder host), jadi ubah PHP/Blade langsung termuat dan aset hasil `npm run build` di dalam image tetap dipakai. Untuk ubah CSS/JS, jalankan Vite dev server di dalam container (menulis `public/hot` ke source):
-
-```bash
-docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml exec app npm run dev -- --host 0.0.0.0
-```
+Hot reload: source repo di-bind-mount ke `/app` (dengan volume anonim untuk `/app/vendor`, `/app/node_modules`, `/app/public/build` supaya dependency hasil build image tidak tertimpa folder host), jadi ubah PHP/Blade langsung termuat. CSS/JS memakai **Vite dev server** yang sudah jalan otomatis sebagai service `vite` (hot reload aktif terus selama sesi dev); distop-nya dengan `docker compose stop vite`, dan aplikasi otomatis kembali memakai aset build statis di `public/build`.
 
 Buka `http://localhost:8000` (atau IP LAN sesuai `APP_URL` di `.env.dev`).
 

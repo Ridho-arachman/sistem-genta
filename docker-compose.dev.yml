@@ -19,8 +19,32 @@ services:
       - /app/public/build
     ports:
       - "8000:8000"
-      - "5173:5173" # Vite dev server saat dijalankan di dalam container (hot reload aset)
     command: php artisan serve --host=0.0.0.0 --port=8000
+
+  # Vite dev server — hot reload CSS/JS selalu nyala di sesi dev; selama service ini
+  # jalan, aplikasi memuat aset lewat :5173 (public/hot), bukan aset build statis.
+  vite:
+    build:
+      target: dev
+    command: npm run dev -- --host 0.0.0.0
+    env_file:
+      - .env.dev
+    volumes:
+      - .:/app
+      - ./.env.dev:/app/.env:ro
+      - /app/node_modules
+    ports:
+      - "5173:5173"
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "2"
+    deploy:
+      resources:
+        limits:
+          memory: 256M
 
   # MediaMTX masih dipakai saat dev (sinkronisasi path + preview HLS/WHEP CCTV).
   mediamtx:
