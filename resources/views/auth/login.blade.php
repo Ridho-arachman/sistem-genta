@@ -8,7 +8,7 @@
         <p class="text-[var(--color-text-muted)] mt-1 text-sm sm:text-base">Masuk ke akun Anda untuk melanjutkan</p>
     </div>
 
-    <form method="POST" action="{{ route('login') }}" class="space-y-4" x-data="loginForm" @submit="loading = true">
+    <form novalidate method="POST" action="{{ route('login') }}" class="space-y-4" x-data="loginForm" @submit="loading = true">
         @csrf
 
         <div>

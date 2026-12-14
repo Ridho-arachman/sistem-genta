@@ -18,7 +18,7 @@
                 @auth
                     <a href="{{ route('dashboard') }}" class="{{ $navLink }} {{ request()->routeIs('admin.dashboard') ? 'text-[var(--color-primary)] after:left-0 after:w-full' : '' }}">Dashboard</a>
                     <button type="submit" form="logout-form" class="{{ $navLink }} text-red-600 hover:text-red-700">Keluar</button>
-                    <form id="logout-form" action="{{ route('logout') }}" method="POST" class="hidden">
+                    <form novalidate id="logout-form" action="{{ route('logout') }}" method="POST" class="hidden">
                         @csrf
                     </form>
                 @else

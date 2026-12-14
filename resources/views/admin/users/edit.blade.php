@@ -4,7 +4,7 @@
 <div class="max-w-5xl mx-auto">
     <x-admin::page-heading title="Edit User: {{ $user->name }}" subtitle="Perbarui data pengguna" />
 
-    <form method="POST" action="{{ route('admin.users.update', $user) }}" class="space-y-6" id="user-form" x-data="userForm(@js($dapurData), @js($user->role), @js($user->dapurs->pluck('id')->values()), @js($user->dapur_id), @js($user->kabupaten_kota), @js($user->id))">
+    <form novalidate method="POST" action="{{ route('admin.users.update', $user) }}" class="space-y-6" id="user-form" x-data="userForm(@js($dapurData), @js($user->role), @js($user->dapurs->pluck('id')->values()), @js($user->dapur_id), @js($user->kabupaten_kota), @js($user->id))">
         @csrf
         @method('PUT')
 
@@ -53,6 +53,12 @@
                                         <option value="{{ $kab }}">{{ $kab }}</option>
                                     @endforeach
                                 </select>
+                                @error('kabupaten_kota')
+                                    <p class="mt-2 text-sm text-red-600 flex items-center gap-1.5">
+                                        <svg class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 11-2 0 1 1 0 012 0z" clip-rule="evenodd"></path></svg>
+                                        <span>{{ $message }}</span>
+                                    </p>
+                                @enderror
                                 <label class="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--color-secondary)]" for="filterKecamatan">Kecamatan</label>
                                 <select id="filterKecamatan" name="filterKecamatan" x-model="filterKecamatan" @change="resetPage()"
                                         class="select select-bordered text-sm w-full">
@@ -167,6 +173,12 @@
                                         <option value="{{ $kab }}">{{ $kab }}</option>
                                     @endforeach
                                 </select>
+                                @error('kabupaten_kota')
+                                    <p class="mt-2 text-sm text-red-600 flex items-center gap-1.5">
+                                        <svg class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 11-2 0 1 1 0 012 0z" clip-rule="evenodd"></path></svg>
+                                        <span>{{ $message }}</span>
+                                    </p>
+                                @enderror
                                 <p class="text-[11px] text-[var(--color-text-muted)]">Maksimal 5 dapur dalam satu kabupaten/kota yang dipilih.</p>
                                 <label class="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--color-secondary)]" for="filterKecamatan">Kecamatan</label>
                                 <select id="filterKecamatan" name="filterKecamatan" x-model="filterKecamatan" @change="resetPage()"

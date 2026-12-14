@@ -9,7 +9,7 @@
                 <p class="text-[var(--color-text-muted)] mt-2">Masukkan password baru Anda</p>
             </div>
 
-            <form method="POST" action="{{ route('password.update') }}" class="space-y-5" x-data="resetPasswordForm" @submit="loading = true">
+            <form novalidate method="POST" action="{{ route('password.update') }}" class="space-y-5" x-data="resetPasswordForm" @submit="loading = true">
                 @csrf
                 <input type="hidden" name="token" value="{{ $token }}">
 

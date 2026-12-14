@@ -166,7 +166,7 @@
     </aside>
 @endif
 
-    <main class="flex-1 min-w-0 pt-[64px] px-[28px] pb-0 {{ $isApp ? 'pb-24' : 'pb-0' }} lg:ml-{{ $isApp ? '0' : '[230px]' }}" id="view">
+    <main @class(['flex-1 min-w-0 pt-[64px] px-[28px] pb-0', $isApp ? 'pb-24' : 'pb-0', 'lg:ml-0' => $isApp, 'lg:ml-[230px]' => ! $isApp]) id="view">
         @yield('page_content')
     </main>
 </div>
