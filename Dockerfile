@@ -20,8 +20,8 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 FROM base AS dev
 
-# Node.js 22 untuk build aset Vite (npm run build) di dalam image.
-COPY --from=node:22 /usr/local /usr/local
+# Node.js 24 (LTS) untuk build aset Vite (npm run build) di dalam image.
+COPY --from=node:24 /usr/local /usr/local
 
 COPY composer.json composer.lock package.json package-lock.json ./
 # --no-scripts: artisan belum ada di stage ini (post-autoload-dump butuh artisan).
@@ -36,6 +36,12 @@ RUN pecl install xdebug \
 
 COPY . .
 RUN npm run build
+
+# Runtime dev sebagai user non-root `genta` (bukan root); instalasi di atas tetap
+# sebagai root. UID/GID 1000 menyamai user pertama host. Tidak perlu chown -R /app:
+# yang ditulis runtime (storage, bootstrap/cache) datang dari bind mount host.
+RUN groupadd --gid 1000 genta && useradd --uid 1000 --gid genta --create-home genta
+USER genta
 
 EXPOSE 8000
 CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
