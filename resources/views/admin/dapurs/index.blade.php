@@ -1,6 +1,7 @@
 @extends('admin.layouts.app', ['pageTitle' => 'Data Dapur'])
 
 @section('page_content')
+@php $wilayahFilterAktif = request()->filled('kabupaten_kota') || request()->filled('kecamatan'); @endphp
 <x-ui::page-heading eyebrow="Genta · Admin Panel" title="Data Dapur" subtitle="Kelola dapur pangan dan geofence absensi">
     <x-slot:actions>
         @php $exportPrefix = auth()->user()->isAdmin() ? 'admin' : (auth()->user()->isPimpinan() ? 'pimpinan' : null); @endphp
@@ -57,14 +58,17 @@
                            x-model="searchQuery"
                            @input="filterDapurs()">
                 </div>
+                @if ($wilayahFilterAktif)
+                <a href="{{ url()->current() }}" class="btn btn-secondary whitespace-nowrap">Hapus filter</a>
+                @endif
                 <button type="button" @click="resetFilters" class="btn btn-secondary whitespace-nowrap">Reset</button>
             </div>
         </div>
     </x-slot:head>
 
-        {{-- Filter Wilayah (hanya admin: controller hanya memfilter untuk admin) --}}
+        {{-- Filter wilayah dikirim via form GET (difilter di server); pencarian tetap filter tampilan via Alpine --}}
         @if (auth()->user()->isAdmin())
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4 pb-4 border-b border-border">
+        <form method="GET" action="{{ url()->current() }}" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4 pb-4 border-b border-border">
             <div class="flex flex-col gap-1.5">
                 <label class="flex items-center gap-1.5 text-[13px] font-semibold text-secondary">Provinsi</label>
                 <input type="text" value="{{ config('banten.provinsi') }}"
@@ -76,11 +80,11 @@
                 <label class="flex items-center gap-1.5 text-[13px] font-semibold text-secondary" for="filterKabupaten">
                     Kabupaten / Kota <span class="text-xs text-primary">*</span>
                 </label>
-                <select id="filterKabupaten" x-model="filter.kabupaten_kota" @change="onKabupatenChange($event.target.value)"
+                <select id="filterKabupaten" name="kabupaten_kota" @change="$el.form.submit()"
                         class="select select-bordered text-sm">
                     <option value="">-- Pilih Kabupaten/Kota --</option>
                     @foreach ($filterOptions['kabupaten_kota'] as $kab)
-                        <option value="{{ $kab }}">{{ $kab }}</option>
+                        <option value="{{ $kab }}" @selected(request()->query('kabupaten_kota') === $kab)>{{ $kab }}</option>
                     @endforeach
                 </select>
             </div>
@@ -89,16 +93,18 @@
                 <label class="flex items-center gap-1.5 text-[13px] font-semibold text-secondary" for="filterKecamatan">
                     Kecamatan
                 </label>
-                <select id="filterKecamatan" x-model="filter.kecamatan" @change="applyFilters()"
-                        class="select select-bordered text-sm"
-                        :disabled="kecamatanOptions.length === 0"
-                        x-html="getKecamatanOptionsHtml()">
+                <select id="filterKecamatan" name="kecamatan" @change="$el.form.submit()"
+                        class="select select-bordered text-sm">
+                    <option value="">Semua Kecamatan</option>
+                    @foreach ($filterOptions['kecamatan'] as $kec)
+                        <option value="{{ $kec }}" @selected(request()->query('kecamatan') === $kec)>{{ $kec }}</option>
+                    @endforeach
                 </select>
             </div>
-        </div>
+        </form>
         @endif
 
-    @if ($dapurs->count() > 0)
+    @if ($dapurs->count() > 0 || $wilayahFilterAktif)
         <div id="dapurList" class="space-y-3">
             <template x-for="dapur in filteredDapurs" :key="dapur.id">
                 <article class="relative group bg-white focus-within:outline-2 focus-within:outline-primary focus-within:outline-offset-2 bg-white border border-border rounded-2xl p-[18px] {{ auth()->user()->isAdmin() ? 'pr-10' : '' }} hover:border-primary/50 hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
@@ -139,7 +145,7 @@
 
         <!-- Pagination -->
         <div class="px-4 py-4 border-t border-border" x-show="filteredDapurs.length > 0">
-            <x-admin::pagination :paginator="$dapurs" label="dapur" />
+            <x-admin::pagination :paginator="$dapurs->withQueryString()" label="dapur" />
         </div>
 
     @else
