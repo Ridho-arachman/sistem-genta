@@ -13,12 +13,12 @@
     </x-admin-form-field>
 --}}
 <div class="flex flex-col gap-1.5">
-    <label class="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--color-secondary)]" @if ($name) for="{{ $name }}" @endif>
-        {{ $label }}@if ($required) <span class="text-xs text-[var(--color-primary)]">*</span>@endif
+    <label class="flex items-center gap-1.5 text-[13px] font-semibold text-secondary" @if ($name) for="{{ $name }}" @endif>
+        {{ $label }}@if ($required) <span class="text-xs text-primary">*</span>@endif
     </label>
     {{ $slot }}
     @if ($hint)
-        <p class="text-[11px] text-[var(--color-text-muted)] mt-1">{{ $hint }}</p>
+        <p class="text-[11px] text-text-muted mt-1">{{ $hint }}</p>
     @endif
     @if ($name)
         @error($name)

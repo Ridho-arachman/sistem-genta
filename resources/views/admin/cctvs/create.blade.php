@@ -2,20 +2,20 @@
 
 @section('page_content')
 
-    <x-admin::page-heading title="Tambah CCTV Baru" subtitle="Daftarkan kamera CCTV baru ke dapur" />
+    <x-ui::page-heading eyebrow="Genta · Admin Panel" title="Tambah CCTV Baru" subtitle="Daftarkan kamera CCTV baru ke dapur" />
 
     <form novalidate method="POST" action="{{ route('admin.cctvs.store') }}" class="space-y-6">
         @csrf
 
-        <x-admin::panel title="Data Kamera" icon="camera">
+        <x-ui::panel title="Data Kamera" icon="camera">
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div class="flex flex-col gap-1.5 lg:col-span-2">
                     <div x-data="cctvDapurSelect(@js($dapurs), @js($kabupatenKota), @js(old('dapur_id')))">
-                        <label class="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--color-secondary)]" for="cctvDapurKabupaten">Dapur <span class="text-xs text-[var(--color-primary)]">*</span></label>
+                        <label class="flex items-center gap-1.5 text-[13px] font-semibold text-secondary" for="cctvDapurKabupaten">Dapur <span class="text-xs text-primary">*</span></label>
 
                         <div class="flex flex-col gap-1.5">
-                            <label class="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--color-secondary)]" for="cctvDapurKabupaten">Kabupaten / Kota <span class="text-xs text-[var(--color-primary)]">*</span></label>
+                            <label class="flex items-center gap-1.5 text-[13px] font-semibold text-secondary" for="cctvDapurKabupaten">Kabupaten / Kota <span class="text-xs text-primary">*</span></label>
                             <select id="cctvDapurKabupaten" x-model="selectedKabupaten" @change="handleKabupatenChange"
                                     class="select select-bordered text-sm w-full">
                                 <option value="">-- Pilih Kabupaten/Kota --</option>
@@ -23,7 +23,7 @@
                                     <option :value="kab" x-text="kab"></option>
                                 </template>
                             </select>
-                            <label class="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--color-secondary)]" for="cctvDapurKecamatan">Kecamatan</label>
+                            <label class="flex items-center gap-1.5 text-[13px] font-semibold text-secondary" for="cctvDapurKecamatan">Kecamatan</label>
                             <select id="cctvDapurKecamatan" x-model="selectedKecamatan" @change="resetPage()"
                                     class="select select-bordered text-sm w-full">
                                 <option value="">-- Semua Kecamatan --</option>
@@ -44,16 +44,16 @@
 
                         <!-- Selected chip -->
                         <div x-show="selectedDapurId && isSelected(selectedDapurId)" class="mt-2 flex flex-wrap gap-2" x-transition>
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium bg-primary/10 text-primary">
                                 <span x-text="getDapurName(selectedDapurId)"></span>
-                                <button type="button" @click="removeDapur" class="hover:text-[var(--color-primary)]/70 focus:outline-none" aria-label="Hapus">
+                                <button type="button" @click="removeDapur" class="hover:text-primary/70 focus:outline-none" aria-label="Hapus">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                                 </button>
                             </span>
                         </div>
 
                         <!-- Dapur list (card-based) + pagination -->
-                        <div class="mt-2 max-h-60 overflow-y-auto border border-[var(--color-border)] rounded-lg bg-white">
+                        <div class="mt-2 max-h-60 overflow-y-auto border border-border rounded-lg bg-white">
                             <template x-for="dapur in paginatedDapurs" :key="dapur.id">
                                 <label class="group relative block cursor-pointer">
                                     <input type="radio"
@@ -62,44 +62,44 @@
                                            :checked="isSelected(dapur.id)"
                                            @change="selectDapur(dapur.id)"
                                            class="sr-only peer">
-                                    <div class="p-4 border-b border-[var(--color-border)] last:border-0 hover:bg-[var(--color-surface)]/50 transition-colors peer-checked:border-[var(--color-primary)] peer-checked:bg-[var(--color-primary)]/5">
+                                    <div class="p-4 border-b border-border last:border-0 hover:bg-surface/50 transition-colors peer-checked:border-primary peer-checked:bg-primary/5">
                                         <div class="flex items-center justify-between">
                                             <div class="flex-1 min-w-0">
                                                 <div class="flex items-center gap-2 mb-1">
-                                                    <h3 class="text-sm font-semibold text-[var(--color-secondary)] line-clamp-2" x-text="dapur.nama"></h3>
-                                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-[var(--color-primary)]/10 text-[var(--color-primary)]">Dapur</span>
+                                                    <h3 class="text-sm font-semibold text-secondary line-clamp-2" x-text="dapur.nama"></h3>
+                                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-primary/10 text-primary">Dapur</span>
                                                 </div>
-                                                <p class="text-xs text-[var(--color-text-muted)] truncate" x-text="getDapurWilayah(dapur) || '-'"></p>
+                                                <p class="text-xs text-text-muted truncate" x-text="getDapurWilayah(dapur) || '-'"></p>
                                             </div>
                                             <div class="w-6 h-6 shrink-0"></div>
                                         </div>
                                     </div>
                                     <div class="absolute right-4 top-4 flex items-center justify-center w-6 h-6 opacity-0 transition-opacity duration-200 peer-checked:opacity-100">
-                                        <svg class="w-5 h-5 text-[var(--color-primary)] stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
+                                        <svg class="w-5 h-5 text-primary stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
                                     </div>
                                 </label>
                             </template>
                             <template x-if="filteredDapurs.length === 0 && searchQuery">
-                                <div class="text-center px-4 text-[var(--color-text-muted)] text-sm py-8">
+                                <div class="text-center px-4 text-text-muted text-sm py-8">
                                     Tidak ada dapur yang cocok dengan "<span x-text="searchQuery"></span>"
                                 </div>
                             </template>
                             <template x-if="filteredDapurs.length === 0 && !searchQuery && !selectedKabupaten">
-                                <div class="text-center px-4 text-[var(--color-text-muted)] text-sm py-8">
+                                <div class="text-center px-4 text-text-muted text-sm py-8">
                                     Pilih Kabupaten/Kota untuk melihat daftar dapur.
                                 </div>
                             </template>
                             <template x-if="filteredDapurs.length > 0">
-                                <div class="mt-2 flex items-center justify-between gap-2 px-4 pb-3 text-[11px] text-[var(--color-text-muted)]">
+                                <div class="mt-2 flex items-center justify-between gap-2 px-4 pb-3 text-[11px] text-text-muted">
                                     <span x-text="rangeText"></span>
                                     <div class="flex items-center gap-1">
                                         <button type="button" :disabled="page === 1" @click="page--"
-                                                class="px-2 py-1 border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
+                                                class="px-2 py-1 border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed">
                                             Sebelumnya
                                         </button>
                                         <span x-text="page + ' / ' + totalPages"></span>
                                         <button type="button" :disabled="page >= totalPages" @click="page++"
-                                                class="px-2 py-1 border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
+                                                class="px-2 py-1 border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed">
                                             Berikutnya
                                         </button>
                                     </div>
@@ -149,9 +149,9 @@
                 </div>
             </div>
 
-        </x-admin::panel>
+        </x-ui::panel>
 
-        <div class="flex flex-wrap gap-3 border-t border-[var(--color-border)] pt-4">
+        <div class="flex flex-wrap gap-3 border-t border-border pt-4">
             <button type="submit" class="btn btn-primary">
                 <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
                 <span>Simpan CCTV</span>

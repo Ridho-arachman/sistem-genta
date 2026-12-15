@@ -1,26 +1,28 @@
-@extends('layouts.base', ['pageTitle' => $pageTitle ?? 'Kepala Dapur', 'bodyClass' => 'bg-[var(--color-background)] text-[var(--color-text)]'])
+@extends('layouts.base', ['pageTitle' => $pageTitle ?? 'Kepala Dapur', 'bodyClass' => 'bg-background text-text'])
 
 @php
     $navBase = 'group relative flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-[13px] transition-colors duration-150';
-    $navIdle = 'font-medium text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-secondary)]';
-    $navActive = 'bg-[var(--color-primary)]/10 font-semibold text-[var(--color-primary)]';
+    $navIdle = 'font-medium text-text-muted hover:bg-surface-hover hover:text-secondary';
+    $navActive = 'bg-primary/10 font-semibold text-primary';
     $navSection = 'menu-title';
 
     $user = auth()->user();
     $isApp = str_contains(request()->header('User-Agent'), 'GentaCapacitor')
         || request()->cookie('capacitor_app') === '1';
 
-    $menuItems = [
-        ['label' => 'Dashboard', 'route' => 'kepala-dapur.dashboard', 'icon' => 'squares-2x2', 'match' => 'kepala-dapur.dashboard'],
-        ['label' => 'Data Dapur', 'route' => $user->dapur_id ? 'kepala-dapur.dapurs.show' : 'kepala-dapur.dapurs.index', 'icon' => 'home', 'params' => $user->dapur_id ? ['dapur' => $user->dapur_id] : [], 'match' => 'kepala-dapur.dapurs*'],
-        ['label' => 'Monitoring CCTV', 'route' => 'kepala-dapur.cctvs.index', 'icon' => 'video', 'match' => 'kepala-dapur.cctvs*'],
-    ];
+    // Menu dibaca dari config/navigation.php; route "Data Dapur"
+    // menyesuaikan dapur yang ditugaskan ke user.
+    $menuItems = config('navigation.kepala_dapur');
+    foreach ($menuItems as $i => $item) {
+        if ($item['match'] === 'kepala-dapur.dapurs*') {
+            $menuItems[$i]['route'] = $user->dapur_id ? 'kepala-dapur.dapurs.show' : 'kepala-dapur.dapurs.index';
+            $menuItems[$i]['params'] = $user->dapur_id ? ['dapur' => $user->dapur_id] : [];
+        }
+    }
 
-    $profileRoute = 'kepala-dapur.settings';
+    $profileRoute = config('navigation.profile_routes.kepala_dapur');
 
-    $systemItems = [
-        ['label' => 'Pengaturan', 'route' => 'kepala-dapur.settings', 'icon' => 'cog', 'match' => 'kepala-dapur.settings'],
-    ];
+    $systemItems = config('navigation.system_items.kepala_dapur');
 @endphp
 
 @section('header')
@@ -45,7 +47,7 @@
         id="sidebar"
         x-data
         :class="$store.ui.sidebarOpen ? 'max-[900px]:translate-x-0' : 'max-[900px]:-translate-x-full'"
-        class="menu w-[230px] fixed top-[72px] left-0 bottom-0 z-999 flex-shrink-0 bg-base-100 border-r border-[var(--color-border)] p-[22px_14px] overflow-y-auto transition-transform max-[900px]:shadow-[4px_0_20px_rgb(0_0_0_/_0.1)] min-[901px]:translate-x-0"
+        class="menu w-[230px] fixed top-[72px] left-0 bottom-0 z-999 flex-shrink-0 bg-base-100 border-r border-border p-[22px_14px] overflow-y-auto transition-transform max-[900px]:shadow-[4px_0_20px_rgb(0_0_0_/_0.1)] min-[901px]:translate-x-0"
         @click.outside="$store.ui.close()">
 
         <ul class="gap-0.5">
@@ -57,7 +59,7 @@
                        class="{{ $navBase }} {{ $isActive ? $navActive : $navIdle }}"
                        @if($isActive) aria-current="page" @endif>
                         @if($isActive)
-                            <span class="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-[var(--color-primary)]"></span>
+                            <span class="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-primary"></span>
                         @endif
                         <x-heroicon :name="$item['icon']" class="h-5 w-5 shrink-0" />
                         <span>{{ $item['label'] }}</span>
@@ -75,7 +77,7 @@
                        class="{{ $navBase }} {{ $isActive ? $navActive : $navIdle }}"
                        @if($isActive) aria-current="page" @endif>
                         @if($isActive)
-                            <span class="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-[var(--color-primary)]"></span>
+                            <span class="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-primary"></span>
                         @endif
                         <x-heroicon :name="$item['icon']" class="h-5 w-5 shrink-0" />
                         <span>{{ $item['label'] }}</span>
@@ -104,7 +106,7 @@
     @foreach ($appItems as $item)
         @php $isActive = request()->routeIs($item['match']); @endphp
         <a href="{{ route($item['route'], $item['params'] ?? []) }}"
-           class="{{ $isActive ? 'dock-active text-primary' : 'text-[var(--color-text-muted)]' }}"
+           class="{{ $isActive ? 'dock-active text-primary' : 'text-text-muted' }}"
            data-page="{{ str_replace('.', '-', $item['route']) }}">
             <x-heroicon :name="$item['icon']" class="w-5 h-5 shrink-0" />
             <span class="dock-label">{{ $item['label'] }}</span>

@@ -3,16 +3,16 @@
     'value',
     'note' => null,
     'icon' => null,
-    'valueClass' => 'text-[var(--color-secondary)]',
+    'valueClass' => 'text-secondary',
     'iconClass' => 'bg-green-100 text-green-800',
 ])
 
 {{--
     Kartu statistik ringkas (label + ikon + angka besar + catatan).
 
-    <x-kepala-dapur-stat-card label="Total Dapur" :value="$stats['total_dapur']" note="Dapur yang ditugaskan ke Anda" icon="⌂" />
+    <x-ui::stat-card label="Total Dapur" :value="$stats['total_dapur']" note="Lokasi terdaftar" icon="⌂" />
 --}}
-<div class="bg-white border border-[var(--color-border)] rounded-[14px] p-[18px]">
+<div {{ $attributes->merge(['class' => 'bg-white border border-border rounded-[14px] p-[18px]']) }}>
     <div class="flex justify-between items-center mb-1.5">
         <span>{{ $label }}</span>
         @if ($icon)
@@ -21,6 +21,6 @@
     </div>
     <div class="text-[32px] font-extrabold leading-[1.1] font-display {{ $valueClass }}">{{ $value }}</div>
     @if ($note)
-        <div class="text-[12px] text-[var(--color-text-muted)] mt-1.5">{{ $note }}</div>
+        <div class="text-[12px] text-text-muted mt-1.5">{{ $note }}</div>
     @endif
 </div>

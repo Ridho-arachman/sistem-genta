@@ -1,11 +1,11 @@
 @extends('admin.layouts.app', ['pageTitle' => 'Pengaturan Admin'])
 
 @section('page_content')
-<x-admin::page-heading
+<x-ui::page-heading
     eyebrow="{{ settings('app_name_desktop') ?? 'GENTA Pangan Banten' }} · Admin Panel"
     title="Pengaturan Sistem"
     subtitle="Konfigurasi sistem, branding, dan lokasi kantor"
-    titleClass="text-2xl font-extrabold text-[var(--color-secondary)]" />
+    titleClass="text-2xl font-extrabold text-secondary" />
 
 @php
     // Isian lama dipertahankan saat validasi gagal (form submit native)
@@ -17,20 +17,20 @@
     @method('PUT')
 
     {{-- Branding Section --}}
-    <x-admin::panel title="Branding & Identitas" icon="image" class="mb-6">
+    <x-ui::panel title="Branding & Identitas" icon="image" class="mb-6">
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {{-- App Name Desktop --}}
             <x-admin::form-field label="Nama Aplikasi (Desktop/App)" name="app_name_desktop" required hint="Nama yang tampil di aplikasi desktop & mobile app">
                 <div class="relative">
-                    <input id="app_name_desktop" name="app_name_desktop" type="text" x-model="form.app_name_desktop" class="input input-bordered border border-[var(--color-border)] w-full pl-3" placeholder="Nama aplikasi untuk desktop & mobile app" required aria-required="true">
+                    <input id="app_name_desktop" name="app_name_desktop" type="text" x-model="form.app_name_desktop" class="input input-bordered border border-border w-full pl-3" placeholder="Nama aplikasi untuk desktop & mobile app" required aria-required="true">
                 </div>
             </x-admin::form-field>
 
             {{-- App Name Web --}}
             <x-admin::form-field label="Nama Instansi (Web)" name="app_name_web" required hint="Nama yang tampil di halaman web publik (title, header, footer)">
                 <div class="relative">
-                    <input id="app_name_web" name="app_name_web" type="text" x-model="form.app_name_web" class="input input-bordered border border-[var(--color-border)] w-full pl-3" placeholder="Nama instansi untuk web publik" required aria-required="true">
+                    <input id="app_name_web" name="app_name_web" type="text" x-model="form.app_name_web" class="input input-bordered border border-border w-full pl-3" placeholder="Nama instansi untuk web publik" required aria-required="true">
                 </div>
             </x-admin::form-field>
 
@@ -38,15 +38,15 @@
             <div class="lg:col-span-2">
                 <x-admin::form-field label="Tagline" name="app_tagline" hint="Deskripsi singkat yang tampil di footer dan meta tags">
                     <div class="relative">
-                        <input id="app_tagline" name="app_tagline" type="text" x-model="form.app_tagline" class="input input-bordered border border-[var(--color-border)] w-full pl-3" placeholder="Tagline aplikasi">
+                        <input id="app_tagline" name="app_tagline" type="text" x-model="form.app_tagline" class="input input-bordered border border-border w-full pl-3" placeholder="Tagline aplikasi">
                     </div>
                 </x-admin::form-field>
             </div>
         </div>
-    </x-admin::panel>
+    </x-ui::panel>
 
     {{-- Map / Office Location Section --}}
-    <x-admin::panel title="Lokasi Kantor Pusat" icon="location" class="mb-6">
+    <x-ui::panel title="Lokasi Kantor Pusat" icon="location" class="mb-6">
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {{-- Map --}}
@@ -56,7 +56,7 @@
                         <input type="hidden" name="office_lat" x-model="form.office_lat">
                         <input type="hidden" name="office_lng" x-model="form.office_lng">
                         
-                        <div id="settingsMap" class="rounded-xl border border-[var(--color-border)] overflow-hidden h-[400px] bg-[var(--color-surface)]" x-ref="mapContainer"></div>
+                        <div id="settingsMap" class="rounded-xl border border-border overflow-hidden h-[400px] bg-surface" x-ref="mapContainer"></div>
                         
                         <div class="mt-4 flex flex-wrap gap-3">
                             <button type="button" @click="locateMe()" class="btn btn-secondary inline-flex items-center gap-2">
@@ -70,29 +70,19 @@
                         </div>
 
                         {{-- Coordinates Display --}}
-                        <div class="mt-4 p-3 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                        <div class="mt-4 p-3 bg-surface border border-border rounded-lg grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                             <div>
-                                <span class="text-[var(--color-text-muted)] block">Latitude</span>
-                                <span class="font-mono font-medium text-[var(--color-secondary)]" x-text="form.office_lat"></span>
+                                <span class="text-text-muted block">Latitude</span>
+                                <span class="font-mono font-medium text-secondary" x-text="form.office_lat"></span>
                             </div>
                             <div>
-                                <span class="text-[var(--color-text-muted)] block">Longitude</span>
-                                <span class="font-mono font-medium text-[var(--color-secondary)]" x-text="form.office_lng"></span>
+                                <span class="text-text-muted block">Longitude</span>
+                                <span class="font-mono font-medium text-secondary" x-text="form.office_lng"></span>
                             </div>
                         </div>
 
-                        @error('office_lat')
-                            <p class="mt-2 text-sm text-red-600 flex items-center gap-1.5">
-                                <svg class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 11-2 0 1 1 0 012 0z" clip-rule="evenodd"></path></svg>
-                                <span>{{ $message }}</span>
-                            </p>
-                        @enderror
-                        @error('office_lng')
-                            <p class="mt-2 text-sm text-red-600 flex items-center gap-1.5">
-                                <svg class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 11-2 0 1 1 0 012 0z" clip-rule="evenodd"></path></svg>
-                                <span>{{ $message }}</span>
-                            </p>
-                        @enderror
+                        <x-ui::form-error name="office_lat" />
+                        <x-ui::form-error name="office_lng" />
                     </div>
                 </x-admin::form-field>
             </div>
@@ -101,12 +91,12 @@
             <div class="lg:col-span-2">
                 <x-admin::form-field label="Alamat Lengkap Kantor" name="office_address" hint="Alamat yang tampil di halaman kontak dan informasi publik — diisi otomatis saat memilih lokasi di peta">
                     <div class="relative">
-                        <textarea id="office_address" name="office_address" x-model="form.office_address" class="textarea textarea-bordered border border-[var(--color-border)] w-full pl-3 min-h-[100px] resize-y bg-[var(--color-surface)]" placeholder="Alamat lengkap kantor pusat (akan terisi otomatis dari peta)" readonly></textarea>
+                        <textarea id="office_address" name="office_address" x-model="form.office_address" class="textarea textarea-bordered border border-border w-full pl-3 min-h-[100px] resize-y bg-surface" placeholder="Alamat lengkap kantor pusat (akan terisi otomatis dari peta)" readonly></textarea>
                     </div>
                 </x-admin::form-field>
             </div>
         </div>
-    </x-admin::panel>
+    </x-ui::panel>
 
 
     {{-- Form Actions --}}

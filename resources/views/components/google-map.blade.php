@@ -4,7 +4,7 @@
     'zoom' => 15,
     'showMarker' => true,
     'interactive' => false,
-    'class' => 'rounded-xl border border-[var(--color-border)] overflow-hidden',
+    'class' => 'rounded-xl border border-border overflow-hidden',
 ])
 
 @php

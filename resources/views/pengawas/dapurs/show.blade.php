@@ -2,26 +2,26 @@
 
 @section('page_content')
 <div class="max-w-3xl mx-auto">
-    <x-pengawas::page-heading :title="$dapur->nama" :subtitle="$dapur->wilayah ?? 'Wilayah tidak diset'">
+    <x-ui::page-heading variant="kompak" eyebrow="Genta · Pengawasan MBG" :title="$dapur->nama" :subtitle="$dapur->wilayah ?? 'Wilayah tidak diset'">
         <x-slot:actions>
             <a href="{{ route('pengawas.dashboard') }}" class="btn btn-secondary">Kembali ke Beranda</a>
         </x-slot:actions>
-    </x-pengawas::page-heading>
+    </x-ui::page-heading>
 
     <div class="card p-8">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-            <div class="p-4 bg-[var(--color-surface)] rounded-lg">
-                <p class="text-sm text-[var(--color-text-muted)]">Alamat</p>
-                <p class="font-semibold text-[var(--color-secondary)]">{{ $dapur->alamat ?? '-' }}</p>
+            <div class="p-4 bg-surface rounded-lg">
+                <p class="text-sm text-text-muted">Alamat</p>
+                <p class="font-semibold text-secondary">{{ $dapur->alamat ?? '-' }}</p>
             </div>
-            <div class="p-4 bg-[var(--color-surface)] rounded-lg">
-                <p class="text-sm text-[var(--color-text-muted)]">Kepala Dapur</p>
+            <div class="p-4 bg-surface rounded-lg">
+                <p class="text-sm text-text-muted">Kepala Dapur</p>
                 @if ($dapur->kepalaDapur)
-                    <p class="font-semibold text-[var(--color-secondary)]">
+                    <p class="font-semibold text-secondary">
                         {{ $dapur->kepalaDapur->name }} ({{ $dapur->kepalaDapur->email }})
                     </p>
                 @else
-                    <span class="text-[var(--color-text-muted)] text-sm">-</span>
+                    <span class="text-text-muted text-sm">-</span>
                 @endif
             </div>
         </div>

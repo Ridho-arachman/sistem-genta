@@ -11,7 +11,7 @@
         $lng = $m[1];
     }
 @endphp
-<div class="border-t border-[var(--color-border)] pt-6 mb-6">
+<div class="border-t border-border pt-6 mb-6">
     <h3 class="text-lg font-semibold mb-4">Lokasi di Peta</h3>
     <div class="relative aspect-video bg-gray-100 rounded-lg overflow-hidden">
         <iframe

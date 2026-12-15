@@ -2,7 +2,7 @@
     'listId' => 'kitchenList',
     'searchId' => 'kitchenSearch',
     'placeholder' => 'Cari nama dapur…',
-    'class' => 'w-full max-w-[280px] rounded-lg border border-[var(--color-border)] bg-white px-3 py-2 text-[13px] text-[var(--color-text)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-[3px] focus:ring-[var(--color-primary)]/15',
+    'class' => 'w-full max-w-[280px] rounded-lg border border-border bg-white px-3 py-2 text-[13px] text-text focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/15',
 ])
 
 <div x-data="kitchenFilter()" x-init="init('{{ $listId }}', '{{ $searchId }}')">

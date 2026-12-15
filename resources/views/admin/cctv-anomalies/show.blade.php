@@ -3,48 +3,48 @@
 @section('page_content')
 @php $prefix = strtok(Route::currentRouteName(), '.'); @endphp
 <div class="w-full">
-    <x-admin::page-heading title="Detail Anomali CCTV" subtitle="{{ $anomaly->cctv->display_name }} - {{ $anomaly->cctv->dapur->nama }}">
+    <x-ui::page-heading eyebrow="Genta · Admin Panel" title="Detail Anomali CCTV" subtitle="{{ $anomaly->cctv->display_name }} - {{ $anomaly->cctv->dapur->nama }}">
         <x-slot:actions>
             <a href="{{ route($prefix.'.cctv-anomalies.index') }}" class="btn btn-secondary">Kembali</a>
         </x-slot:actions>
-    </x-admin::page-heading>
+    </x-ui::page-heading>
 
-    <x-admin::panel title="Informasi Anomali" icon="warning">
+    <x-ui::panel title="Informasi Anomali" icon="warning">
 
         <div class="space-y-6">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div class="p-4 bg-[var(--color-surface)] rounded-lg">
-                    <p class="text-sm text-[var(--color-text-muted)]">CCTV</p>
-                    <p class="font-semibold text-[var(--color-secondary)]">{{ $anomaly->cctv->display_name }}</p>
+                <div class="p-4 bg-surface rounded-lg">
+                    <p class="text-sm text-text-muted">CCTV</p>
+                    <p class="font-semibold text-secondary">{{ $anomaly->cctv->display_name }}</p>
                 </div>
-                <div class="p-4 bg-[var(--color-surface)] rounded-lg">
-                    <p class="text-sm text-[var(--color-text-muted)]">Dapur</p>
-                    <p class="font-semibold text-[var(--color-secondary)]">{{ $anomaly->cctv->dapur->nama }}</p>
+                <div class="p-4 bg-surface rounded-lg">
+                    <p class="text-sm text-text-muted">Dapur</p>
+                    <p class="font-semibold text-secondary">{{ $anomaly->cctv->dapur->nama }}</p>
                 </div>
-                <div class="p-4 bg-[var(--color-surface)] rounded-lg">
-                    <p class="text-sm text-[var(--color-text-muted)]">Area / Kamera</p>
-                    <p class="font-semibold text-[var(--color-secondary)]">{{ $anomaly->cctv->section ?? '-' }} / Cam {{ $anomaly->cctv->camera_number ?? '-' }}</p>
+                <div class="p-4 bg-surface rounded-lg">
+                    <p class="text-sm text-text-muted">Area / Kamera</p>
+                    <p class="font-semibold text-secondary">{{ $anomaly->cctv->section ?? '-' }} / Cam {{ $anomaly->cctv->camera_number ?? '-' }}</p>
                 </div>
-                <div class="p-4 bg-[var(--color-surface)] rounded-lg">
-                    <p class="text-sm text-[var(--color-text-muted)]">Dilaporkan Oleh</p>
-                    <p class="font-semibold text-[var(--color-secondary)]">{{ $anomaly->admin->name }}</p>
+                <div class="p-4 bg-surface rounded-lg">
+                    <p class="text-sm text-text-muted">Dilaporkan Oleh</p>
+                    <p class="font-semibold text-secondary">{{ $anomaly->admin->name }}</p>
                 </div>
-                <div class="p-4 bg-[var(--color-surface)] rounded-lg">
-                    <p class="text-sm text-[var(--color-text-muted)]">Tanggal Laporan</p>
-                    <p class="font-semibold text-[var(--color-secondary)]">{{ $anomaly->created_at->format('d/m/Y H:i') }}</p>
+                <div class="p-4 bg-surface rounded-lg">
+                    <p class="text-sm text-text-muted">Tanggal Laporan</p>
+                    <p class="font-semibold text-secondary">{{ $anomaly->created_at->format('d/m/Y H:i') }}</p>
                 </div>
-                <div class="p-4 bg-[var(--color-surface)] rounded-lg">
-                    <p class="text-sm text-[var(--color-text-muted)]">Terakhir Diupdate</p>
-                    <p class="font-semibold text-[var(--color-secondary)]">{{ $anomaly->updated_at->format('d/m/Y H:i') }}</p>
+                <div class="p-4 bg-surface rounded-lg">
+                    <p class="text-sm text-text-muted">Terakhir Diupdate</p>
+                    <p class="font-semibold text-secondary">{{ $anomaly->updated_at->format('d/m/Y H:i') }}</p>
                 </div>
             </div>
 
-            <div class="p-4 bg-[var(--color-surface)] rounded-lg">
-                <p class="text-sm text-[var(--color-text-muted)] mb-2">Deskripsi Anomali</p>
-                <p class="text-[var(--color-secondary)] whitespace-pre-wrap">{{ $anomaly->description }}</p>
+            <div class="p-4 bg-surface rounded-lg">
+                <p class="text-sm text-text-muted mb-2">Deskripsi Anomali</p>
+                <p class="text-secondary whitespace-pre-wrap">{{ $anomaly->description }}</p>
             </div>
 
         </div>
-    </x-admin::panel>
+    </x-ui::panel>
 </div>
 @endsection

@@ -34,6 +34,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Komponen UI lintas peran: <x-ui::stat-card>, <x-ui::panel>, dst.
+        Blade::anonymousComponentPath(resource_path('views/components/ui'), 'ui');
+
         // Komponen reusable khusus halaman admin: <x-admin-panel>, <x-admin-page-heading>, dst.
         Blade::anonymousComponentPath(resource_path('views/admin/components'), 'admin');
 

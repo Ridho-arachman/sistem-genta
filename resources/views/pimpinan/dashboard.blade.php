@@ -1,22 +1,22 @@
 @extends('admin.layouts.app', ['pageTitle' => 'Dashboard Pimpinan'])
 
 @section('page_content')
-<x-admin::page-heading title="Dashboard Pimpinan" subtitle="Ringkasan kondisi seluruh dapur pangan · {{ now()->translatedFormat('l, d F Y') }}" />
+<x-ui::page-heading eyebrow="Genta · Admin Panel" title="Dashboard Pimpinan" subtitle="Ringkasan kondisi seluruh dapur pangan · {{ now()->translatedFormat('l, d F Y') }}" />
 
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-    <x-admin::stat-card label="Total Dapur" :value="$stats['total_dapur']" note="Lokasi terdaftar dalam sistem" icon="⌂" />
-    <x-admin::stat-card label="Kamera Online" :value="$stats['cctv_online'] . '/' . $stats['total_cctv']" icon="▣" value-class="text-green-800"
+    <x-ui::stat-card label="Total Dapur" :value="$stats['total_dapur']" note="Lokasi terdaftar dalam sistem" icon="⌂" />
+    <x-ui::stat-card label="Kamera Online" :value="$stats['cctv_online'] . '/' . $stats['total_cctv']" icon="▣" value-class="text-green-800"
         :note="$stats['cctv_offline'] . ' offline · ' . $stats['cctv_maintenance'] . ' maintenance'" />
-    <x-admin::stat-card label="Pengawas" :value="$stats['total_pengawas']" note="Pengawas lapangan aktif" icon="☺" icon-class="bg-blue-100 text-blue-800" />
-    <x-admin::stat-card label="Laporan Hari Ini" :value="$stats['laporan_hari_ini']" note="Seluruh dapur" icon="▤" icon-class="bg-blue-100 text-blue-800" />
+    <x-ui::stat-card label="Pengawas" :value="$stats['total_pengawas']" note="Pengawas lapangan aktif" icon="☺" icon-class="bg-blue-100 text-blue-800" />
+    <x-ui::stat-card label="Laporan Hari Ini" :value="$stats['laporan_hari_ini']" note="Seluruh dapur" icon="▤" icon-class="bg-blue-100 text-blue-800" />
 </div>
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-    <x-admin::stat-card label="Temuan Terbuka" :value="$stats['anomaly_reports_open']" note="Anomali CCTV belum selesai" icon="!" value-class="text-red-800" icon-class="bg-red-100 text-red-800" />
-    <x-admin::stat-card label="Kepala Dapur" :value="$stats['total_kepala_dapur']" note="Kepala dapur terdaftar" icon="⌂" />
-    <x-admin::stat-card label="Pimpinan" :value="$stats['total_pimpinan']" note="Akun pimpinan aktif" icon="☺" icon-class="bg-blue-100 text-blue-800" />
+    <x-ui::stat-card label="Temuan Terbuka" :value="$stats['anomaly_reports_open']" note="Anomali CCTV belum selesai" icon="!" value-class="text-red-800" icon-class="bg-red-100 text-red-800" />
+    <x-ui::stat-card label="Kepala Dapur" :value="$stats['total_kepala_dapur']" note="Kepala dapur terdaftar" icon="⌂" />
+    <x-ui::stat-card label="Pimpinan" :value="$stats['total_pimpinan']" note="Akun pimpinan aktif" icon="☺" icon-class="bg-blue-100 text-blue-800" />
 </div>
 
-<x-admin::panel title="Dapur Terpantau" subtitle="Status kamera per dapur" class="mb-4">
+<x-ui::panel title="Dapur Terpantau" subtitle="Status kamera per dapur" class="mb-4">
     <div class="overflow-x-auto">
         <table class="table table-zebra w-full">
             <thead>
@@ -37,15 +37,15 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="4" class="text-center text-[var(--color-text-muted)]">Belum ada dapur terdaftar.</td>
+                        <td colspan="4" class="text-center text-text-muted">Belum ada dapur terdaftar.</td>
                     </tr>
                 @endforelse
             </tbody>
         </table>
     </div>
-</x-admin::panel>
+</x-ui::panel>
 
-<x-admin::panel title="Laporan Inspeksi Terbaru" subtitle="10 laporan terakhir">
+<x-ui::panel title="Laporan Inspeksi Terbaru" subtitle="10 laporan terakhir">
     <div class="overflow-x-auto">
         <table class="table table-zebra w-full">
             <thead>
@@ -66,11 +66,11 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="4" class="text-center text-[var(--color-text-muted)]">Belum ada laporan.</td>
+                        <td colspan="4" class="text-center text-text-muted">Belum ada laporan.</td>
                     </tr>
                 @endforelse
             </tbody>
         </table>
     </div>
-</x-admin::panel>
+</x-ui::panel>
 @endsection
