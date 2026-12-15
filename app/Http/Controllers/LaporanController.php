@@ -251,13 +251,10 @@ class LaporanController extends Controller
     {
         $laporan = Laporan::with(['dapur', 'createdBy'])->findOrFail($laporan);
 
-        $user = auth()->user();
+        // Pengawas hanya boleh lihat laporan buatan sendiri (aturan di LaporanPolicy).
+        $this->authorize('view', $laporan);
 
-        // Pengawas hanya boleh lihat laporan buatan sendiri. Bandingkan sebagai
-        // string karena $user->id bisa berupa Ulid objek.
-        if ($user->hasRole('pengawas') && (string) $user->id !== $laporan->created_by) {
-            abort(403);
-        }
+        $user = auth()->user();
 
         if ($user->isPengawas()) {
             return view('pengawas.laporan.show', compact('laporan'));

@@ -574,3 +574,30 @@ test('pengawas export pdf respects start_date and end_date', function () {
     $response->assertSee('20/11/2026')
         ->assertDontSee('10/11/2026');
 });
+
+test('pengawas tidak bisa membuka laporan pengawas lain via show', function () {
+    $dapur = Dapur::factory()->create();
+    $other = User::factory()->pengawas()->create();
+    $laporan = Laporan::factory()->create([
+        'dapur_id' => $dapur->id,
+        'created_by' => $other->id,
+    ]);
+
+    $this->actingAs($this->pengawas)
+        ->withCookie('capacitor_app', '1')
+        ->get(route('pengawas.laporan.show', $laporan->id))
+        ->assertForbidden();
+});
+
+test('pengawas bisa membuka laporan miliknya via show', function () {
+    $dapur = Dapur::factory()->create();
+    $laporan = Laporan::factory()->create([
+        'dapur_id' => $dapur->id,
+        'created_by' => $this->pengawas->id,
+    ]);
+
+    $this->actingAs($this->pengawas)
+        ->withCookie('capacitor_app', '1')
+        ->get(route('pengawas.laporan.show', $laporan->id))
+        ->assertOk();
+});
