@@ -217,6 +217,11 @@ class CctvController extends Controller
         }
 
         $query = Cctv::whereIn('dapur_id', $user->getAccessibleDapurIds())->with('dapur');
+
+        // Export mengikuti filter wilayah dapur (sama dengan dropdown filter index).
+        $query->when(request('kabupaten_kota'), fn ($q, $v) => $q->whereHas('dapur', fn ($d) => $d->where('kabupaten_kota', $v)));
+        $query->when(request('kecamatan'), fn ($q, $v) => $q->whereHas('dapur', fn ($d) => $d->where('kecamatan', $v)));
+
         $cctvs = $query->latest()->get();
         $filename = 'data-cctv-'.now()->format('Ymd_His');
         $format = $request->get('format', 'xlsx');
