@@ -125,3 +125,34 @@ test('pengawas tidak bisa buat laporan ke dapur di luar kabupaten/kotanya', func
 
     expect(Laporan::query()->where('dapur_id', $dapurLuar->id)->exists())->toBeFalse();
 });
+
+test('membuat pengawas tanpa kabupaten_kota gagal rapi, bukan error 500', function () {
+    $dapur = Dapur::factory()->create(['kabupaten_kota' => 'Kota Serang']);
+
+    $this->actingAs($this->admin)
+        ->post(route('admin.users.store'), [
+            'name' => 'Pengawas Tanpa Kabupaten',
+            'email' => 'pengawas.tanpa.kabupaten@test.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'role' => 'pengawas',
+            'dapur_ids' => [$dapur->id],
+        ])
+        ->assertSessionHasErrors('kabupaten_kota');
+
+    expect(User::query()->where('email', 'pengawas.tanpa.kabupaten@test.com')->exists())->toBeFalse();
+});
+
+test('mengubah user jadi pengawas tanpa kabupaten_kota gagal rapi, bukan error 500', function () {
+    $pimpinan = User::factory()->create(['role' => 'pimpinan']);
+
+    $this->actingAs($this->admin)
+        ->put(route('admin.users.update', $pimpinan), [
+            'name' => $pimpinan->name,
+            'email' => $pimpinan->email,
+            'role' => 'pengawas',
+        ])
+        ->assertSessionHasErrors('kabupaten_kota');
+
+    expect($pimpinan->fresh()->role)->toBe('pimpinan');
+});
