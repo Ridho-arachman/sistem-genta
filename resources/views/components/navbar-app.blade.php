@@ -1,6 +1,6 @@
 @props([
     'profileRoute' => 'pengawas.settings',
-    'topbarClass' => 'h-18 bg-[var(--color-primary)] text-white flex items-center justify-between px-4 sm:px-6 lg:px-8 gap-4',
+    'topbarClass' => 'h-18 bg-primary text-white flex items-center justify-between px-4 sm:px-6 lg:px-8 gap-4',
     'brandLogo' => 'icons/icon-512.png',
     'brandAlt' => 'Genta Logo',
     'brandText' => 'GENTA',
@@ -24,13 +24,13 @@
                     }
                 @endphp
                 <span class="badge badge-outline hidden text-[11px] font-extrabold tracking-[0.6px] sm:inline-flex">{{ auth()->user()->name }}</span>
-                <div class="w-9 h-9 rounded-full bg-red-100 text-[var(--color-primary)] grid place-items-center font-extrabold text-sm">{{ $_initials }}</div>
+                <div class="w-9 h-9 rounded-full bg-red-100 text-primary grid place-items-center font-extrabold text-sm">{{ $_initials }}</div>
             </button>
-            <div id="profileDropdown" class="dropdown-content z-[1002] mt-2 w-48 rounded-box border border-[var(--color-border)] bg-base-100 py-1 shadow-lg" x-show="open" x-cloak x-transition:enter="transition ease-out duration-100" x-transition:enter-start="transform opacity-0 scale-y-95" x-transition:enter-end="transform opacity-100 scale-y-100" x-transition:leave="transition ease-in duration-75" x-transition:leave-start="transform opacity-100 scale-y-100" x-transition:leave-end="transform opacity-0 scale-y-95" @click.outside="open = false">
-                <a href="{{ route($profileRoute) }}" class="block px-4 py-2 text-sm text-[var(--color-text)] hover:bg-[var(--color-surface)]">Pengaturan</a>
+            <div id="profileDropdown" class="dropdown-content z-[1002] mt-2 w-48 rounded-box border border-border bg-base-100 py-1 shadow-lg" x-show="open" x-cloak x-transition:enter="transition ease-out duration-100" x-transition:enter-start="transform opacity-0 scale-y-95" x-transition:enter-end="transform opacity-100 scale-y-100" x-transition:leave="transition ease-in duration-75" x-transition:leave-start="transform opacity-100 scale-y-100" x-transition:leave-end="transform opacity-0 scale-y-95" @click.outside="open = false">
+                <a href="{{ route($profileRoute) }}" class="block px-4 py-2 text-sm text-text hover:bg-surface">Pengaturan</a>
                 <form novalidate action="{{ route('logout') }}" method="POST">
                     @csrf
-                    <button type="submit" class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-[var(--color-surface)]">Keluar</button>
+                    <button type="submit" class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-surface">Keluar</button>
                 </form>
             </div>
         </div>

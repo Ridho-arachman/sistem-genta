@@ -1,50 +1,50 @@
 @extends('pengawas.layouts.app', ['pageTitle' => 'Detail Laporan'])
 
 @section('page_content')
-<x-pengawas::page-heading
+<x-ui::page-heading variant="kompak" eyebrow="Genta · Pengawasan MBG"
     title="Detail Laporan"
     subtitle="Informasi hasil inspeksi dapur (hanya dibaca)" />
 
-<div class="card border border-[var(--color-border)] bg-base-100" x-data="photoPreview" @keydown.escape.window="close()">
+<div class="card border border-border bg-base-100" x-data="photoPreview" @keydown.escape.window="close()">
     <div class="card-body">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
             <div class="mb-4">
-                <p class="text-sm text-[var(--color-text-muted)]">Tanggal Laporan</p>
-                <p class="font-semibold text-[var(--color-secondary)]">{{ $laporan->created_at->format('d M Y') }}</p>
+                <p class="text-sm text-text-muted">Tanggal Laporan</p>
+                <p class="font-semibold text-secondary">{{ $laporan->created_at->format('d M Y') }}</p>
             </div>
             <div class="mb-4">
-                <p class="text-sm text-[var(--color-text-muted)]">Lokasi / Dapur</p>
-                <p class="font-semibold text-[var(--color-secondary)]">{{ $laporan->dapur->nama ?? 'Dapur' }}</p>
+                <p class="text-sm text-text-muted">Lokasi / Dapur</p>
+                <p class="font-semibold text-secondary">{{ $laporan->dapur->nama ?? 'Dapur' }}</p>
             </div>
             <div class="mb-4">
-                <p class="text-sm text-[var(--color-text-muted)]">Pengawas</p>
-                <p class="font-semibold text-[var(--color-secondary)]">{{ $laporan->createdBy?->name ?? '-' }}</p>
+                <p class="text-sm text-text-muted">Pengawas</p>
+                <p class="font-semibold text-secondary">{{ $laporan->createdBy?->name ?? '-' }}</p>
             </div>
             <div class="mb-4">
-                <p class="text-sm text-[var(--color-text-muted)]">Alamat</p>
-                <p class="text-sm text-[var(--color-text)]">{{ $laporan->address ?? '-' }}</p>
+                <p class="text-sm text-text-muted">Alamat</p>
+                <p class="text-sm text-text">{{ $laporan->address ?? '-' }}</p>
             </div>
         </div>
         <div>
             <div class="mb-4">
-                <p class="text-sm text-[var(--color-text-muted)]">Status</p>
-                <x-pengawas::status-badge :status="$laporan->status->value" />
+                <p class="text-sm text-text-muted">Status</p>
+                <x-ui::status-badge variant="badge" :status="$laporan->status->value" />
             </div>
             <div class="mb-4">
-                <p class="text-sm text-[var(--color-text-muted)]">GPS</p>
-                <p class="text-sm text-[var(--color-text)]">{{ $laporan->latitude }} , {{ $laporan->longitude }}</p>
+                <p class="text-sm text-text-muted">GPS</p>
+                <p class="text-sm text-text">{{ $laporan->latitude }} , {{ $laporan->longitude }}</p>
             </div>
             <div class="mb-4">
-                <p class="text-sm text-[var(--color-text-muted)]">Catatan</p>
-                <p class="text-sm text-[var(--color-text)] whitespace-pre-wrap">{{ $laporan->catatan ?? '-' }}</p>
+                <p class="text-sm text-text-muted">Catatan</p>
+                <p class="text-sm text-text whitespace-pre-wrap">{{ $laporan->catatan ?? '-' }}</p>
             </div>
         </div>
     </div>
 
     <!-- Hasil Pemeriksaan per Indikator -->
-    <div class="mt-6 border-t border-[var(--color-border)] pt-6">
-        <p class="text-sm text-[var(--color-text-muted)] mb-2">Hasil Pemeriksaan per Indikator</p>
+    <div class="mt-6 border-t border-border pt-6">
+        <p class="text-sm text-text-muted mb-2">Hasil Pemeriksaan per Indikator</p>
         @php
             $hasilLabels = [
                 'sesuai_standar' => 'Sesuai standar',
@@ -60,16 +60,16 @@
         @if ($laporan->hasilIndikator())
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 @foreach ($laporan->hasilIndikator() as $indikator => $hasil)
-                    <div class="border border-[var(--color-border)] rounded-lg p-3 bg-[var(--color-surface)]">
+                    <div class="border border-border rounded-lg p-3 bg-surface">
                         <div class="flex justify-between items-start mb-1">
-                            <span class="text-sm font-medium text-[var(--color-text)]">{{ $indikator }}</span>
+                            <span class="text-sm font-medium text-text">{{ $indikator }}</span>
                             <span class="badge {{ $hasilBadge[$hasil] ?? 'badge-info' }} text-[9px] uppercase">{{ $hasilLabels[$hasil] ?? $hasil }}</span>
                         </div>
                     </div>
                 @endforeach
             </div>
         @else
-            <p class="text-sm text-[var(--color-text-muted)] italic">Belum ada data hasil pemeriksaan.</p>
+            <p class="text-sm text-text-muted italic">Belum ada data hasil pemeriksaan.</p>
         @endif
     </div>
 

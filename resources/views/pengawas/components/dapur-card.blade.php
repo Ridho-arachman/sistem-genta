@@ -5,13 +5,13 @@
 
     <x-pengawas::dapur-card :dapur="$dapur" />
 --}}
-<div class="flex flex-col sm:flex-row gap-4 p-4 border-b border-[var(--color-border)] last:border-0">
+<div class="flex flex-col sm:flex-row gap-4 p-4 border-b border-border last:border-0">
     <div class="flex-1 min-w-0">
         <div class="flex items-center gap-3">
-            <span class="w-2 h-2 rounded-full bg-[var(--color-primary)]"></span>
+            <span class="w-2 h-2 rounded-full bg-primary"></span>
             <div>
-                <div class="text-sm font-semibold text-[var(--color-text)]">{{ $dapur->nama }}</div>
-                <div class="text-xs text-[var(--color-text-muted)]">{{ $dapur->wilayah ?? 'Wilayah' }} · Pemeriksaan hari ini</div>
+                <div class="text-sm font-semibold text-text">{{ $dapur->nama }}</div>
+                <div class="text-xs text-text-muted">{{ $dapur->wilayah ?? 'Wilayah' }} · Pemeriksaan hari ini</div>
             </div>
         </div>
     </div>

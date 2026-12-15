@@ -1,9 +1,9 @@
 @extends('kepala-dapur.layouts.app', ['pageTitle' => 'Monitoring CCTV'])
 
 @section('page_content')
-<x-kepala-dapur::page-heading title="Monitoring CCTV" subtitle="Kamera CCTV di dapur Anda" />
+<x-ui::page-heading variant="kompak" eyebrow="Genta · Kepala Dapur" title="Monitoring CCTV" subtitle="Kamera CCTV di dapur Anda" />
 
-<x-kepala-dapur::panel title="Kamera CCTV" subtitle="Pilih kamera untuk dipantau · hanya stream yang aktif dijalankan">
+<x-ui::panel variant="bertumpuk" title="Kamera CCTV" subtitle="Pilih kamera untuk dipantau · hanya stream yang aktif dijalankan">
     @php
         $user = auth()->user();
         $dapurIds = $user->getAccessibleDapurIds();
@@ -28,18 +28,18 @@
                     $statusText = ucfirst($cam['status']);
                 @endphp
 
-                <div class="bg-[var(--color-base-200)] border border-[var(--color-border)] rounded-lg overflow-hidden flex flex-col h-full">
-                    <div class="p-3 border-b border-[var(--color-border)]">
+                <div class="bg-base-200 border border-border rounded-lg overflow-hidden flex flex-col h-full">
+                    <div class="p-3 border-b border-border">
                         <div class="flex items-center justify-between mb-2">
-                            <h4 class="font-semibold text-[var(--color-secondary)] truncate">{{ $cam['nama'] }}</h4>
+                            <h4 class="font-semibold text-secondary truncate">{{ $cam['nama'] }}</h4>
                             <a href="{{ route('kepala-dapur.cctvs.show', $cctv) }}"
-                               class="btn btn-xs text-[var(--color-primary)]">Detail</a>
+                               class="btn btn-xs text-primary">Detail</a>
                         </div>
                         <div class="flex items-center gap-2 min-w-0">
-                            <span class="text-[var(--color-text-muted)] shrink-0 text-xs">CAM-{{ $camNumber }}</span>
-                            <span class="truncate text-sm text-[var(--color-text)]">{{ $cam['dapur'] }}</span>
+                            <span class="text-text-muted shrink-0 text-xs">CAM-{{ $camNumber }}</span>
+                            <span class="truncate text-sm text-text">{{ $cam['dapur'] }}</span>
                             @if ($cctv->section)
-                                <span class="text-[10px] text-[var(--color-text-muted)] ml-2">{{ $cctv->section }}</span>
+                                <span class="text-[10px] text-text-muted ml-2">{{ $cctv->section }}</span>
                             @endif
                         </div>
                         <span class="mt-2 inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap {{ $statusClass }}">
@@ -51,7 +51,7 @@
                         <x-kepala-dapur::cctv-monitor :cam="$cam" />
                     </div>
 
-                    <div class="px-3 py-2 border-t border-[var(--color-border)]">
+                    <div class="px-3 py-2 border-t border-border">
                         <a href="{{ route('kepala-dapur.cctvs.show', $cctv) }}"
                            class="btn btn-sm w-full text-center">Buka kamera ini</a>
                     </div>
@@ -63,8 +63,8 @@
             {{ $cctvs->links() }}
         </div>
     @else
-        <x-kepala-dapur::empty-state title="Belum Ada CCTV" message="Tidak ada kamera CCTV terdaftar di dapur Anda." />
+        <x-ui::empty-state title="Belum Ada CCTV" message="Tidak ada kamera CCTV terdaftar di dapur Anda." />
     @endif
-</x-kepala-dapur::panel>
+</x-ui::panel>
 
 @endsection

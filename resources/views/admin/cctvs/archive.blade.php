@@ -1,7 +1,7 @@
 @extends('admin.layouts.app', ['pageTitle' => 'Arsip CCTV'])
 
 @section('page_content')
-<x-admin::page-heading title="Arsip CCTV (Soft Deleted)" subtitle="Kelola kamera yang telah dihapus — bisa dipulihkan" title-class="text-2xl font-extrabold text-[var(--color-secondary)]">
+<x-ui::page-heading eyebrow="Genta · Admin Panel" title="Arsip CCTV (Soft Deleted)" subtitle="Kelola kamera yang telah dihapus — bisa dipulihkan" title-class="text-2xl font-extrabold text-secondary">
     <x-slot:actions>
         <a href="{{ route('admin.cctvs.index') }}"
            class="btn btn-secondary">
@@ -9,20 +9,20 @@
             <span>Kembali ke Monitoring CCTV</span>
         </a>
     </x-slot:actions>
-</x-admin::page-heading>
+</x-ui::page-heading>
 
-<x-admin::panel class="mb-6" title="Filter & Pencarian" icon="search" :divider="false">
+<x-ui::panel class="mb-6" title="Filter & Pencarian" icon="search" :divider="false">
     <form novalidate method="GET" class="space-y-4">
         <div class="flex gap-4 flex-wrap items-end">
             <div class="flex-1 min-w-[200px]">
-                <label class="block text-xs font-semibold text-[var(--color-secondary)] mb-2" for="search">Cari</label>
+                <label class="block text-xs font-semibold text-secondary mb-2" for="search">Cari</label>
                 <div class="relative">
-                    <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                     <input id="search" type="text" name="search" value="{{ request('search') }}" class="input input-bordered w-full pl-10" placeholder="Cari nama atau URL kamera..." aria-label="Cari CCTV">
                 </div>
             </div>
         </div>
-        <div class="flex gap-3 pt-4 border-t border-[var(--color-border)]">
+        <div class="flex gap-3 pt-4 border-t border-border">
             <button type="submit" class="btn btn-primary">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293.707L3.293 7.293A1 1 0 003 8V4z"></path></svg>
                 <span>Filter</span>
@@ -33,9 +33,9 @@
             </a>
         </div>
     </form>
-</x-admin::panel>
+</x-ui::panel>
 
-<x-admin::panel class="overflow-hidden mb-6" flush x-data>
+<x-ui::panel class="overflow-hidden mb-6" flush x-data>
     @if ($cctvs->count() > 0)
         <div class="overflow-visible">
             <x-admin::table>
@@ -50,20 +50,20 @@
                 <tr>
                     <td class="min-w-0 max-w-[300px]">
                         <div class="min-w-0">
-                            <span class="font-semibold text-[var(--color-secondary)] truncate line-clamp-1 min-w-0 block">{{ $cctv->nama }}</span>
+                            <span class="font-semibold text-secondary truncate line-clamp-1 min-w-0 block">{{ $cctv->nama }}</span>
                         </div>
                     </td>
-                    <td class="min-w-0 hidden lg:table-cell line-clamp-2 text-[13px] text-[var(--color-text)]">
+                    <td class="min-w-0 hidden lg:table-cell line-clamp-2 text-[13px] text-text">
                         @if ($cctv->dapur)
                             {{ $cctv->dapur->nama }}
                         @else
-                            <span class="text-[var(--color-text-muted)] italic">Dapur dihapus</span>
+                            <span class="text-text-muted italic">Dapur dihapus</span>
                         @endif
                     </td>
-                    <td class="min-w-[100px] text-center text-[11px] font-medium text-[var(--color-text-muted)]">
+                    <td class="min-w-[100px] text-center text-[11px] font-medium text-text-muted">
                         {{ ucfirst($cctv->status) }}
                     </td>
-                    <td class="min-w-0 text-[13px] text-[var(--color-text-muted)]">
+                    <td class="min-w-0 text-[13px] text-text-muted">
                         {{ $cctv->deleted_at->format('d M Y H:i') }}
                     </td>
                     <td class="min-w-0 text-center">
@@ -87,17 +87,17 @@
                 @endforeach
             </x-admin::table>
         </div>
-        <div class="px-4 py-4 border-t border-[var(--color-border)]">
+        <div class="px-4 py-4 border-t border-border">
             {{ $cctvs->links() }}
         </div>
     @else
-        <x-admin::empty-state title="Arsip CCTV Kosong" message="Tidak ada kamera yang dihapus">
+        <x-ui::empty-state title="Arsip CCTV Kosong" message="Tidak ada kamera yang dihapus">
             <x-slot:icon>
-                <svg class="w-16 h-16 mx-auto text-[var(--color-text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                <svg class="w-16 h-16 mx-auto text-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
             </x-slot:icon>
-        </x-admin::empty-state>
+        </x-ui::empty-state>
     @endif
-</x-admin::panel>
+</x-ui::panel>
 
 <!-- Alpine Restore Modal -->
 <x-admin::confirm-modal event="open-restore-modal" title="Pulihkan CCTV" confirm-label="Pulihkan" confirm-class="btn btn-success" method="POST" icon-wrapper-class="w-10 h-10 rounded-full bg-green-100 grid place-items-center" overlay-leave-start="opacity-100 scale-100" overlay-leave-end="opacity-0 scale-95">

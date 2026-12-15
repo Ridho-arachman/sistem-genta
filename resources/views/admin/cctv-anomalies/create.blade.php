@@ -2,12 +2,12 @@
 
 @section('page_content')
 
-    <x-admin::page-heading title="Laporan Anomali CCTV" subtitle="Laporkan kejadian anomali pada kamera CCTV" />
+    <x-ui::page-heading eyebrow="Genta · Admin Panel" title="Laporan Anomali CCTV" subtitle="Laporkan kejadian anomali pada kamera CCTV" />
 
     <form novalidate method="POST" action="{{ route('admin.cctv-anomalies.store') }}" class="space-y-6">
         @csrf
 
-        <x-admin::panel title="Data Anomali" icon="warning">
+        <x-ui::panel title="Data Anomali" icon="warning">
 
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div class="lg:col-span-1">
@@ -42,19 +42,19 @@
                             <div x-show="open"
                                  x-transition
                                  @click.outside="open = false"
-                                 class="absolute z-10 mt-1 w-full bg-white border border-[var(--color-border)] rounded-lg shadow-lg">
+                                 class="absolute z-10 mt-1 w-full bg-white border border-border rounded-lg shadow-lg">
                                 <div class="max-h-60 overflow-y-auto p-1" id="dapurOptions">
                                     <!-- options injected by JS -->
                                 </div>
-                                <div class="flex items-center justify-between gap-2 p-2 border-t bg-[var(--color-surface)]"
+                                <div class="flex items-center justify-between gap-2 p-2 border-t bg-surface"
                                      id="dapurPagination">
                                     <button type="button" id="dapurPrev"
-                                            class="px-2 py-1 text-xs border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
+                                            class="px-2 py-1 text-xs border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed">
                                         Sebelumnya
                                     </button>
-                                    <span class="text-xs text-[var(--color-text-muted)]" id="dapurPageInfo">1 / 1</span>
+                                    <span class="text-xs text-text-muted" id="dapurPageInfo">1 / 1</span>
                                     <button type="button" id="dapurNext"
-                                            class="px-2 py-1 text-xs border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
+                                            class="px-2 py-1 text-xs border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed">
                                         Berikutnya
                                     </button>
                                 </div>
@@ -77,19 +77,19 @@
                             <div x-show="open"
                                  x-transition
                                  @click.outside="open = false"
-                                 class="absolute z-10 mt-1 w-full max-h-[calc(100vh-250px)] overflow-y-auto bg-white border border-[var(--color-border)] rounded-lg shadow-lg">
+                                 class="absolute z-10 mt-1 w-full max-h-[calc(100vh-250px)] overflow-y-auto bg-white border border-border rounded-lg shadow-lg">
                                 <div class="max-h-60 overflow-y-auto p-1" id="cctvOptions">
                                     <!-- options injected by JS -->
                                 </div>
-                                <div class="flex items-center justify-between gap-2 p-2 border-t bg-[var(--color-surface)] pb-1"
+                                <div class="flex items-center justify-between gap-2 p-2 border-t bg-surface pb-1"
                                      id="cctvPagination">
                                     <button type="button" id="cctvPrev"
-                                            class="px-2 py-1 text-xs border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
+                                            class="px-2 py-1 text-xs border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed">
                                         Sebelumnya
                                     </button>
-                                    <span class="text-xs text-[var(--color-text-muted)]" id="cctvPageInfo">1 / 1</span>
+                                    <span class="text-xs text-text-muted" id="cctvPageInfo">1 / 1</span>
                                     <button type="button" id="cctvNext"
-                                            class="px-2 py-1 text-xs border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
+                                            class="px-2 py-1 text-xs border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed">
                                         Berikutnya
                                     </button>
                                 </div>
@@ -105,9 +105,9 @@
                 </x-admin::form-field>
             </div>
 
-        </x-admin::panel>
+        </x-ui::panel>
 
-        <div class="flex flex-wrap gap-3 border-t border-[var(--color-border)] pt-4 pb-20">
+        <div class="flex flex-wrap gap-3 border-t border-border pt-4 pb-20">
             <button type="submit" class="btn btn-primary">
                 <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
                 <span>Kirim Laporan</span>
@@ -189,8 +189,8 @@
 
             pageItems.forEach(d => {
                 const div = document.createElement('div');
-                div.className = 'px-4 py-2 text-sm hover:bg-[var(--color-primary)]/10 cursor-pointer' +
-                    (d.id === selectedId ? ' bg-[var(--color-primary)]/10 text-[var(--color-primary)] font-medium' : '');
+                div.className = 'px-4 py-2 text-sm hover:bg-primary/10 cursor-pointer' +
+                    (d.id === selectedId ? ' bg-primary/10 text-primary font-medium' : '');
                 div.textContent = d.nama;
                 div.onclick = () => {
                     dapurHidden.value = d.id;
@@ -221,8 +221,8 @@
 
             pageItems.forEach(c => {
                 const div = document.createElement('div');
-                div.className = 'px-4 py-2 text-sm hover:bg-[var(--color-primary)]/10 cursor-pointer' +
-                    (c.id === selectedId ? ' bg-[var(--color-primary)]/10 text-[var(--color-primary)] font-medium' : '');
+                div.className = 'px-4 py-2 text-sm hover:bg-primary/10 cursor-pointer' +
+                    (c.id === selectedId ? ' bg-primary/10 text-primary font-medium' : '');
                 div.textContent = c.label + ' (' + c.dapur_name + ')';
                 div.onclick = () => {
                     cctvHidden.value = c.id;

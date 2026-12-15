@@ -2,7 +2,7 @@
 
 @section('page_content')
 @php $prefix = strtok(Route::currentRouteName(), '.'); $cctvBase = url($prefix . '/cctvs'); @endphp
-<x-admin::page-heading eyebrow="Genta · Monitoring CCTV" title="Monitoring CCTV" subtitle="Status perangkat dan pratinjau feed kamera">
+<x-ui::page-heading eyebrow="Genta · Monitoring CCTV" title="Monitoring CCTV" subtitle="Status perangkat dan pratinjau feed kamera">
     <x-slot:actions>
         @php $exportPrefix = auth()->user()->isAdmin() ? 'admin' : (auth()->user()->isPimpinan() ? 'pimpinan' : null); @endphp
         @if ($exportPrefix)
@@ -11,15 +11,15 @@
                 <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
                 <span>Export</span>
             </button>
-            <ul class="dropdown-content z-[50] mt-2 w-full max-w-[calc(100vw-1rem)] rounded-box border border-[var(--color-border)] bg-base-100 py-2 shadow-lg">
+            <ul class="dropdown-content z-[50] mt-2 w-full max-w-[calc(100vw-1rem)] rounded-box border border-border bg-base-100 py-2 shadow-lg">
                 <li>
-                    <a href="{{ route($exportPrefix.'.cctvs.export', array_merge(request()->query(), ['format' => 'xlsx'])) }}" class="flex items-center gap-2 px-3 py-2 text-sm hover:bg-[var(--color-base-200)]">
+                    <a href="{{ route($exportPrefix.'.cctvs.export', array_merge(request()->query(), ['format' => 'xlsx'])) }}" class="flex items-center gap-2 px-3 py-2 text-sm hover:bg-base-200">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
                         <span>Excel</span>
                     </a>
                 </li>
                 <li>
-                    <a href="{{ route($exportPrefix.'.cctvs.export', array_merge(request()->query(), ['format' => 'pdf'])) }}" class="flex items-center gap-2 px-3 py-2 text-sm hover:bg-[var(--color-base-200)]">
+                    <a href="{{ route($exportPrefix.'.cctvs.export', array_merge(request()->query(), ['format' => 'pdf'])) }}" class="flex items-center gap-2 px-3 py-2 text-sm hover:bg-base-200">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 002 2v14a2 2 0 002 2z"></path></svg>
                         <span>PDF</span>
                     </a>
@@ -39,22 +39,22 @@
             </a>
         @endif
     </x-slot:actions>
-</x-admin::page-heading>
+</x-ui::page-heading>
 
 <div x-data="cctvFilter(@js($cctvs), @js($kabupatenKotas), @js($kecamatans), '{{ $cctvBase }}', {{ auth()->user()->isAdmin() ? true : false }})">
-    <x-admin::panel>
+    <x-ui::panel>
 
     <x-slot:head>
         <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
             <div class="flex flex-wrap items-center gap-4">
-                <h2 class="text-lg font-semibold text-[var(--color-secondary)]">Daftar Monitor Kamera</h2>
-                <span class="text-sm text-[var(--color-text-muted)]">{{ $cctvs->count() }} kamera terdaftar</span>
+                <h2 class="text-lg font-semibold text-secondary">Daftar Monitor Kamera</h2>
+                <span class="text-sm text-text-muted">{{ $cctvs->count() }} kamera terdaftar</span>
             </div>
             <div class="flex items-center gap-2">
                 <div class="relative w-full sm:w-[240px]">
-                    <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                     <input type="text" id="cctvSearch" placeholder="Cari nama kamera, dapur, atau stream key…"
-                           class="w-full pl-10 pr-4 py-2 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent"
+                           class="w-full pl-10 pr-4 py-2 bg-surface border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
                            x-model="search"
                            @input="resetPage">
                 </div>
@@ -64,9 +64,9 @@
 
         {{-- Filter Wilayah (hanya admin: controller hanya memfilter untuk admin) --}}
         @if (! auth()->user()->isKepalaDapur())
-        <form novalidate class="px-4 py-3 border-b border-[var(--color-border)] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" @submit.prevent="resetPage">
+        <form novalidate class="px-4 py-3 border-b border-border grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" @submit.prevent="resetPage">
             <div class="flex flex-col gap-1">
-                <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase">Kabupaten / Kota</label>
+                <label class="text-xs font-semibold text-text-muted uppercase">Kabupaten / Kota</label>
                 <select x-model="filter.kabupaten_kota" @change="resetPage" class="select select-bordered text-sm w-full">
                     <option value="">Semua Kabupaten/Kota</option>
                     <template x-for="kab in kabupatenOptions" :key="kab">
@@ -75,7 +75,7 @@
                 </select>
             </div>
             <div class="flex flex-col gap-1">
-                <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase">Kecamatan</label>
+                <label class="text-xs font-semibold text-text-muted uppercase">Kecamatan</label>
                 <select x-model="filter.kecamatan" @change="resetPage" class="select select-bordered text-sm w-full" :disabled="!filter.kabupaten_kota" :class="{ 'opacity-50 cursor-not-allowed': !filter.kabupaten_kota }">
                     <option value="">Semua Kecamatan</option>
                     <template x-for="kec in kecamatanOptions" :key="kec">
@@ -84,7 +84,7 @@
                 </select>
             </div>
             <div class="flex flex-col gap-1">
-                <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase">Dapur</label>
+                <label class="text-xs font-semibold text-text-muted uppercase">Dapur</label>
                 <select x-model="filter.dapur_id" @change="resetPage" class="select select-bordered text-sm w-full mt-1">
                     <option value="">Semua Dapur</option>
                     <template x-for="dapur in paginatedDapurOptions" :key="dapur.id">
@@ -93,18 +93,18 @@
                 </select>
                 <div class="flex items-center justify-between gap-2 mt-1" x-show="totalDapurPages > 1">
                     <button type="button" @click="prevDapurPage" :disabled="dapurPage === 1"
-                            class="px-2 py-1 text-xs border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
+                            class="px-2 py-1 text-xs border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed">
                         Sebelumnya
                     </button>
-                    <span class="text-xs text-[var(--color-text-muted)]" x-text="dapurPage + ' / ' + totalDapurPages"></span>
+                    <span class="text-xs text-text-muted" x-text="dapurPage + ' / ' + totalDapurPages"></span>
                     <button type="button" @click="nextDapurPage" :disabled="dapurPage >= totalDapurPages"
-                            class="px-2 py-1 text-xs border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
+                            class="px-2 py-1 text-xs border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed">
                         Berikutnya
                     </button>
                 </div>
             </div>
             <div class="flex flex-col gap-1">
-                <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase" for="statusFilter">Status</label>
+                <label class="text-xs font-semibold text-text-muted uppercase" for="statusFilter">Status</label>
                 <select x-model="filter.status" @change="resetPage" class="select select-bordered text-sm w-full">
                     <option value="">Semua Status</option>
                     <option value="online">Online</option>
@@ -146,10 +146,10 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="p-3 bg-[var(--color-surface)]">
-                            <div class="font-semibold text-[var(--color-secondary)]" x-text="cctv.nama"></div>
-                            <div class="text-xs text-[var(--color-text-muted)]" x-text="cctv.dapur?.nama || '-'"></div>
-                            <div class="text-xs text-[var(--color-text-muted)] mt-1" x-text="cctv.section != null ? cctv.section : '-'"></div>
+                        <div class="p-3 bg-surface">
+                            <div class="font-semibold text-secondary" x-text="cctv.nama"></div>
+                            <div class="text-xs text-text-muted" x-text="cctv.dapur?.nama || '-'"></div>
+                            <div class="text-xs text-text-muted mt-1" x-text="cctv.section != null ? cctv.section : '-'"></div>
                         </div>
                         <div class="p-3 flex items-center justify-between gap-2">
                             @if (auth()->user()->isAdmin())
@@ -173,10 +173,10 @@
             </div>
         </template>
         <template x-if="filteredCctvs.length === 0">
-            <x-admin::empty-state title="Belum Ada CCTV" message="Coba ubah kata kunci pencarian atau filter lokasi">
+            <x-ui::empty-state title="Belum Ada CCTV" message="Coba ubah kata kunci pencarian atau filter lokasi">
                 <x-slot:icon>
-                    <div class="w-16 h-16 mx-auto rounded-full bg-[var(--color-surface)] flex items-center justify-center mb-4">
-                        <svg class="w-8 h-8 text-[var(--color-text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div class="w-16 h-16 mx-auto rounded-full bg-surface flex items-center justify-center mb-4">
+                        <svg class="w-8 h-8 text-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
                     </div>
@@ -189,27 +189,27 @@
                     </a>
                 </x-slot:action>
                 @endif
-            </x-admin::empty-state>
+            </x-ui::empty-state>
         </template>
     </div>
 
     <template x-if="filteredCctvs.length > 0">
-        <div class="px-4 py-4 border-t border-[var(--color-border)] flex items-center justify-between gap-2">
-            <span class="text-[11px] text-[var(--color-text-muted)]" x-text="rangeText"></span>
+        <div class="px-4 py-4 border-t border-border flex items-center justify-between gap-2">
+            <span class="text-[11px] text-text-muted" x-text="rangeText"></span>
             <div class="flex items-center gap-1">
                 <button type="button" :disabled="page === 1" @click="page--"
-                        class="px-2 py-1 border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
+                        class="px-2 py-1 border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed">
                     Sebelumnya
                 </button>
-                <span class="text-[11px] text-[var(--color-text-muted)]" x-text="page + ' / ' + totalPages"></span>
+                <span class="text-[11px] text-text-muted" x-text="page + ' / ' + totalPages"></span>
                 <button type="button" :disabled="page >= totalPages" @click="page++"
-                        class="px-2 py-1 border border-[var(--color-border)] rounded hover:bg-[var(--color-surface)] disabled:opacity-50 disabled:cursor-not-allowed">
+                        class="px-2 py-1 border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed">
                     Berikutnya
                 </button>
             </div>
         </div>
     </template>
-</x-admin::panel>
+</x-ui::panel>
 </div>
 
 <!-- Alpine Delete Modal -->

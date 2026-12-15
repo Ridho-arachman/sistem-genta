@@ -8,10 +8,10 @@
 @endphp
 
 @if ($displayUrl)
-<div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-2 cursor-pointer" @click="open(@js($displayUrl))">
+<div class="rounded-lg border border-border bg-surface p-2 cursor-pointer" @click="open(@js($displayUrl))">
     <img src="{{ $displayUrl }}" alt="Foto Laporan" class="w-full max-h-[420px] object-contain rounded-md">
-    <p class="text-[10px] text-[var(--color-text-muted)] mt-1 text-center">Klik untuk memperbesar</p>
+    <p class="text-[10px] text-text-muted mt-1 text-center">Klik untuk memperbesar</p>
 </div>
 @else
-<p class="text-sm text-[var(--color-text-muted)] italic">Foto belum diambil pengawas.</p>
+<p class="text-sm text-text-muted italic">Foto belum diambil pengawas.</p>
 @endif
