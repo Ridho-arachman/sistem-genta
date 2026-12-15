@@ -18,7 +18,8 @@ class LaporanPolicy
             return true;
         }
 
-        return $user->isPengawas() && $laporan->created_by === $user->id;
+        // Bandingkan sebagai string karena $user->id bisa berupa Ulid objek.
+        return $user->isPengawas() && (string) $laporan->created_by === (string) $user->id;
     }
 
     public function create(User $user): bool

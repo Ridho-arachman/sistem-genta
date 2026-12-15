@@ -168,3 +168,17 @@ test('health check membiarkan status saat hasil tidak bisa diverifikasi', functi
     expect($cctv->fresh()->status)->toBe('online')
         ->and($cctv->fresh()->last_checked_at)->toBeNull();
 });
+
+test('health check dengan correlation_id tidak melempar exception', function () {
+    $cctv = Cctv::factory()->create(['status' => 'offline']);
+
+    $this->mock(RtspProbe::class)
+        ->shouldReceive('isReachable')
+        ->once()
+        ->andReturn(true);
+
+    (new CctvHealthCheckJob($cctv->dapur_id, null, 'corr-test-001'))
+        ->handle(app(RtspProbe::class), app(MediaMtxClient::class));
+
+    expect($cctv->fresh()->status)->toBe('online');
+});

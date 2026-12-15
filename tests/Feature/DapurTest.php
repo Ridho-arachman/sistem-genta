@@ -251,3 +251,25 @@ test('admin can export dapurs as pdf', function () {
         ->assertSee('Dapur Cetak')
         ->assertSee('logo.png');
 });
+
+test('filter wilayah dapur berjalan di server', function () {
+    Dapur::factory()->create(['nama' => 'Dapur Serang', 'provinsi' => 'Banten', 'kabupaten_kota' => 'Kota Serang', 'kecamatan' => 'Curug']);
+    Dapur::factory()->create(['nama' => 'Dapur Cilegon', 'provinsi' => 'Banten', 'kabupaten_kota' => 'Kota Cilegon', 'kecamatan' => 'Citangkil']);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.dapurs.index', ['kabupaten_kota' => 'Kota Serang']))
+        ->assertOk()
+        ->assertSee('Dapur Serang')
+        ->assertDontSee('Dapur Cilegon');
+});
+
+test('export dapur ikut filter kabupaten yang dipilih', function () {
+    Dapur::factory()->create(['nama' => 'Dapur Serang', 'provinsi' => 'Banten', 'kabupaten_kota' => 'Kota Serang', 'kecamatan' => 'Curug']);
+    Dapur::factory()->create(['nama' => 'Dapur Cilegon', 'provinsi' => 'Banten', 'kabupaten_kota' => 'Kota Cilegon', 'kecamatan' => 'Citangkil']);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.dapurs.export', ['format' => 'pdf', 'kabupaten_kota' => 'Kota Serang']))
+        ->assertOk()
+        ->assertSee('Dapur Serang')
+        ->assertDontSee('Dapur Cilegon');
+});

@@ -377,3 +377,17 @@ test('rtsp url harus dimulai dengan rtsp scheme', function () {
         ])
         ->assertSessionHasErrors('rtsp_url');
 });
+
+test('export cctv ikut filter kabupaten dapur', function () {
+    $serang = Dapur::factory()->create(['provinsi' => 'Banten', 'kabupaten_kota' => 'Kota Serang', 'kecamatan' => 'Curug']);
+    $cilegon = Dapur::factory()->create(['provinsi' => 'Banten', 'kabupaten_kota' => 'Kota Cilegon', 'kecamatan' => 'Citangkil']);
+
+    Cctv::factory()->create(['dapur_id' => $serang->id, 'nama' => 'Kamera Serang']);
+    Cctv::factory()->create(['dapur_id' => $cilegon->id, 'nama' => 'Kamera Cilegon']);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.cctvs.export', ['format' => 'pdf', 'kabupaten_kota' => 'Kota Serang']))
+        ->assertOk()
+        ->assertSee('Kamera Serang')
+        ->assertDontSee('Kamera Cilegon');
+});

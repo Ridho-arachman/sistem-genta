@@ -7,6 +7,7 @@ use App\Services\MediaMtxClient;
 use App\Services\RtspProbe;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Cek status kamera satu dapur. Dipisah per dapur supaya 400 dapur

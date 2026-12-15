@@ -152,7 +152,8 @@ class AdminController extends Controller
         }
 
         if ($validated['role'] === 'pengawas') {
-            $kabupatenKota = $validated['kabupaten_kota'];
+            // Field nullable: cek wajib untuk pengawas ada di validasi di bawah.
+            $kabupatenKota = $validated['kabupaten_kota'] ?? null;
             $request->validate([
                 'kabupaten_kota' => ['required', Rule::in(config('banten.kabupaten_kota'))],
                 'dapur_ids' => ['required', 'array', 'min:1', 'max:5'],
@@ -253,7 +254,8 @@ class AdminController extends Controller
         }
 
         if ($validated['role'] === 'pengawas') {
-            $kabupatenKota = $validated['kabupaten_kota'];
+            // Field nullable: cek wajib untuk pengawas ada di validasi di bawah.
+            $kabupatenKota = $validated['kabupaten_kota'] ?? null;
             $request->validate([
                 'kabupaten_kota' => ['required', Rule::in(config('banten.kabupaten_kota'))],
                 'dapur_ids' => ['required', 'array', 'min:1', 'max:5'],

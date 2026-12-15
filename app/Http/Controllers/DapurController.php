@@ -22,8 +22,8 @@ class DapurController extends Controller
             ->withCount('cctvs')
             ->withCount(['cctvs as cctvs_online_count' => fn ($q) => $q->where('status', 'online')]);
 
-        // Filter by wilayah (admin only)
-        if ($user->isAdmin() && request()->has(['provinsi', 'kabupaten_kota', 'kecamatan'])) {
+        // Filter by wilayah (admin only); tiap field dikirim terpisah via query string.
+        if ($user->isAdmin()) {
             $query->when(request('provinsi'), fn ($q, $v) => $q->where('provinsi', $v));
             $query->when(request('kabupaten_kota'), fn ($q, $v) => $q->where('kabupaten_kota', $v));
             $query->when(request('kecamatan'), fn ($q, $v) => $q->where('kecamatan', $v));
@@ -251,6 +251,12 @@ class DapurController extends Controller
         }
 
         $query = Dapur::forUser($user)->with(['pengawas', 'kepalaDapur'])->withCount('cctvs');
+
+        // Export mengikuti filter wilayah yang sama dengan index.
+        $query->when(request('provinsi'), fn ($q, $v) => $q->where('provinsi', $v));
+        $query->when(request('kabupaten_kota'), fn ($q, $v) => $q->where('kabupaten_kota', $v));
+        $query->when(request('kecamatan'), fn ($q, $v) => $q->where('kecamatan', $v));
+
         $dapurs = $query->get()->sortBy(fn ($d) => [
             $d->kabupaten_kota ?? '',
             $d->kecamatan ?? '',
