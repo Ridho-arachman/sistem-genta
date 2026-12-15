@@ -39,7 +39,7 @@
         <p class="text-gray-600 mb-6">{{ $description }}</p>
         <div class="flex gap-3 justify-end">
             <button type="button" x-on:click="show = false" class="btn btn-secondary">{{ $cancelLabel }}</button>
-            <form :action="url" method="POST" class="inline">
+            <form novalidate :action="url" method="POST" class="inline">
                 @csrf
                 @method($method)
                 <button type="submit" class="{{ $confirmClass }}">{{ $confirmLabel }}</button>

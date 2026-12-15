@@ -64,7 +64,7 @@
 
         {{-- Filter Wilayah (hanya admin: controller hanya memfilter untuk admin) --}}
         @if (! auth()->user()->isKepalaDapur())
-        <form class="px-4 py-3 border-b border-[var(--color-border)] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" @submit.prevent="resetPage">
+        <form novalidate class="px-4 py-3 border-b border-[var(--color-border)] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" @submit.prevent="resetPage">
             <div class="flex flex-col gap-1">
                 <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase">Kabupaten / Kota</label>
                 <select x-model="filter.kabupaten_kota" @change="resetPage" class="select select-bordered text-sm w-full">

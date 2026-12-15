@@ -7,7 +7,12 @@
     subtitle="Konfigurasi sistem, branding, dan lokasi kantor"
     titleClass="text-2xl font-extrabold text-[var(--color-secondary)]" />
 
-<form action="{{ route('admin.settings.update') }}" method="POST" x-data="settingsForm(@js($branding), @js($map))" @submit.prevent="submit()">
+@php
+    // Isian lama dipertahankan saat validasi gagal (form submit native)
+    $oldInput = (array) old('_old_input', []);
+@endphp
+{{-- Submit native agar error validasi BE tampil di bawah field via @error --}}
+<form novalidate action="{{ route('admin.settings.update') }}" method="POST" x-data="settingsForm(@js(array_merge($branding, array_intersect_key($oldInput, $branding))), @js(array_merge($map, array_intersect_key($oldInput, $map))))">
     @csrf
     @method('PUT')
 
@@ -75,6 +80,19 @@
                                 <span class="font-mono font-medium text-[var(--color-secondary)]" x-text="form.office_lng"></span>
                             </div>
                         </div>
+
+                        @error('office_lat')
+                            <p class="mt-2 text-sm text-red-600 flex items-center gap-1.5">
+                                <svg class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 11-2 0 1 1 0 012 0z" clip-rule="evenodd"></path></svg>
+                                <span>{{ $message }}</span>
+                            </p>
+                        @enderror
+                        @error('office_lng')
+                            <p class="mt-2 text-sm text-red-600 flex items-center gap-1.5">
+                                <svg class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 11-2 0 1 1 0 012 0z" clip-rule="evenodd"></path></svg>
+                                <span>{{ $message }}</span>
+                            </p>
+                        @enderror
                     </div>
                 </x-admin::form-field>
             </div>

@@ -56,7 +56,7 @@
     </x-slot:head>
 
     {{-- Filter Form (server-side, GET, auto-submit on change) --}}
-    <form id="filterForm" x-ref="filterForm" method="GET" action="{{ route('admin.users') }}" class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end mb-4 pb-4 border-b border-[var(--color-border)]">
+    <form novalidate id="filterForm" x-ref="filterForm" method="GET" action="{{ route('admin.users') }}" class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end mb-4 pb-4 border-b border-[var(--color-border)]">
         <div class="flex flex-col gap-1.5">
             <label class="text-xs font-semibold text-[var(--color-text-muted)] uppercase">Role</label>
             <select name="role" class="select select-bordered w-full" @change="$refs.filterForm.submit()">

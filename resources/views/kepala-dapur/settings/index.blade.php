@@ -13,7 +13,7 @@
     ];
 @endphp
 
-<form method="POST" action="{{ route('kepala-dapur.settings.profile.update') }}" class="bg-white rounded-xl shadow-sm border border-[var(--color-border)] p-6 space-y-6">
+<form novalidate method="POST" action="{{ route('kepala-dapur.settings.profile.update') }}" class="bg-white rounded-xl shadow-sm border border-[var(--color-border)] p-6 space-y-6">
     @csrf
     @method('PUT')
 

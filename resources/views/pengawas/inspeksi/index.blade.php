@@ -17,7 +17,7 @@
 
     <div class="card border border-[var(--color-border)] bg-base-100 max-w-[720px]">
         <div class="card-body">
-            <form method="POST" action="{{ route('pengawas.laporan.store') }}" id="laporanForm" x-ref="form" @submit.prevent="submit()" class="space-y-6">
+            <form novalidate method="POST" action="{{ route('pengawas.laporan.store') }}" id="laporanForm" x-ref="form" @submit.prevent="submit()" class="space-y-6">
                 @csrf
 
                 {{-- Status laporan (default diperiksa) --}}

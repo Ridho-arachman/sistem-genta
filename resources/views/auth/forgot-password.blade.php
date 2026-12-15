@@ -8,7 +8,7 @@
         <p class="text-[var(--color-text-muted)] mt-1 text-sm sm:text-base">Masukkan email Anda untuk menerima tautan reset password</p>
     </div>
 
-    <form method="POST" action="{{ route('password.email') }}" class="space-y-4">
+    <form novalidate method="POST" action="{{ route('password.email') }}" class="space-y-4">
         @csrf
 
         <div>

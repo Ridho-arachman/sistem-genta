@@ -4,7 +4,7 @@
 
     <x-admin::page-heading title="Laporan Anomali CCTV" subtitle="Laporkan kejadian anomali pada kamera CCTV" />
 
-    <form method="POST" action="{{ route('admin.cctv-anomalies.store') }}" class="space-y-6">
+    <form novalidate method="POST" action="{{ route('admin.cctv-anomalies.store') }}" class="space-y-6">
         @csrf
 
         <x-admin::panel title="Data Anomali" icon="warning">

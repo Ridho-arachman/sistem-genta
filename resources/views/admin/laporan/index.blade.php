@@ -53,7 +53,7 @@
     </x-slot:head>
 
     {{-- Filter Form (server-side, GET, auto-submit on change) --}}
-    <form id="filterForm" x-ref="filterForm" method="GET" action="{{ route($indexRoute) }}" class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end mb-4 pb-4 border-b border-[var(--color-border)]">
+    <form novalidate id="filterForm" x-ref="filterForm" method="GET" action="{{ route($indexRoute) }}" class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end mb-4 pb-4 border-b border-[var(--color-border)]">
         {{-- Wilayah Filter (admin only) --}}
         @if (auth()->user()->isAdmin())
         <div class="flex flex-col gap-1.5">

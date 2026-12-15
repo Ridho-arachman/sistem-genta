@@ -4,7 +4,7 @@
 
     <x-admin::page-heading title="Tambah CCTV Baru" subtitle="Daftarkan kamera CCTV baru ke dapur" />
 
-    <form method="POST" action="{{ route('admin.cctvs.store') }}" class="space-y-6">
+    <form novalidate method="POST" action="{{ route('admin.cctvs.store') }}" class="space-y-6">
         @csrf
 
         <x-admin::panel title="Data Kamera" icon="camera">

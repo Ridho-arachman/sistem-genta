@@ -3,7 +3,7 @@
 @section('page_content')
 <x-admin::page-heading title="Tambah Dapur Baru" subtitle="Isi data dapur" />
 
-    <form method="POST" action="{{ route('admin.dapurs.store') }}" class="space-y-6" x-data="dapurForm(@js($kecamatanMapping), @js(old('kabupaten_kota')), @js(old('kecamatan')))">
+    <form novalidate method="POST" action="{{ route('admin.dapurs.store') }}" class="space-y-6" x-data="dapurForm(@js($kecamatanMapping), @js(old('kabupaten_kota')), @js(old('kecamatan')))">
         @csrf
 
         {{-- Row 1: Nama Dapur --}}

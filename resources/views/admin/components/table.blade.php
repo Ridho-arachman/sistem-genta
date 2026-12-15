@@ -13,13 +13,15 @@
         @endforeach
     </x-admin-table>
 --}}
-<table class="table w-full" {{ $attributes }}>
-    @isset($head)
-        <thead>
-            <tr>{{ $head }}</tr>
-        </thead>
-    @endisset
-    <tbody>
-        {{ $slot }}
-    </tbody>
-</table>
+<div class="overflow-x-auto">
+    <table class="table w-full" {{ $attributes }}>
+        @isset($head)
+            <thead>
+                <tr>{{ $head }}</tr>
+            </thead>
+        @endisset
+        <tbody>
+            {{ $slot }}
+        </tbody>
+    </table>
+</div>

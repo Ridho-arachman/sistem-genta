@@ -12,7 +12,7 @@
 </x-admin::page-heading>
 
 <x-admin::panel class="mb-6" title="Filter & Pencarian" icon="search" :divider="false">
-    <form method="GET" class="space-y-4">
+    <form novalidate method="GET" class="space-y-4">
         <div class="flex gap-4 flex-wrap items-end">
             <div class="flex-1 min-w-[200px]">
                 <label class="block text-xs font-semibold text-[var(--color-secondary)] mb-2" for="search">Cari</label>

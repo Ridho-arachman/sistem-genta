@@ -4,7 +4,7 @@
 
     <x-admin::page-heading title="Edit CCTV: {{ $cctv->nama }}" subtitle="Perbarui data kamera CCTV" />
 
-    <form method="POST" action="{{ route('admin.cctvs.update', $cctv) }}" class="space-y-6">
+    <form novalidate method="POST" action="{{ route('admin.cctvs.update', $cctv) }}" class="space-y-6">
         @csrf
         @method('PUT')
 
