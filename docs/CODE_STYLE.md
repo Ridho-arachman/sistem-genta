@@ -1,6 +1,6 @@
 # CODE_STYLE — Gaya kode
 
-**Status**: aktif · 2026-11-23
+**Status**: aktif · 2026-12-15
 
 ## PHP / Laravel
 - PSR-12 dipaksa via **Laravel Pint** (`vendor/bin/pint --dirty --format agent` sebelum commit PHP).
@@ -12,11 +12,11 @@
 - Migration: tidak destruktif (kecuali sudah di-backup); FK dengan `cascadeOnDelete`/`nullOnDelete` harus sadar data.
 
 ## Blade / frontend
-- Tailwind v4 + daisyUI 5. Buat komponen `resources/views/{area}/components/` bila dipakai > 1 kali.
-- Gunakan variabel CSS `var(--color-*)` dan class utilitas; jangan tulis CSS custom baru kecuali terpaksa.
+- Tailwind v4 + daisyUI 5. Komponen khusus satu role di `resources/views/{role}/components/`; UI yang sama dipakai lintas role/unit wajib jadi komponen bersama `resources/views/components/ui/` dan dipanggil `<x-ui::nama>` — dilarang menyalin komponen antar role.
+- Warna lewat class semantik yang mengarah ke token di `app.css` (`text-primary`, `text-secondary`, `bg-surface`, `border-border`, `text-text-muted`); jangan tulis hex atau `var(--color-*)` baru di markup (pemetaan class lama → baru: `FRONTEND_ONBOARDING.md`).
 - Alpine.js untuk interaksi kecil; tidak ada React (meski `@heroicons/react` terpasang, jangan dipakai di Blade).
 - Token desain terpusat di `resources/css/app.css` (lihat `DESIGN_SYSTEM.md`).
-- `x-toast` untuk notifikasi; `@error('field')` untuk pesan validasi inline.
+- `x-toast` untuk notifikasi; pesan validasi inline dirender komponen bersama `x-ui::form-error`.
 - SEMUA pesan UI (error/sukses/validasi) wajib bahasa Indonesia — pesan validasi Laravel bersumber dari `lang/id`; form memakai `novalidate`, atribut `required` dipertahankan.
 
 ## JavaScript / CSS

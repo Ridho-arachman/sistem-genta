@@ -1,6 +1,6 @@
 # DESIGN_SYSTEM — GENTA Pangan Banten
 
-**Status**: aktif · 2026-11-23 · sumber: `resources/css/app.css`, `resources/views`
+**Status**: aktif · 2026-12-15 · sumber: `resources/css/app.css`, `resources/views`
 
 ## Token
 **Font**: Inter (body), Space Grotesk (heading/display), JetBrains Mono (code) — self-hosted via `@fontsource/*`, tanpa CDN.
@@ -18,11 +18,14 @@
 ### `@theme` custom
 `--color-background:#ffffff`, `--color-surface:#f5f5f5`, `--color-surface-hover:#eeeeee`, `--color-border:#e0e0e0`, `--color-text:#000000`, `--color-text-muted:#666666`. Sektor komoditas (landing): `agri-green/light/dark`, `livestock`, `fishery`, `umkm`. Animasi `--animate-fade-up` (keyframes `fade-up`).
 
+Markup memakai **class semantik** yang mengarah ke token di sini — warna tema daisyUI (`text-primary`, `text-secondary`, …) dan token `@theme` custom (`bg-surface`, `border-border`, `text-text-muted`, …) — bukan `var(--color-*)` atau hex yang ditulis langsung di markup. Nilai warna hanya diatur di `app.css`.
+
 ## Komponen
 - **Layout**: `layouts/base.blade.php` (root + `<x-toast />`), `admin/layouts/app.blade.php`, `pengawas/layouts/app.blade.php`.
 - **Admin announcements**: `<x-admin::page-heading>`, `<x-admin::panel>`, `<x-admin::stat-card>`, `<x-admin::table>`, `<x-admin::form-field>`, `<x-admin::empty-state>` (dir `app/Http/...` → `resources/views/admin/components/`, registered `Blade::anonymousComponentPath(...,'admin')`).
 - **Pengawas**: `<x-pengawas::page-heading>`, `<x-pengawas::dapur-card>`, `<x-pengawas::foto-upload>`, `<x-pengawas::hasil-indikator>`, dll. (dir `pengawas/components/`, prefix `pengawas`).
 - **Umum**: `<x-navbar-web>` / `<x-navbar-app>` / `<x-navbar-guest>`, `<x-heroicon>`, `<x-status-badge>`, `<x-toast>`, `<x-google-map>`, `<x-kitchen-filter>`.
+- **Bersama lintas role (`x-ui::`)**: komponen yang sama dipakai beberapa role/unit hidup di `resources/views/components/ui/` dan dipanggil `<x-ui::nama>` (mis. `x-ui::form-error`); komponen khusus role tetap di `{role}/components/` dengan prefix role (`x-admin::*`, `x-pengawas::*`, `x-kepala-dapur::*`).
 - **Tombol daisyUI**: `btn btn-primary|btn-secondary|btn-ghost|btn-outline`; **input**: `input input-bordered|select select-bordered`; **badge**: `badge-success|warning|error|outline`; **card**: `card border border-[var(--color-border)] rounded-[14px] bg-base-100`; **progress**: `progress progress-primary`.
 
 ## Focus & aksesibilitas
@@ -30,7 +33,7 @@
 
 ## Anti-pattern (jangan lakukan)
 - Menambah font CDN baru.
-- Menulis warna hex bebas di Blade — pakai variabel `--color-*` atau kelas daisyUI.
+- Menulis warna hex bebas di Blade — pakai class semantik (`text-primary`, `bg-surface`, …) yang mengarah ke token di `app.css`.
 - Inline `<style>`/`<script>` besar di view (gunakan modul di `resources/js`).
 - CSS custom di luar `@theme` untuk warna yang sudah ada.
 
