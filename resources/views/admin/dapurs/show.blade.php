@@ -17,9 +17,7 @@
                 </p>
             </div>
             <div class="flex gap-2">
-                @if (auth()->user()->isAdmin())
-                    <a href="{{ route('admin.dapurs.edit', $dapur) }}" class="btn btn-secondary">Edit</a>
-                @endif
+                <a href="{{ route('admin.dapurs.edit', $dapur) }}" class="btn btn-secondary">Edit</a>
                 @php $prefix = strtok(Route::currentRouteName(), '.'); @endphp
                 <a href="{{ route($prefix.'.dapurs.index') }}" class="btn btn-secondary">Kembali</a>
             </div>

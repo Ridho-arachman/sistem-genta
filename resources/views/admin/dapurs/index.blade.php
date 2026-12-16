@@ -145,7 +145,7 @@
 
         <!-- Pagination -->
         <div class="px-4 py-4 border-t border-border" x-show="filteredDapurs.length > 0">
-            <x-admin::pagination :paginator="$dapurs->withQueryString()" label="dapur" />
+            <x-ui::pagination :paginator="$dapurs->withQueryString()" label="dapur" />
         </div>
 
     @else

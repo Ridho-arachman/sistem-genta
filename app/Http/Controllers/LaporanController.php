@@ -18,7 +18,6 @@ class LaporanController extends Controller
 {
     public function index(Request $request)
     {
-        $user = auth()->user();
         $query = Laporan::with(['dapur', 'createdBy'])->latest();
 
         if ($request->filled('search')) {
@@ -91,9 +90,9 @@ class LaporanController extends Controller
             'kecamatan' => $allKecamatanMap->flatten()->unique()->sort()->values(),
         ];
 
-        $prefix = $user->isPimpinan() ? 'pimpinan' : 'admin';
+        $prefix = $this->roleViewFolder();
 
-        return view('admin.laporan.index', compact('laporans', 'laporanRows', 'allKecamatanMap', 'filterOptions'))
+        return view("{$prefix}.laporan.index", compact('laporans', 'laporanRows', 'allKecamatanMap', 'filterOptions'))
             ->with('indexRoute', "{$prefix}.laporan.index")
             ->with('showRoute', "{$prefix}.laporan.show")
             ->with('exportRoute', "{$prefix}.laporan.export");
@@ -260,9 +259,9 @@ class LaporanController extends Controller
             return view('pengawas.laporan.show', compact('laporan'));
         }
 
-        $prefix = $user->isPimpinan() ? 'pimpinan' : 'admin';
+        $prefix = $this->roleViewFolder();
 
-        return view('admin.laporan.show', compact('laporan'))
+        return view("{$prefix}.laporan.show", compact('laporan'))
             ->with('indexRoute', "{$prefix}.laporan.index");
     }
 

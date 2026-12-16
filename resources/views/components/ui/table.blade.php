@@ -3,7 +3,7 @@
 {{--
     Shell tabel standar halaman admin (table w-full + thead opsional).
 
-    <x-admin-table>
+    <x-ui::table>
         <x-slot:head>
             <th>NAMA</th>
             <th>PERAN</th>

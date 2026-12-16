@@ -38,7 +38,7 @@
 <x-ui::panel class="overflow-hidden mb-6" flush x-data>
     @if ($cctvs->count() > 0)
         <div class="overflow-visible">
-            <x-admin::table>
+            <x-ui::table>
                 <x-slot:head>
                     <th class="min-w-[180px] max-w-[300px]">NAMA</th>
                     <th class="min-w-[160px] hidden lg:table-cell line-clamp-2 text-[13px]">DAPUR</th>
@@ -85,7 +85,7 @@
                     </td>
                 </tr>
                 @endforeach
-            </x-admin::table>
+            </x-ui::table>
         </div>
         <div class="px-4 py-4 border-t border-border">
             {{ $cctvs->links() }}

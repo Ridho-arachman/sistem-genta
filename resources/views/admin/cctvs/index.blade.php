@@ -4,10 +4,10 @@
 @php $prefix = strtok(Route::currentRouteName(), '.'); $cctvBase = url($prefix . '/cctvs'); $wilayahFilterAktif = request()->filled('kabupaten_kota') || request()->filled('kecamatan'); @endphp
 <x-ui::page-heading eyebrow="Genta · Monitoring CCTV" title="Monitoring CCTV" subtitle="Status perangkat dan pratinjau feed kamera">
     <x-slot:actions>
-        @php $exportPrefix = auth()->user()->isAdmin() ? 'admin' : (auth()->user()->isPimpinan() ? 'pimpinan' : null); @endphp
+        @php $exportPrefix = 'admin'; @endphp
         @if ($exportPrefix)
         <div class="dropdown dropdown-end">
-            <button class="btn {{ auth()->user()->isPimpinan() ? 'btn-primary' : 'btn-secondary' }} dropdown-toggle">
+            <button class="btn btn-secondary dropdown-toggle">
                 <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
                 <span>Export</span>
             </button>
@@ -27,21 +27,19 @@
             </ul>
         </div>
         @endif
-        @if (auth()->user()->isAdmin())
-            <a href="{{ route('admin.cctvs.create') }}" class="btn btn-primary">
-                <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
-                <span>Tambah CCTV</span>
-            </a>
-            <a href="{{ route('admin.cctvs.archive') }}"
-               class="btn btn-secondary">
-                <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
-                <span>Arsip CCTV</span>
-            </a>
-        @endif
+        <a href="{{ route('admin.cctvs.create') }}" class="btn btn-primary">
+            <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+            <span>Tambah CCTV</span>
+        </a>
+        <a href="{{ route('admin.cctvs.archive') }}"
+           class="btn btn-secondary">
+            <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+            <span>Arsip CCTV</span>
+        </a>
     </x-slot:actions>
 </x-ui::page-heading>
 
-<div x-data="cctvFilter(@js($cctvs), @js($kabupatenKotas), @js($kecamatans), '{{ $cctvBase }}', {{ auth()->user()->isAdmin() ? true : false }})">
+<div x-data="cctvFilter(@js($cctvs), @js($kabupatenKotas), @js($kecamatans), '{{ $cctvBase }}', true)">
     <x-ui::panel>
 
     <x-slot:head>
@@ -66,7 +64,6 @@
         </div>
 
         {{-- Filter wilayah dikirim via form GET (difilter di server); dapur & status tetap filter tampilan via Alpine --}}
-        @if (! auth()->user()->isKepalaDapur())
         <form method="GET" action="{{ url()->current() }}" class="px-4 py-3 border-b border-border grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="flex flex-col gap-1">
                 <label class="text-xs font-semibold text-text-muted uppercase" for="filterKabupaten">Kabupaten / Kota</label>
@@ -116,7 +113,6 @@
                 </select>
             </div>
         </form>
-        @endif
     </x-slot:head>
 
     <div class="px-4 py-4">
@@ -155,7 +151,6 @@
                             <div class="text-xs text-text-muted mt-1" x-text="cctv.section != null ? cctv.section : '-'"></div>
                         </div>
                         <div class="p-3 flex items-center justify-between gap-2">
-                            @if (auth()->user()->isAdmin())
                                 <div class="flex items-center gap-1">
                                     <a :href="prefix + '/' + cctv.id" class="btn btn-sm btn-outline">Lihat detail</a>
                                     <a :href="'{{ url($prefix . '/cctv-anomalies/create') }}' + '?cctv_id=' + cctv.id" class="btn btn-sm btn-error gap-1">
@@ -169,7 +164,6 @@
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1-1v3M4 7h16"></path></svg>
                                     </button>
                                 </div>
-                            @endif
                         </div>
                     </div>
                 </template>
@@ -184,14 +178,12 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
                     </div>
                 </x-slot:icon>
-                @if (auth()->user()->isAdmin())
                 <x-slot:action>
                     <a href="{{ route('admin.cctvs.create') }}" class="btn btn-primary inline-flex items-center gap-2">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
                         Tambah CCTV
                     </a>
                 </x-slot:action>
-                @endif
             </x-ui::empty-state>
         </template>
     </div>

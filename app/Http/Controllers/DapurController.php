@@ -83,8 +83,8 @@ class DapurController extends Controller
             ];
         }
 
-        // Pimpinan & kepala dapur memakai tampilan admin (read-only via guard tombol di view).
-        return view('admin.dapurs.index', compact('dapurs', 'dapurData', 'filterOptions', 'allKecamatanMap'));
+        // Pimpinan punya folder view sendiri; kepala dapur (fallback multi-dapur) tetap memakai tampilan admin.
+        return view($this->roleViewFolder().'.dapurs.index', compact('dapurs', 'dapurData', 'filterOptions', 'allKecamatanMap'));
     }
 
     public function create()
@@ -148,8 +148,8 @@ class DapurController extends Controller
             return view('kepala-dapur.dapurs.show', compact('dapur'));
         }
 
-        // Pimpinan: tampilan admin read-only (tombol tulis disembunyikan di view).
-        return view('admin.dapurs.show', compact('dapur'));
+        // Pimpinan punya folder view sendiri; admin memakai folder admin.
+        return view($this->roleViewFolder().'.dapurs.show', compact('dapur'));
     }
 
     public function edit(Dapur $dapur)

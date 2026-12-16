@@ -3,15 +3,17 @@
 use App\Models\Cctv;
 use App\Models\CctvAnomalyReport;
 use App\Models\Dapur;
+use App\Models\Laporan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
 /**
- * Halaman yang dibaca pimpinan/kepala-dapur memakai view admin yang sama,
- * jadi link & aksi di dalamnya harus memakai prefix rute aktif — bukan `admin.*`
- * yang hanya bisa dibuka role admin.
+ * Pimpinan punya folder view sendiri (resources/views/pimpinan/); kepala-dapur
+ * memakai view admin hanya untuk fallback daftar multi-dapur. Link & aksi di
+ * dalamnya harus memakai prefix rute aktif — bukan `admin.*` yang hanya bisa
+ * dibuka role admin.
  */
 function normalizeHtml(string $html): string
 {
@@ -177,4 +179,28 @@ test('admin dashboard still shows Sistem section and Pengaturan menu', function 
     expect($response->getContent())
         ->toContain('>Sistem<')
         ->toContain('Pengaturan');
+});
+
+test('menu pimpinan dirender dari folder view pimpinan, bukan admin', function () {
+    $dapur = Dapur::factory()->create();
+    $cctv = Cctv::factory()->create(['dapur_id' => $dapur->id]);
+    $anomaly = CctvAnomalyReport::factory()->create(['cctv_id' => $cctv->id]);
+    $laporan = Laporan::factory()->create(['dapur_id' => $dapur->id]);
+    $pimpinan = User::factory()->pimpinan()->create();
+
+    $expected = [
+        'pimpinan.dapurs.index' => 'pimpinan.dapurs.index',
+        'pimpinan.dapurs.show' => ['pimpinan.dapurs.show', ['dapur' => $dapur]],
+        'pimpinan.cctvs.index' => 'pimpinan.cctvs.index',
+        'pimpinan.cctvs.show' => ['pimpinan.cctvs.show', ['cctv' => $cctv]],
+        'pimpinan.laporan.index' => 'pimpinan.laporan.index',
+        'pimpinan.laporan.show' => ['pimpinan.laporan.show', ['laporan' => $laporan]],
+        'pimpinan.cctv-anomalies.index' => 'pimpinan.cctv-anomalies.index',
+        'pimpinan.cctv-anomalies.show' => ['pimpinan.cctv-anomalies.show', ['anomaly' => $anomaly]],
+    ];
+
+    foreach ($expected as $route => $view) {
+        [$viewName, $params] = is_array($view) ? [$view[0], $view[1]] : [$view, []];
+        $this->actingAs($pimpinan)->get(route($route, $params))->assertOk()->assertViewIs($viewName);
+    }
 });

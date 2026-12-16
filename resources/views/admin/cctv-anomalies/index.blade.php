@@ -4,7 +4,6 @@
 @php $prefix = strtok(Route::currentRouteName(), '.'); @endphp
 <x-ui::page-heading eyebrow="Genta · Monitoring CCTV" title="Monitoring CCTV" subtitle="Status perangkat dan pratinjau feed kamera">
     <x-slot:actions>
-        @if (auth()->user()->isAdmin() || auth()->user()->isPimpinan())
         <div class="dropdown dropdown-end">
             <button class="btn btn-secondary dropdown-toggle">
                 <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
@@ -25,13 +24,10 @@
                 </li>
             </ul>
         </div>
-        @endif
-        @if (auth()->user()->isAdmin())
         <a href="{{ route($prefix.'.cctv-anomalies.create') }}" class="btn btn-primary">
             <svg class="w-5 h-5 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
             Buat Laporan
         </a>
-        @endif
     </x-slot:actions>
 </x-ui::page-heading>
 
@@ -93,7 +89,7 @@
     <div class="px-4 py-4">
         <template x-if="filteredAnomalies.length > 0">
             <div class="overflow-x-auto">
-                <x-admin::table>
+                <x-ui::table>
                     <x-slot:head>
                         <th>Tanggal</th>
                         <th>CCTV</th>
@@ -113,7 +109,7 @@
                             <td x-text="a.admin.name"></td>
                         </tr>
                     </template>
-                </x-admin::table>
+                </x-ui::table>
             </div>
         </template>
         <template x-if="filteredAnomalies.length === 0">
@@ -121,11 +117,9 @@
                 <x-slot:icon>
                     <svg class="w-16 h-16 mx-auto text-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                 </x-slot:icon>
-                @if (auth()->user()->isAdmin())
                 <x-slot:action>
                     <a href="{{ route($prefix.'.cctv-anomalies.create') }}" class="btn btn-primary inline-block">Buat Laporan Pertama</a>
                 </x-slot:action>
-                @endif
             </x-ui::empty-state>
         </template>
     </div>
