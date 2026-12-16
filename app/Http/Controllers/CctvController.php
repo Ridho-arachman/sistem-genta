@@ -38,7 +38,7 @@ class CctvController extends Controller
             ->pluck('kecamatan', 'kecamatan')
             ->sort();
 
-        // Query CCTV accessible (filtering di sisi client via Alpine untuk admin/pimpinan).
+        // Query CCTV accessible (pencarian, status, dan dapur tetap difilter di client via Alpine).
         $query = Cctv::with('dapur')->whereIn('dapur_id', $dapurIds)
             ->orderBy('dapur_id')->orderBy('camera_number');
 
@@ -48,6 +48,13 @@ class CctvController extends Controller
             $cctvs = $query->paginate(2)->withQueryString();
 
             return view('kepala-dapur.cctvs.index', compact('cctvs', 'dapurIds'));
+        }
+
+        // Filter wilayah (admin & pimpinan); tiap field dikirim terpisah via query string.
+        if ($user->isAdmin() || $user->isPimpinan()) {
+            $query->when(request()->filled('provinsi'), fn ($q) => $q->whereHas('dapur', fn ($d) => $d->where('provinsi', request('provinsi'))));
+            $query->when(request()->filled('kabupaten_kota'), fn ($q) => $q->whereHas('dapur', fn ($d) => $d->where('kabupaten_kota', request('kabupaten_kota'))));
+            $query->when(request()->filled('kecamatan'), fn ($q) => $q->whereHas('dapur', fn ($d) => $d->where('kecamatan', request('kecamatan'))));
         }
 
         $cctvs = $query->get();

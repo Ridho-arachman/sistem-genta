@@ -53,6 +53,20 @@ test('admin cctv index filter by status', function () {
         ->assertSee('status=offline', false);
 });
 
+test('filter wilayah cctv berjalan di server', function () {
+    $serang = Dapur::factory()->create(['provinsi' => 'Banten', 'kabupaten_kota' => 'Kota Serang', 'kecamatan' => 'Curug']);
+    $cilegon = Dapur::factory()->create(['provinsi' => 'Banten', 'kabupaten_kota' => 'Kota Cilegon', 'kecamatan' => 'Citangkil']);
+
+    Cctv::factory()->create(['dapur_id' => $serang->id, 'nama' => 'Kamera Serang']);
+    Cctv::factory()->create(['dapur_id' => $cilegon->id, 'nama' => 'Kamera Cilegon']);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.cctvs.index', ['kabupaten_kota' => 'Kota Serang']))
+        ->assertOk()
+        ->assertSee('Kamera Serang')
+        ->assertDontSee('Kamera Cilegon');
+});
+
 test('admin can create cctv', function () {
     Queue::fake();
 

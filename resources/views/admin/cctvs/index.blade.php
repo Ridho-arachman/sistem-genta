@@ -1,7 +1,7 @@
 @extends('admin.layouts.app', ['pageTitle' => 'Monitoring CCTV'])
 
 @section('page_content')
-@php $prefix = strtok(Route::currentRouteName(), '.'); $cctvBase = url($prefix . '/cctvs'); @endphp
+@php $prefix = strtok(Route::currentRouteName(), '.'); $cctvBase = url($prefix . '/cctvs'); $wilayahFilterAktif = request()->filled('kabupaten_kota') || request()->filled('kecamatan'); @endphp
 <x-ui::page-heading eyebrow="Genta · Monitoring CCTV" title="Monitoring CCTV" subtitle="Status perangkat dan pratinjau feed kamera">
     <x-slot:actions>
         @php $exportPrefix = auth()->user()->isAdmin() ? 'admin' : (auth()->user()->isPimpinan() ? 'pimpinan' : null); @endphp
@@ -58,29 +58,32 @@
                            x-model="search"
                            @input="resetPage">
                 </div>
+                @if ($wilayahFilterAktif)
+                <a href="{{ url()->current() }}" class="btn btn-secondary whitespace-nowrap">Hapus filter</a>
+                @endif
                 <button type="button" @click="resetFilters" class="btn btn-secondary whitespace-nowrap">Reset</button>
             </div>
         </div>
 
-        {{-- Filter Wilayah (hanya admin: controller hanya memfilter untuk admin) --}}
+        {{-- Filter wilayah dikirim via form GET (difilter di server); dapur & status tetap filter tampilan via Alpine --}}
         @if (! auth()->user()->isKepalaDapur())
-        <form novalidate class="px-4 py-3 border-b border-border grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" @submit.prevent="resetPage">
+        <form method="GET" action="{{ url()->current() }}" class="px-4 py-3 border-b border-border grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="flex flex-col gap-1">
-                <label class="text-xs font-semibold text-text-muted uppercase">Kabupaten / Kota</label>
-                <select x-model="filter.kabupaten_kota" @change="resetPage" class="select select-bordered text-sm w-full">
+                <label class="text-xs font-semibold text-text-muted uppercase" for="filterKabupaten">Kabupaten / Kota</label>
+                <select id="filterKabupaten" name="kabupaten_kota" @change="$el.form.submit()" class="select select-bordered text-sm w-full">
                     <option value="">Semua Kabupaten/Kota</option>
-                    <template x-for="kab in kabupatenOptions" :key="kab">
-                        <option :value="kab" x-text="kab"></option>
-                    </template>
+                    @foreach ($kabupatenKotas as $kab)
+                        <option value="{{ $kab }}" @selected(request()->query('kabupaten_kota') === $kab)>{{ $kab }}</option>
+                    @endforeach
                 </select>
             </div>
             <div class="flex flex-col gap-1">
-                <label class="text-xs font-semibold text-text-muted uppercase">Kecamatan</label>
-                <select x-model="filter.kecamatan" @change="resetPage" class="select select-bordered text-sm w-full" :disabled="!filter.kabupaten_kota" :class="{ 'opacity-50 cursor-not-allowed': !filter.kabupaten_kota }">
+                <label class="text-xs font-semibold text-text-muted uppercase" for="filterKecamatan">Kecamatan</label>
+                <select id="filterKecamatan" name="kecamatan" @change="$el.form.submit()" class="select select-bordered text-sm w-full">
                     <option value="">Semua Kecamatan</option>
-                    <template x-for="kec in kecamatanOptions" :key="kec">
-                        <option :value="kec" x-text="kec"></option>
-                    </template>
+                    @foreach ($kecamatans as $kec)
+                        <option value="{{ $kec }}" @selected(request()->query('kecamatan') === $kec)>{{ $kec }}</option>
+                    @endforeach
                 </select>
             </div>
             <div class="flex flex-col gap-1">
