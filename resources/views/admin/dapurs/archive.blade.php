@@ -69,7 +69,7 @@
     <x-ui::panel class="overflow-hidden mb-6" flush>
         @if ($dapurs->count() > 0)
             <div class="overflow-visible">
-                <x-admin::table>
+                <x-ui::table>
                     <x-slot:head>
                         <th class="min-w-[180px] max-w-[300px]">NAMA</th>
                         <th class="min-w-[160px] hidden lg:table-cell line-clamp-2 text-[13px]">ALAMAT</th>
@@ -100,7 +100,7 @@
                             </td>
                         </tr>
                     </template>
-                </x-admin::table>
+                </x-ui::table>
             </div>
 
             <template x-if="filteredDapurs.length === 0">

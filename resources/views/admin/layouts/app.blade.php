@@ -11,13 +11,11 @@
         || request()->cookie('capacitor_app') === '1';
     $brandSubText = match (true) {
         $isApp && $user->isKepalaDapur() => 'KEPALA DAPUR',
-        $user->isPimpinan() => 'PIMPINAN',
         default => 'ADMIN PANEL',
     };
     // Menu per peran dibaca dari config/navigation.php.
     $menuItems = match (true) {
         $user->isAdmin() => config('navigation.admin'),
-        $user->isPimpinan() => config('navigation.pimpinan'),
         $user->isKepalaDapur() => config('navigation.kepala_dapur'),
         default => [],
     };

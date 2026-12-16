@@ -81,7 +81,7 @@
 
 <x-ui::panel>
     @if ($users->count() > 0)
-        <x-admin::table>
+        <x-ui::table>
                 <x-slot:head>
                     <th class="min-w-[180px] max-w-[300px]">NAMA</th>
                     <th class="min-w-[100px] max-w-[140px]">PERAN</th>
@@ -134,9 +134,9 @@
                         </td>
                     </tr>
                     @endforeach
-            </x-admin::table>
+            </x-ui::table>
         <div class="px-4 py-4 border-t border-border">
-            <x-admin::pagination :paginator="$users" label="user" />
+            <x-ui::pagination :paginator="$users" label="user" />
         </div>
     @else
         <x-ui::empty-state title="Tidak Ada User" message="Belum ada user yang terdaftar">

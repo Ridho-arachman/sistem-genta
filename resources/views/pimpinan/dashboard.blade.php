@@ -1,4 +1,4 @@
-@extends('admin.layouts.app', ['pageTitle' => 'Dashboard Pimpinan'])
+@extends('pimpinan.layouts.app', ['pageTitle' => 'Dashboard Pimpinan'])
 
 @section('page_content')
 <x-ui::page-heading eyebrow="Genta · Admin Panel" title="Dashboard Pimpinan" subtitle="Ringkasan kondisi seluruh dapur pangan · {{ now()->translatedFormat('l, d F Y') }}" />

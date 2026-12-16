@@ -59,7 +59,7 @@ class CctvController extends Controller
 
         $cctvs = $query->get();
 
-        return view('admin.cctvs.index', compact('cctvs', 'kabupatenKotas', 'kecamatans', 'provinsi'));
+        return view($this->roleViewFolder().'.cctvs.index', compact('cctvs', 'kabupatenKotas', 'kecamatans', 'provinsi'));
     }
 
     public function create()
@@ -126,7 +126,7 @@ class CctvController extends Controller
             return view('kepala-dapur.cctvs.show', compact('cctv'));
         }
 
-        return view('admin.cctvs.show', compact('cctv'));
+        return view($this->roleViewFolder().'.cctvs.show', compact('cctv'));
     }
 
     public function edit(Cctv $cctv)

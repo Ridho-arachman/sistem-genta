@@ -129,7 +129,7 @@ class CctvAnomalyReportController extends Controller
         $kabupatenKotas = collect(config('banten.kabupaten_kota'))->sort()->values();
         $kecamatans = config('banten.kecamatan') ?? [];
 
-        return view('admin.cctv-anomalies.index', compact('anomalies', 'cctvs', 'kabupatenKotas', 'kecamatans'));
+        return view($this->roleViewFolder().'.cctv-anomalies.index', compact('anomalies', 'cctvs', 'kabupatenKotas', 'kecamatans'));
     }
 
     public function show(string $cctv_anomaly)
@@ -138,7 +138,7 @@ class CctvAnomalyReportController extends Controller
 
         $this->authorize('view', $anomaly);
 
-        return view('admin.cctv-anomalies.show', compact('anomaly'));
+        return view($this->roleViewFolder().'.cctv-anomalies.show', compact('anomaly'));
     }
 
     // Export for admin/pimpinan

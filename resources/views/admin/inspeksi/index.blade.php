@@ -48,7 +48,7 @@
 
     @if ($laporans->count())
         <div class="overflow-x-auto">
-            <x-admin::table>
+            <x-ui::table>
                 <x-slot:head>
                     <th>TANGGAL</th>
                     <th>DAPUR</th>
@@ -80,7 +80,7 @@
                         </td>
                     </tr>
                 @endforeach
-            </x-admin::table>
+            </x-ui::table>
         </div>
         <div class="px-4 py-4 border-t border-border">
             {{ $laporans->links() }}

@@ -5,7 +5,7 @@
 <x-ui::page-heading eyebrow="Genta · Admin Panel" title="Laporan Pengawasan" subtitle="Rekap inspeksi dan tindak lanjut">
     <x-slot:actions>
         <div class="dropdown dropdown-end">
-            <button class="btn {{ auth()->user()->isPimpinan() ? 'btn-primary' : 'btn-secondary' }} dropdown-toggle">
+            <button class="btn btn-secondary dropdown-toggle">
                 <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
                 <span>Export</span>
             </button>
@@ -54,8 +54,7 @@
 
     {{-- Filter Form (server-side, GET, auto-submit on change) --}}
     <form novalidate id="filterForm" x-ref="filterForm" method="GET" action="{{ route($indexRoute) }}" class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end mb-4 pb-4 border-b border-border">
-        {{-- Wilayah Filter (admin only) --}}
-        @if (auth()->user()->isAdmin())
+        {{-- Wilayah Filter --}}
         <div class="flex flex-col gap-1.5">
             <label class="text-xs font-semibold text-text-muted uppercase">Provinsi</label>
             <div class="relative">
@@ -87,7 +86,6 @@
                 </template>
             </select>
         </div>
-        @endif
 
         <div class="flex flex-col gap-1.5">
             <label class="text-xs font-semibold text-text-muted uppercase">Status</label>
@@ -118,7 +116,7 @@
 
     {{-- Laporan Table --}}
     <div class="overflow-x-auto">
-        <x-admin::table>
+        <x-ui::table>
             <x-slot:head>
                 <th>TANGGAL</th>
                 <th>LOKASI</th>
@@ -145,11 +143,11 @@
                     <td colspan="5" class="text-center py-8 text-text-muted">Tidak ada data yang cocok</td>
                 </tr>
             @endif
-        </x-admin::table>
+        </x-ui::table>
     </div>
 
     {{-- Pagination --}}
-    <x-admin::pagination :paginator="$laporans" label="laporan" />
+    <x-ui::pagination :paginator="$laporans" label="laporan" />
 </x-ui::panel>
 </div>
 @endsection
