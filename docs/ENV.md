@@ -3,7 +3,7 @@
 **Status**: aktif · 2026-11-23 · sumber: `.env.example`, `config/*.php`
 
 ## Wajib di-set produksi (jangan isi di sini)
-`APP_KEY`, `DB_PASSWORD`, `CCTV_FFPROBE` (kalau bukan `ffprobe` di PATH), `CCTV_MEDIAMTX_PASS` (kalau API terproteksi).
+`APP_KEY`, `DB_PASSWORD`, `CCTV_FFPROBE` (kalau bukan `ffprobe` di PATH), `CCTV_MEDIAMTX_USER`/`CCTV_MEDIAMTX_PASS` (auth Control API dari container), `CCTV_WEBHOOK_TOKEN` (webhook MediaMTX).
 
 ## Aplikasi
 | Key | Contoh/default | Fungsi |
@@ -23,7 +23,8 @@
 |---|---|---|
 | `CCTV_HLS_BASE` | (kosong) | Base URL HLS, mis. `http://10.x.x.x:8888`. Kosong = preview kamera tidak tampil (`stream_url` = null) |
 | `CCTV_MEDIAMTX_API` | (kosong) | Control API MediaMTX, mis. `http://10.x.x.x:9997`. Kosong = sinkronisasi path dinonaktifkan |
-| `CCTV_MEDIAMTX_USER` / `_PASS` | (kosong) | Basic auth API (kosong = tanpa auth; set di produksi) |
+| `CCTV_MEDIAMTX_USER` / `_PASS` | (kosong) | Basic auth API + kredensial `authInternalUsers` MediaMTX. Di Docker dev WAJIB diisi (dirender entrypoint image `mediamtx`; default MediaMTX 1.21.x loopback-only = 401 dari container app). Kosong = API fail-closed |
+| `CCTV_WEBHOOK_TOKEN` | (kosong) | Token shared webhook MediaMTX (hook `runOnAvailable`/`runOnUnavailable` → endpoint internal `/internal/cctv/mediamtx-events`). Nilai acak, mis. `openssl rand -hex 32`. Kosong = endpoint menolak semua event |
 | `CCTV_MEDIAMTX_RTSP` | `rtsp://127.0.0.1:8554` | alamat RTSP MediaMTX untuk path turunan (kamera dengan RTSP URL sama) |
 | `CCTV_WEBRTC_BASE` | `http://127.0.0.1:8889` | Base URL WebRTC/WHEP media server (kosong = pemutar hanya HLS) |
 | `CCTV_PROBE_TIMEOUT` | `8` | timeout ffprobe (detik) per kamera |
@@ -38,7 +39,7 @@
 - Aturan env terpisah: jalur lokal memakai `.env`; Docker dev memakai `.env.dev` (lokal, tidak di-commit — salin dari `.env.dev.example` lalu isi `APP_KEY`), produksi menyusul memakai `.env.prod`. Semua perintah `docker compose` wajib memakai `--env-file .env.dev`.
 - `.env.example` tidak boleh berisi nilai rahasia.
 - Perubahan key produksi lewat environment manager / CI secrets, bukan edit manual di server produksi (kecuali darurat).
-- `phpunit.xml` memaksa `CCTV_HLS_BASE=""` dan `CCTV_MEDIAMTX_API=""` (test hermetic).
+- `phpunit.xml` memaksa `CCTV_HLS_BASE=""`, `CCTV_MEDIAMTX_API=""`, dan `CCTV_WEBHOOK_TOKEN=""` (test hermetic).
 - Device API mobile menggunakan `APP_URL` sebagai base; tidak ada variabel `API_BASE_URL` terpisah.
 
 ---
@@ -57,7 +58,8 @@ Konfigurasi utama berada di `.env`. Variabel yang perlu diperhatikan:
 | `FCM_SERVER_KEY` | Server key Firebase Cloud Messaging untuk push notification (wakili variabel yang dibaca `FcmService`) |
 | `CCTV_HLS_BASE` | Base URL HLS media server (kosong = preview kamera tidak tampil) |
 | `CCTV_HLS_BASE_INTERNAL` | Base URL HLS untuk health check dari dalam container queue (Docker dev: `http://mediamtx:8888`); kosong = fallback ke `CCTV_HLS_BASE` |
-| `CCTV_MEDIAMTX_API`, `CCTV_MEDIAMTX_USER`, `CCTV_MEDIAMTX_PASS` | Control API MediaMTX dan kredensialnya (kosong = sinkronisasi path nonaktif); Docker dev memakai `http://mediamtx:9997` (ada di `.env.dev`), jalur tanpa Docker pakai `http://127.0.0.1:9997` |
+| `CCTV_MEDIAMTX_API`, `CCTV_MEDIAMTX_USER`, `CCTV_MEDIAMTX_PASS` | Control API MediaMTX dan kredensialnya (kosong = sinkronisasi path nonaktif); Docker dev memakai `http://mediamtx:9997` (ada di `.env.dev`), jalur tanpa Docker pakai `http://127.0.0.1:9997`. Kredensial juga dirender entrypoint image `mediamtx` ke `authInternalUsers` (issue #151) — Docker dev wajib diisi |
+| `CCTV_WEBHOOK_TOKEN` | Token shared webhook MediaMTX: hook `runOnAvailable`/`runOnUnavailable` di container MediaMTX mengirim event ke endpoint internal app (issue #151). Kosong = endpoint menolak semua event |
 | `CCTV_MEDIAMTX_RTSP` | Alamat RTSP MediaMTX untuk path turunan (kamera dengan RTSP URL sama) |
 | `CCTV_WEBRTC_BASE` | Base URL WebRTC/WHEP media server (kosong = pemutar hanya HLS) |
 | `CCTV_PROBE_TIMEOUT` | Batas waktu probe ffprobe per kamera (detik) |
