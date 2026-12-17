@@ -115,18 +115,32 @@ services:
           memory: 256M
 
   # MediaMTX masih dipakai saat dev (sinkronisasi path + preview HLS/WHEP CCTV).
+  # Image custom (issue #151): alpine + curl agar hook runOnAvailable/
+  # runOnUnavailable bisa mengirim webhook (image resmi tanpa shell/curl);
+  # entrypoint merender kredensial API dari env ke template mediamtx.yml.
   mediamtx:
-    image: bluenviron/mediamtx:1.21.4
+    build:
+      context: .
+      dockerfile: docker/mediamtx/Dockerfile
     command: /mediamtx.yml
+    # Kredensial Control API + token webhook dari .env.dev (interpolasi
+    # --env-file compose) — tidak di-hardcode di yml/kode (issue #151).
+    environment:
+      CCTV_MEDIAMTX_USER: ${CCTV_MEDIAMTX_USER:-}
+      CCTV_MEDIAMTX_PASS: ${CCTV_MEDIAMTX_PASS:-}
+      CCTV_WEBHOOK_TOKEN: ${CCTV_WEBHOOK_TOKEN:-}
     volumes:
       - ./mediamtx.yml:/mediamtx.yml:ro
     ports:
       - "8554:8554"
       - "8888:8888"
       - "8889:8889"
-      - "9997:9997"
       - "8189:8189/udp"
       - "8890:8890/udp"
+      # Port Control API (9997) sengaja TIDAK dipublikasikan ke host: akses
+      # dibatasi ke jaringan container (issue #151). Debug dari container app:
+      # docker compose exec app curl -u "$CCTV_MEDIAMTX_USER:$CCTV_MEDIAMTX_PASS" \
+      #   http://mediamtx:9997/v3/paths/list
     restart: unless-stopped
     logging:
       driver: json-file
