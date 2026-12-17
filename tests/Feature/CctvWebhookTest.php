@@ -1,8 +1,11 @@
 <?php
 
+use App\Jobs\CctvWebhookEventJob;
+use Illuminate\Support\Facades\Queue;
+
 // Endpoint internal webhook MediaMTX (issue #151): verifikasi token shared,
 // pencatatan event, dan penolakan fail-closed. Tanpa akses DB — tidak perlu
-// RefreshDatabase (handler tidak menyentuh database; session driver array).
+// RefreshDatabase (handler tidak menyentuh database; job state di-fake).
 
 function cctvWebhookLogPath(): string
 {
@@ -52,7 +55,9 @@ test('webhook menolak semua event saat token tidak dikonfigurasi (fail closed)',
     expect(file_exists(cctvWebhookLogPath()))->toBeFalse();
 });
 
-test('webhook mencatat event valid dan merespons 204', function () {
+test('webhook mencatat event valid, dispatch job state, dan merespons 204', function () {
+    Queue::fake();
+
     $this->post('/internal/cctv/mediamtx-events', [
         'event' => 'available',
         'path' => '01J5TESTPATH',
@@ -70,9 +75,14 @@ test('webhook mencatat event valid dan merespons 204', function () {
         ->toContain('01J5TESTPATH')
         ->toContain('available')
         ->toContain('rtspSession');
+
+    // State machine dijalankan sebagai job (issue #153) supaya endpoint ringan.
+    Queue::assertPushed(CctvWebhookEventJob::class, fn ($job) => $job->path === '01J5TESTPATH' && $job->event === 'available');
 });
 
 test('webhook mencatat event unavailable tanpa info sumber', function () {
+    Queue::fake();
+
     $this->post('/internal/cctv/mediamtx-events', [
         'event' => 'unavailable',
         'path' => '01J5TESTPATH',
@@ -82,6 +92,8 @@ test('webhook mencatat event unavailable tanpa info sumber', function () {
     ])->assertNoContent();
 
     expect(file_get_contents(cctvWebhookLogPath()))->toContain('unavailable');
+
+    Queue::assertPushed(CctvWebhookEventJob::class, fn ($job) => $job->path === '01J5TESTPATH' && $job->event === 'unavailable');
 });
 
 test('webhook menolak payload dengan event di luar known event', function () {

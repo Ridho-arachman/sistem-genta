@@ -1,9 +1,10 @@
 <?php
 
-use App\Jobs\CctvHealthCheckJob;
+use App\Jobs\CctvProbeJob;
 use App\Models\Cctv;
 use App\Models\Dapur;
 use App\Models\User;
+use App\Services\CctvStatusService;
 use App\Services\MediaMtxClient;
 use App\Services\RtspProbe;
 use Illuminate\Database\QueryException;
@@ -86,8 +87,8 @@ test('admin can create cctv', function () {
         'status' => 'online',
     ]);
 
-    Queue::assertPushed(CctvHealthCheckJob::class, function ($job) {
-        return $job->cctvId !== null;
+    Queue::assertPushed(CctvProbeJob::class, function ($job) {
+        return count($job->cctvIds) === 1 && $job->warm === true;
     });
 });
 
@@ -163,7 +164,7 @@ test('user can update cctv', function () {
     ]);
 });
 
-test('updating cctv schedules an immediate health check', function () {
+test('updating cctv schedules an immediate probe check', function () {
     Queue::fake();
 
     $cctv = Cctv::factory()->create(['dapur_id' => $this->dapur->id, 'status' => 'offline']);
@@ -177,10 +178,9 @@ test('updating cctv schedules an immediate health check', function () {
         ])
         ->assertRedirect(route('admin.cctvs.index'));
 
-    // Badge tak perlu menunggu jadwal lima menit berikutnya.
-    Queue::assertPushed(CctvHealthCheckJob::class, function ($job) use ($cctv) {
-        return $job->dapurId === (string) $this->dapur->id
-            && $job->cctvId === (string) $cctv->id;
+    // Badge tak perlu menunggu jadwal rekonsiliasi berikutnya.
+    Queue::assertPushed(CctvProbeJob::class, function ($job) use ($cctv) {
+        return $job->cctvIds === [(string) $cctv->id] && $job->warm === true;
     });
 });
 
@@ -203,8 +203,8 @@ test('health check setelah simpan url baru menunggu playlist hls sebelum menanda
         'status' => 'offline',
     ]);
 
-    (new CctvHealthCheckJob($cctv->dapur_id, $cctv->id))
-        ->handle(app(RtspProbe::class), app(MediaMtxClient::class));
+    (new CctvProbeJob([$cctv->id], true))
+        ->handle(app(MediaMtxClient::class), app(RtspProbe::class), app(CctvStatusService::class));
 
     expect($cctv->fresh()->status)->toBe('online')
         ->and($cctv->fresh()->last_checked_at)->not->toBeNull();
