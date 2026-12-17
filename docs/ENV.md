@@ -29,6 +29,12 @@
 | `CCTV_WEBRTC_BASE` | `http://127.0.0.1:8889` | Base URL WebRTC/WHEP media server (kosong = pemutar hanya HLS) |
 | `CCTV_PROBE_TIMEOUT` | `8` | timeout ffprobe (detik) per kamera |
 | `CCTV_FFPROBE` | `ffprobe` | path/nama binary ffprobe |
+| `CCTV_RECONCILE_EVERY_MINUTES` | `2` | cadence `cctv:reconcile` (menit; SLA deteksi 2-5, issue #153) |
+| `CCTV_REREGISTER_CHUNK` | `200` | batas re-register path hilang per siklus (~22 ms/path) |
+| `CCTV_PROBE_CHUNK` | `50` | ukuran chunk job probe (probe paralel via Http::pool di dalam job) |
+| `CCTV_FAILURE_THRESHOLD` | `3` | strike kegagalan berurutan sebelum status `offline` |
+| `CCTV_RECOVERY_THRESHOLD` | `1` | strike kesuksesan berurutan sebelum pulih ke `online` |
+| `CCTV_ALERT_COOLDOWN_MINUTES` | `5` | cooldown alert FCM per kamera (jendela unique `CctvAlertJob`) |
 
 ## Mail / integrasi
 `MAIL_MAILER=log` (dev), `MAIL_*`, `AWS_*` (tidak dipakai saat ini), `VITE_APP_NAME`.
@@ -61,6 +67,9 @@ Konfigurasi utama berada di `.env`. Variabel yang perlu diperhatikan:
 | `CCTV_MEDIAMTX_API`, `CCTV_MEDIAMTX_USER`, `CCTV_MEDIAMTX_PASS` | Control API MediaMTX dan kredensialnya (kosong = sinkronisasi path nonaktif); Docker dev memakai `http://mediamtx:9997` (ada di `.env.dev`), jalur tanpa Docker pakai `http://127.0.0.1:9997`. Kredensial juga dirender entrypoint image `mediamtx` ke `authInternalUsers` (issue #151) — Docker dev wajib diisi |
 | `CCTV_WEBHOOK_TOKEN` | Token shared webhook MediaMTX: hook `runOnAvailable`/`runOnUnavailable` di container MediaMTX mengirim event ke endpoint internal app (issue #151). Kosong = endpoint menolak semua event |
 | `CCTV_MEDIAMTX_RTSP` | Alamat RTSP MediaMTX untuk path turunan (kamera dengan RTSP URL sama) |
+| `CCTV_RECONCILE_EVERY_MINUTES` | Cadence rekonsiliasi `cctv:reconcile` dalam menit (default `2`; SLA deteksi kamera mati 2-5 menit, issue #153) |
+| `CCTV_REREGISTER_CHUNK` / `CCTV_PROBE_CHUNK` | Budget re-register path hilang per siklus (default `200`) dan ukuran chunk job probe (default `50`) |
+| `CCTV_FAILURE_THRESHOLD` / `CCTV_RECOVERY_THRESHOLD` / `CCTV_ALERT_COOLDOWN_MINUTES` | State machine flapping: strike gagal → `offline` (default `3`), strike sukses → `online` (default `1`), cooldown alert FCM per kamera menit (default `5`) |
 | `CCTV_WEBRTC_BASE` | Base URL WebRTC/WHEP media server (kosong = pemutar hanya HLS) |
 | `CCTV_PROBE_TIMEOUT` | Batas waktu probe ffprobe per kamera (detik) |
 | `CCTV_FFPROBE` | Nama/path binary ffprobe (kosongkan saja bila `ffprobe` sudah ada di PATH) |
