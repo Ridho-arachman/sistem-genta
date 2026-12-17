@@ -18,7 +18,7 @@ Aturan env terpisah: jalur **lokal tanpa Docker** memakai `.env` (kalau belum ad
 
 ### Dev lokal (tanpa Docker)
 
-Prasyarat: PHP 8.5 beserta ekstensi Laravel, Composer 2, Node.js 20+, PostgreSQL, dan MediaMTX. Nilai `.env`: `DB_CONNECTION=pgsql`, `CCTV_HLS_BASE=http://127.0.0.1:8888`, `CCTV_MEDIAMTX_API=http://127.0.0.1:9997`.
+Prasyarat: PHP 8.5 beserta ekstensi Laravel, Composer 2, Node.js 20+, PostgreSQL, dan MediaMTX. Nilai `.env`: `DB_CONNECTION=pgsql`, `CCTV_HLS_BASE=http://127.0.0.1:8888`, `CCTV_MEDIAMTX_API=http://127.0.0.1:9997`. Control API dari `127.0.0.1` jalan tanpa kredensial (entri default loopback MediaMTX); webhook hook `runOnAvailable`/`runOnUnavailable` tidak terkirim di mode ini (hostname `app` hanya resolvable di jaringan Docker) — hanya log noise, fitur webhook ranah Docker dev (issue #151).
 
 Pakai **empat terminal terpisah**:
 
@@ -66,7 +66,13 @@ php artisan test --compact
 
 Ketik `exit` untuk keluar. `db:seed` mengisi data demo dan aman diulang. Health check `app` otomatis memukul `/up` dan `depends_on` menunggu `postgres` `service_healthy`.
 
-Service yang ikut jalan: `app` (`:8000`), `postgres`, `vite` (`:5173` — hot reload CSS/JS), dan `mediamtx` (`:8554`, `:8888`, `:8889`, `:9997`); cek Control API dengan `curl http://127.0.0.1:9997/v3/paths/list`.
+Service yang ikut jalan: `app` (`:8000`), `postgres`, `vite` (`:5173` — hot reload CSS/JS), dan `mediamtx` (`:8554`, `:8888`, `:8889`). Port Control API (9997) **tidak** dipublikasikan ke host (issue #151 — akses dibatasi ke jaringan container); cek API dari dalam container app:
+
+```bash
+docker compose exec app curl -s -u "$CCTV_MEDIAMTX_USER:$CCTV_MEDIAMTX_PASS" http://mediamtx:9997/v3/paths/list
+```
+
+Service `mediamtx` memakai **image custom** (`docker/mediamtx/Dockerfile`): alpine + curl agar hook `runOnAvailable`/`runOnUnavailable` bisa mengirim webhook ke endpoint internal app (image resmi MediaMTX tidak punya shell/curl). Entrypoint-nya merender `mediamtx.yml` (template) dengan kredensial dari env — isi `CCTV_MEDIAMTX_USER`, `CCTV_MEDIAMTX_PASS`, dan `CCTV_WEBHOOK_TOKEN` di `.env.dev` (contoh di `.env.dev.example`; token acak: `openssl rand -hex 32`). Event webhook tercatat di log app (`docker compose logs app | grep -i webhook`).
 
 Hot reload: source repo di-bind-mount ke `/app` (dengan volume anonim untuk `/app/vendor`, `/app/node_modules`, `/app/public/build` supaya dependency hasil build image tidak tertimpa folder host), jadi ubah PHP/Blade langsung termuat. CSS/JS memakai **Vite dev server** yang sudah jalan otomatis sebagai service `vite` (hot reload aktif terus selama sesi dev); distop-nya dengan `docker compose stop vite`, dan aplikasi otomatis kembali memakai aset build statis di `public/build`.
 

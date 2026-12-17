@@ -1,6 +1,14 @@
 # Konfigurasi media server MediaMTX.
 # Laravel mendaftarkan path lewat Control API dan menyajikan URL HLS/WHEP ke browser.
 # Rekaman/backup tetap urusan NVR tim hardware; stream di-pull on-demand.
+#
+# Issue #151 (Docker dev): file ini template yang dirender entrypoint image
+# (docker/mediamtx): ${CCTV_MEDIAMTX_USER}/${CCTV_MEDIAMTX_PASS} disubstitusi dari
+# env container (sumber .env.dev) saat start. ${CCTV_WEBHOOK_TOKEN} dan $MTX_*
+# pada string hook TIDAK dirender di sini — MediaMTX ekspansi saat hook jalan.
+# Jalur lokal non-Docker (mediamtx.exe) tidak merender template: Control API dari
+# 127.0.0.1 tetap jalan lewat entri default loopback di bawah, dan hook webhook
+# tidak terkirim (hostname `app` tidak resolvable di host — hanya log noise).
 
 api: yes
 apiAddress: :9997
@@ -15,9 +23,54 @@ webrtcAddress: :8889
 rtsp: yes
 rtspAddress: :8554
 
+# Autentikasi Control API (issue #151). Default MediaMTX >= 1.19 membatasi aksi
+# `api` ke loopback saja — panggilan dari container app mendapat 401 (temuan
+# #150: 40 kamera di DB, 0 path terdaftar, sinkronisasi rusak diam-diam).
+# Port 9997 tidak dipublikasikan ke host (docker-compose.dev.yml), jadi akses
+# API terbatas ke jaringan container; entri admin di bawah ber-token dari env.
+authMethod: internal
+authInternalUsers:
+  # Pertahankan default: publish/read/playback anonim — pull RTSP src path
+  # internal + kamera mode push bergantung pada entri ini.
+  - user: any
+    pass:
+    ips: []
+    permissions:
+      - action: publish
+        path:
+      - action: read
+        path:
+      - action: playback
+        path:
+  # Pertahankan default: API/metrics/pprof tanpa password dari loopback saja
+  # (jalur lokal non-Docker memakainya).
+  - user: any
+    pass:
+    ips: ["127.0.0.1", "::1"]
+    permissions:
+      - action: api
+      - action: metrics
+      - action: pprof
+  # Admin Control API untuk container app: kredensial dari .env.dev (dirender
+  # entrypoint; kosong = diganti UUID acak → API fail-closed, bukan terbuka).
+  - user: "${CCTV_MEDIAMTX_USER}"
+    pass: "${CCTV_MEDIAMTX_PASS}"
+    ips: []
+    permissions:
+      - action: api
+
 pathDefaults:
   sourceOnDemand: yes
   sourceOnDemandCloseAfter: 30s
   record: no
+
+  # Webhook ke endpoint internal app (issue #151): menyala saat path menjadi
+  # available/unavailable, termasuk pull on-demand yang mulai/berhenti. Hook
+  # dieksekusi tanpa shell oleh MediaMTX (image custom punya curl); token
+  # dibaca dari env container saat runtime. Pull gagal pada sumber mati TIDAK
+  # memicu hook apa pun (temuan #150) — liveness path idle ranah tahap 2
+  # (rekonsiliasi + probe target).
+  runOnAvailable: 'curl -sS -m 5 -X POST -H "Authorization: Bearer ${CCTV_WEBHOOK_TOKEN}" -H "Accept: application/json" -d "event=available" -d "path=$MTX_PATH" -d "source_type=$MTX_SOURCE_TYPE" -d "source_id=$MTX_SOURCE_ID" http://app:8000/internal/cctv/mediamtx-events'
+  runOnUnavailable: 'curl -sS -m 5 -X POST -H "Authorization: Bearer ${CCTV_WEBHOOK_TOKEN}" -H "Accept: application/json" -d "event=unavailable" -d "path=$MTX_PATH" http://app:8000/internal/cctv/mediamtx-events'
 
 paths: {}

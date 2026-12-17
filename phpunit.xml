@@ -35,5 +35,6 @@
         <!-- Test hermetis: jangan ikut .env mesin (media server & HLS nonaktif) -->
         <env name="CCTV_HLS_BASE" value="" force="true"/>
         <env name="CCTV_MEDIAMTX_API" value="" force="true"/>
+        <env name="CCTV_WEBHOOK_TOKEN" value="" force="true"/>
     </php>
 </phpunit>
