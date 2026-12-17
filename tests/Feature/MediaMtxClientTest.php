@@ -83,6 +83,32 @@ test('isi playlist hls menentukan stream benar-benar bisa diputar', function () 
         ->and($client->isServing('dead'))->toBeFalse();
 });
 
+test('probe hls memakai base internal bila diisi (dari dalam container)', function () {
+    config([
+        'cctv.hls_base' => 'http://127.0.0.1:8888',
+        'cctv.hls_base_internal' => 'http://mediamtx.internal:8888',
+        'cctv.mediamtx.api' => null,
+    ]);
+    Http::fake(['mediamtx.internal:8888/*' => Http::response('#EXTM3U', 200)]);
+
+    expect((new MediaMtxClient)->isServing('alive'))->toBeTrue();
+
+    Http::assertSent(fn ($request) => str_starts_with($request->url(), 'http://mediamtx.internal:8888/alive/index.m3u8'));
+});
+
+test('probe hls fallback ke hls_base saat base internal kosong', function () {
+    config([
+        'cctv.hls_base' => 'http://127.0.0.1:8888',
+        'cctv.hls_base_internal' => null,
+        'cctv.mediamtx.api' => null,
+    ]);
+    Http::fake(['127.0.0.1:8888/*' => Http::response('#EXTM3U', 200)]);
+
+    expect((new MediaMtxClient)->isServing('alive'))->toBeTrue();
+
+    Http::assertSent(fn ($request) => str_starts_with($request->url(), 'http://127.0.0.1:8888/alive/index.m3u8'));
+});
+
 test('isServing null saat hls base belum diatur', function () {
     config(['cctv.hls_base' => null]);
     Http::fake();
