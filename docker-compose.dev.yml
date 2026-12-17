@@ -19,7 +19,17 @@ services:
       - /app/public/build
     ports:
       - "8000:8000"
-    command: php artisan serve --host=0.0.0.0 --port=8000
+    # Config cache dihidupkan saat container start: dengan bind-mount Windows,
+    # membaca .env + 14 file config tiap request nyaris menggandakan waktu render
+    # (angka ukur di issue #143). Konsekuensinya: setelah mengedit .env.dev atau
+    # config/*.php, restart ulang service PHP (app, queue, scheduler) — mis.
+    # `docker compose ... restart app queue scheduler` — agar cache di-generate
+    # ulang dari env baru. Edit kode/Blade tetap panas tanpa restart.
+    command: sh -c "php artisan config:cache && exec php artisan serve --host=0.0.0.0 --port=8000"
+    deploy:
+      resources:
+        limits:
+          memory: 384M
 
   # Vite dev server — hot reload CSS/JS selalu nyala di sesi dev; selama service ini
   # jalan, aplikasi memuat aset lewat :5173 (public/hot), bukan aset build statis.
@@ -44,7 +54,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 256M
+          memory: 512M
 
   # Queue worker — memproses job tersimpan (alert CCTV dll). Pakai queue:listen
   # (bukan queue:work) agar perubahan kode langsung terbaca di job berikutnya, khas dev.

@@ -39,6 +39,13 @@ RUN pecl install xdebug \
     && printf 'xdebug.mode=off\n' > /usr/local/etc/php/conf.d/xdebug.ini \
     && rm -rf /tmp/pear
 
+# Opcache dev: kapasitas default (10.000 file / 128M) kurang untuk vendor Laravel
+# (>10.000 file PHP) — cache penuh bikin PHP meng-compile ulang lewat bind-mount
+# Windows di tiap request (diukur di issue #143: 404 0,25–1,15 dtk → 0,10–0,17 dtk
+# saat dikombinasikan dengan config cache). Hanya di stage dev, bukan base.
+RUN printf 'opcache.max_accelerated_files=20000\nopcache.memory_consumption=192\n' \
+    > /usr/local/etc/php/conf.d/opcache-dev-tuning.ini
+
 COPY . .
 RUN npm run build
 
