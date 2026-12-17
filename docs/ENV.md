@@ -56,6 +56,7 @@ Konfigurasi utama berada di `.env`. Variabel yang perlu diperhatikan:
 | `SESSION_DRIVER`, `CACHE_STORE`, `QUEUE_CONNECTION` | Driver session, cache, dan antrean (`database`) |
 | `FCM_SERVER_KEY` | Server key Firebase Cloud Messaging untuk push notification (wakili variabel yang dibaca `FcmService`) |
 | `CCTV_HLS_BASE` | Base URL HLS media server (kosong = preview kamera tidak tampil) |
+| `CCTV_HLS_BASE_INTERNAL` | Base URL HLS untuk health check dari dalam container queue (Docker dev: `http://mediamtx:8888`); kosong = fallback ke `CCTV_HLS_BASE` |
 | `CCTV_MEDIAMTX_API`, `CCTV_MEDIAMTX_USER`, `CCTV_MEDIAMTX_PASS` | Control API MediaMTX dan kredensialnya (kosong = sinkronisasi path nonaktif); Docker dev memakai `http://mediamtx:9997` (ada di `.env.dev`), jalur tanpa Docker pakai `http://127.0.0.1:9997` |
 | `CCTV_MEDIAMTX_RTSP` | Alamat RTSP MediaMTX untuk path turunan (kamera dengan RTSP URL sama) |
 | `CCTV_WEBRTC_BASE` | Base URL WebRTC/WHEP media server (kosong = pemutar hanya HLS) |

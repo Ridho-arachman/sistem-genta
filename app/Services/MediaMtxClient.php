@@ -105,7 +105,7 @@ class MediaMtxClient
      */
     public function isServing(string $streamKey): ?bool
     {
-        $base = rtrim((string) config('cctv.hls_base'), '/');
+        $base = $this->hlsBase();
 
         if (! filled($base)) {
             return null;
@@ -132,7 +132,7 @@ class MediaMtxClient
      */
     public function warmPath(string $streamKey): bool
     {
-        if (! filled(config('cctv.hls_base'))) {
+        if (! filled($this->hlsBase())) {
             return false;
         }
 
@@ -145,6 +145,18 @@ class MediaMtxClient
         }
 
         return false;
+    }
+
+    /**
+     * Base URL HLS untuk dipanggil dari sisi server. Prioritas `hls_base_internal`
+     * (dev Docker: probe dari container wajib ke hostname service, bukan 127.0.0.1);
+     * kosong = fallback ke `hls_base` seperti perilaku lama.
+     */
+    private function hlsBase(): string
+    {
+        $internal = config('cctv.hls_base_internal');
+
+        return rtrim((string) (filled($internal) ? $internal : config('cctv.hls_base')), '/');
     }
 
     private function request(string $method, string $path, array $body = []): ?Response

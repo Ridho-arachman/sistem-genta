@@ -72,6 +72,28 @@ Hot reload: source repo di-bind-mount ke `/app` (dengan volume anonim untuk `/ap
 
 Buka `http://localhost:8000` (atau IP LAN sesuai `APP_URL` di `.env.dev`).
 
+### Performa dev di Docker (Windows)
+
+Source di-bind-mount dari drive Windows, dan setiap request membaca banyak file (`.env`, config, view) melewati batas host→WSL2 — inilah penyebab utama load halaman dev terasa lambat, bukan kode aplikasi. Angka ukur (404/login, dalam container, issue #143):
+
+| Kondisi | 404 | login |
+| --- | --- | --- |
+| Bind-mount `D:\` (sebelum) | 0,25–1,15 dtk | 0,37–0,67 dtk |
+| Bind-mount + opcache diperbesar + config cache (sekarang) | 0,10–0,17 dtk | 0,29–0,54 dtk |
+| Source di filesystem WSL2/container (tanpa tuning apa pun) | 0,02–0,06 dtk | 0,11–0,27 dtk |
+
+Yang sudah dilakukan stack:
+
+- **Opcache dev diperbesar** (20.000 file / 192M, di Dockerfile stage dev) — kapasitas default 10.000 kurang untuk vendor Laravel (>10.000 file PHP), cache penuh bikin PHP meng-compile ulang lewat bind-mount.
+- **Config cache saat container start** (service `app`) — menggantikan pembacaan `.env` + 14 file config per request.
+- **Batas memori dev dinaikkan** — `app` 384M, `vite` 512M (sebelumnya 256M; vite sempat crash karena habis memori).
+
+Konsekuensi config cache: setelah mengedit `.env.dev` atau file di `config/`, restart ulang service PHP agar cache di-generate ulang — `docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml restart app queue scheduler`. Edit kode PHP/Blade/CSS/JS tetap panas tanpa restart.
+
+Ingin hasil tercepat (tabel baris ketiga, 4–10x): letakkan checkout repo di filesystem WSL2 (mis. clone ke `~/sistem-genta` di dalam distro, lalu jalankan `composer docker` dari sana). Bind-mount antar-direktori WSL2 itu native ext4; bind-mount dari `D:\` melintasi batas VM. Ini pilihan workflow (IDE Windows bisa tetap mengakses lewat `\\wsl$\...`), bukan keharusan.
+
+Health check CCTV dari dalam container kini memakai `CCTV_HLS_BASE_INTERNAL` (`http://mediamtx:8888`) — sebelumnya probe memakai `CCTV_HLS_BASE` (`127.0.0.1:8888`) yang dari dalam container selalu gagal (connection refused) dan membuat log ramai + queue sibuk sia-sia tiap menit.
+
 ## Deployment
 
 Produksi **belum di-setup ulang**: folder `k8s/` lama sudah dihapus (issue #123). Stage `builder`/`prod` di `Dockerfile` root, `docker-compose.prod.yml`, dan `.env.prod` menyusul — sampai stage prod ada, jalankan hanya mode dev Compose di atas.
