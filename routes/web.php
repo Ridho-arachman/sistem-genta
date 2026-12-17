@@ -5,12 +5,17 @@ use App\Http\Controllers\Api\MobileController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\CctvAnomalyReportController;
 use App\Http\Controllers\CctvController;
+use App\Http\Controllers\CctvWebhookController;
 use App\Http\Controllers\DapurController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InspeksiController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LaporanController;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 // ==================== LANDING & AUTH ====================
 Route::get('/', [LandingController::class, 'home'])->name('home');
@@ -165,3 +170,22 @@ Route::prefix('api/mobile')->middleware(['auth:sanctum', 'throttle:mobile'])->gr
     Route::post('fcm-token', [MobileController::class, 'storeFcmToken']);
     Route::post('absensi/auto-checkin', [MobileController::class, 'autoCheckin']);
 });
+
+// ==================== INTERNAL (machine-to-machine) ====================
+// Webhook MediaMTX (hook runOnAvailable/runOnUnavailable, issue #151): dipanggil
+// curl dari container MediaMTX, bukan browser — tanpa session auth, dilindungi
+// token shared CCTV_WEBHOOK_TOKEN (header Bearer) di controller.
+Route::post('internal/cctv/mediamtx-events', [CctvWebhookController::class, 'event'])
+    // Machine-to-machine stateless: tanpa session/cookie/flash (hemat query DB
+    // session per event; error payload divalidasi sebagai JSON, bukan redirect).
+    // CSRF ikut dilepas: middleware-nya (PreventRequestForgery, Laravel 13) tetap
+    // menulis cookie dari session token ke response walau request di-except —
+    // tanpa StartSession itu 500. Endpoint ini bukan browser flow; keamanannya
+    // dari token shared CCTV_WEBHOOK_TOKEN di controller.
+    ->withoutMiddleware([
+        StartSession::class,
+        ShareErrorsFromSession::class,
+        AddQueuedCookiesToResponse::class,
+        PreventRequestForgery::class,
+    ])
+    ->name('internal.cctv.mediamtx-events');

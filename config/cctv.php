@@ -23,6 +23,9 @@ return [
         'password' => env('CCTV_MEDIAMTX_PASS'),
         // Alamat RTSP MediaMTX untuk path turunan (kamera dengan RTSP URL sama).
         'rtsp' => env('CCTV_MEDIAMTX_RTSP', 'rtsp://127.0.0.1:8554'),
+        // Token shared webhook MediaMTX (hook runOnAvailable/runOnUnavailable,
+        // issue #151). Kosong = endpoint internal menolak semua event (fail closed).
+        'webhook_token' => env('CCTV_WEBHOOK_TOKEN'),
     ],
 
     // Timeout probe RTSP (detik) saat health check.
