@@ -47,7 +47,11 @@ RUN printf 'opcache.max_accelerated_files=20000\nopcache.memory_consumption=192\
     > /usr/local/etc/php/conf.d/opcache-dev-tuning.ini
 
 COPY . .
-RUN npm run build
+# chown setelah build: npm run build jalan sebagai root dan meninggalkan artefak
+# root-owned (mis. node_modules/.vite-temp) — saat volume anonim di-renew dari
+# image, sisa itu bikin vite gagal EACCES sebagai user genta (issue #143).
+RUN npm run build \
+    && chown -R genta:genta /app/node_modules
 
 # Runtime dev sebagai user non-root `genta` (bukan root). UID/GID 1000 menyamai
 # user pertama host. Storage & bootstrap/cache ditulis lewat bind mount host.

@@ -36,7 +36,13 @@ services:
   vite:
     build:
       target: dev
-    command: npm run dev -- --host 0.0.0.0
+    # Transform pertama app.css/app.js (Tailwind+daisyUI membaca source lewat
+    # bind-mount Windows) terukur 127-233 detik (css) dan ~52 detik (js) —
+    # kalau dibiarkan, halaman PERTAMA yang dibuka owner yang menanggung.
+    # Dipanaskan otomatis begitu vite siap supaya biayanya pindah ke waktu
+    # `composer docker`, bukan ke halaman pertama.
+    # best-effort: kalau warm gagal, vite tetap jalan (wait di akhir).
+    command: sh -c "npm run dev -- --host 0.0.0.0 & pid=$$!; n=0; while [ $$n -lt 90 ] && ! curl -sf -o /dev/null http://127.0.0.1:5173/@vite/client; do sleep 2; n=$$((n+1)); done; curl -s -o /dev/null --max-time 900 http://127.0.0.1:5173/resources/css/app.css; curl -s -o /dev/null --max-time 900 http://127.0.0.1:5173/resources/js/app.js; wait $$pid"
     env_file:
       - .env.dev
     volumes:
