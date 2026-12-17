@@ -32,4 +32,23 @@ return [
     'probe_timeout' => (int) env('CCTV_PROBE_TIMEOUT', 8),
 
     'ffprobe' => env('CCTV_FFPROBE', 'ffprobe'),
+
+    // Rekonsiliasi MediaMTX terjadwal (issue #153 tahap 2). Cadence 2-5 menit
+    // sesuai SLA deteksi; chunk re-register/probe memuat siklus dalam cadence
+    // (angka beban: temuan #150 — ~22 ms per registrasi, paths/list ~364 B/item).
+    'reconcile' => [
+        'every_minutes' => (int) env('CCTV_RECONCILE_EVERY_MINUTES', 2),
+        'reregister_chunk' => (int) env('CCTV_REREGISTER_CHUNK', 200),
+        'probe_chunk' => (int) env('CCTV_PROBE_CHUNK', 50),
+    ],
+
+    // State machine flapping: strike berurutan sebelum transisi status,
+    // cooldown alert per kamera (jendela unique CctvAlertJob).
+    'flapping' => [
+        'failure_threshold' => (int) env('CCTV_FAILURE_THRESHOLD', 3),
+        // 1 = parity sistem lama (sukses pertama langsung online); proteksi
+        // flapping ada di threshold kegagalan + cooldown alert.
+        'recovery_threshold' => (int) env('CCTV_RECOVERY_THRESHOLD', 1),
+        'alert_cooldown_minutes' => (int) env('CCTV_ALERT_COOLDOWN_MINUTES', 5),
+    ],
 ];

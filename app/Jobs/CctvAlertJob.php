@@ -36,7 +36,9 @@ class CctvAlertJob implements ShouldBeUnique, ShouldQueue
 
     public function uniqueUntil(): \DateTimeInterface
     {
-        return now()->addMinutes(5);
+        // Cooldown alert per kamera (issue #153): jendela unique per
+        // cctv+status — dispatch duplikat di dalamnya dibuang.
+        return now()->addMinutes((int) config('cctv.flapping.alert_cooldown_minutes', 5));
     }
 
     public function handle(FcmService $fcmService): void

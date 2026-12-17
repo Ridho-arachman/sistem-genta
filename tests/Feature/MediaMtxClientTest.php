@@ -11,7 +11,7 @@ test('tidak melakukan apa pun saat control api belum dikonfigurasi', function ()
     $client = new MediaMtxClient;
 
     expect($client->addPath('abc', 'rtsp://cam/1'))->toBeFalse()
-        ->and($client->isReady('abc'))->toBeNull();
+        ->and($client->listPaths())->toBeNull();
 
     Http::assertNothingSent();
 });
@@ -54,19 +54,57 @@ test('mendaftarkan path mode push saat tanpa rtsp url', function () {
         && $request['sourceOnDemand'] === false);
 });
 
-test('membaca status online path dan menganggap path belum terdaftar tak bisa diverifikasi', function () {
+test('listPaths menggabungkan semua halaman — page nol-indexed sesuai API MediaMTX', function () {
     config(['cctv.mediamtx.api' => 'http://mediamtx.test:9997']);
     Http::fake([
-        'mediamtx.test:9997/v3/paths/get/live' => Http::response(['online' => true], 200),
-        'mediamtx.test:9997/v3/paths/get/down' => Http::response(['online' => false], 200),
-        'mediamtx.test:9997/v3/paths/get/missing' => Http::response([], 404),
+        'mediamtx.test:9997/v3/paths/list*' => Http::sequence()
+            ->push(['itemCount' => 3, 'pageCount' => 2, 'page' => 0, 'items' => [['name' => 'a'], ['name' => 'b']]], 200)
+            ->push(['itemCount' => 3, 'pageCount' => 2, 'page' => 1, 'items' => [['name' => 'c']]], 200),
     ]);
 
-    $client = new MediaMtxClient;
+    $items = (new MediaMtxClient)->listPaths();
 
-    expect($client->isReady('live'))->toBeTrue()
-        ->and($client->isReady('down'))->toBeFalse()
-        ->and($client->isReady('missing'))->toBeNull();
+    expect($items)->toHaveCount(3)
+        ->and(collect($items)->pluck('name')->all())->toBe(['a', 'b', 'c']);
+
+    // Halaman dimulai dari 0 (bukan 1) dan berhenti saat page >= pageCount;
+    // page di luar rentang di API asli mengembalikan items kosong tanpa error.
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'page=0') && str_contains($request->url(), 'itemsPerPage=1000'));
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'page=1'), 1);
+    Http::assertSent(fn ($request) => ! str_contains($request->url(), 'page=2'));
+});
+
+test('listPaths null saat server gagal merespons', function () {
+    config(['cctv.mediamtx.api' => 'http://mediamtx.test:9997']);
+    Http::fake(['mediamtx.test:9997/*' => Http::response('', 500)]);
+
+    expect((new MediaMtxClient)->listPaths())->toBeNull();
+});
+
+test('probeServingBulk memetakan playlist hidup, sumber mati, dan tak terjangkau', function () {
+    config(['cctv.hls_base' => 'http://mediamtx.test:8888']);
+    Http::fake([
+        'mediamtx.test:8888/alive/*' => Http::response('#EXTM3U', 200),
+        'mediamtx.test:8888/dead/*' => Http::response('', 500),
+        'mediamtx.test:8888/unreachable/*' => fn () => throw new ConnectionException('connection refused'),
+    ]);
+
+    $result = (new MediaMtxClient)->probeServingBulk(['alive', 'dead', 'unreachable']);
+
+    expect($result)->toBe([
+        'alive' => true,
+        'dead' => false,
+        'unreachable' => null,
+    ]);
+});
+
+test('probeServingBulk null untuk semua saat hls base belum diatur', function () {
+    config(['cctv.hls_base' => null, 'cctv.hls_base_internal' => null]);
+    Http::fake();
+
+    expect((new MediaMtxClient)->probeServingBulk(['a', 'b']))->toBe(['a' => null, 'b' => null]);
+
+    Http::assertNothingSent();
 });
 
 test('isi playlist hls menentukan stream benar-benar bisa diputar', function () {

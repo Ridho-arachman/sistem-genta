@@ -18,6 +18,9 @@ class Cctv extends Model
     protected $casts = [
         'camera_number' => 'integer',
         'last_checked_at' => 'datetime',
+        'status_changed_at' => 'datetime',
+        'failure_strikes' => 'integer',
+        'recovery_strikes' => 'integer',
         'deleted_at' => 'datetime',
         'deleted_by' => 'string',
     ];
