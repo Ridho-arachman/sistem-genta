@@ -27,7 +27,7 @@
                 </div>
                 <div class="p-4 bg-surface rounded-lg">
                     <p class="text-sm text-text-muted">Dilaporkan Oleh</p>
-                    <p class="font-semibold text-secondary">{{ $anomaly->admin->name }}</p>
+                    <p class="font-semibold text-secondary">{{ $anomaly->admin?->name ?? 'Sistem (otomatis)' }}</p>
                 </div>
                 <div class="p-4 bg-surface rounded-lg">
                     <p class="text-sm text-text-muted">Tanggal Laporan</p>

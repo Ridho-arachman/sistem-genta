@@ -13,11 +13,16 @@ class CctvAnomalyReport extends Model
     /** @use HasFactory<CctvAnomalyReportFactory> */
     use HasFactory;
 
-    protected $fillable = ['cctv_id', 'admin_id', 'description'];
+    protected $fillable = ['cctv_id', 'admin_id', 'description', 'auto_detected', 'resolved_at'];
 
     protected $keyType = 'string';
 
     public $incrementing = false;
+
+    protected $casts = [
+        'auto_detected' => 'boolean',
+        'resolved_at' => 'datetime',
+    ];
 
     protected static function booted(): void
     {

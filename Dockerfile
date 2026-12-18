@@ -6,12 +6,16 @@
 FROM php:8.5-cli AS base
 
 # mbstring, xml, curl, dan opcache sudah bawaan image php resmi (opcache di sini
-# hanya di-enable untuk CLI lewat ini); yang dipasang: pgsql, zip, gd, intl, bcmath.
+# hanya di-enable untuk CLI lewat ini); yang dipasang: pgsql, zip, gd, intl, bcmath,
+# dan redis (driver queue/cache Redis — REDIS_CLIENT default phpredis, issue #152).
 RUN apt-get update && apt-get install -y --no-install-recommends \
         git unzip zip curl xz-utils \
         libpq-dev libpng-dev libjpeg-dev libfreetype6-dev libzip-dev libonig-dev libxml2-dev libicu-dev \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j"$(nproc)" pdo_pgsql bcmath zip gd intl \
+    && printf 'no\n' | pecl install redis \
+    && docker-php-ext-enable redis \
+    && rm -rf /tmp/pear \
     && printf 'opcache.enable_cli=1\n' > /usr/local/etc/php/conf.d/opcache-cli.ini \
     && rm -rf /var/lib/apt/lists/*
 

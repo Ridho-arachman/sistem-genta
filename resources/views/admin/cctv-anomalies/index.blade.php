@@ -106,7 +106,7 @@
                             <td x-text="a.cctv.dapur.nama"></td>
                             <td x-text="a.cctv.section + ' / Cam ' + a.cctv.camera_number"></td>
                             <td class="max-w-xs truncate" x-text="a.description"></td>
-                            <td x-text="a.admin.name"></td>
+                            <td x-text="a.admin?.name ?? 'Sistem (otomatis)'"></td>
                         </tr>
                     </template>
                 </x-ui::table>

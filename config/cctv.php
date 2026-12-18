@@ -43,12 +43,19 @@ return [
     ],
 
     // State machine flapping: strike berurutan sebelum transisi status,
-    // cooldown alert per kamera (jendela unique CctvAlertJob).
+    // cooldown alert per kamera (jendela unique CctvAlertJob / CctvDapurAlertJob).
     'flapping' => [
         'failure_threshold' => (int) env('CCTV_FAILURE_THRESHOLD', 3),
         // 1 = parity sistem lama (sukses pertama langsung online); proteksi
         // flapping ada di threshold kegagalan + cooldown alert.
         'recovery_threshold' => (int) env('CCTV_RECOVERY_THRESHOLD', 1),
         'alert_cooldown_minutes' => (int) env('CCTV_ALERT_COOLDOWN_MINUTES', 5),
+    ],
+
+    // Alert agregat per dapur (issue #152 tahap 3): jendela delay agregasi —
+    // kamera yang mati bersamaan (burst) terhitung dalam SATU notifikasi;
+    // cooldown antar-notifikasi per dapur = flapping.alert_cooldown_minutes.
+    'alerts' => [
+        'aggregate_seconds' => (int) env('CCTV_ALERT_AGGREGATE_SECONDS', 60),
     ],
 ];
