@@ -85,7 +85,7 @@
                         <tr>
                             <td>{{ $anomaly->created_at->format('d/m/Y H:i') }}</td>
                             <td class="max-w-xs truncate">{{ $anomaly->description }}</td>
-                            <td>{{ $anomaly->admin->name }}</td>
+                            <td>{{ $anomaly->admin?->name ?? 'Sistem (otomatis)' }}</td>
                         </tr>
                         @endforeach
                     </tbody>

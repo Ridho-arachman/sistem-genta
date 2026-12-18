@@ -1,6 +1,6 @@
 <?php
 
-use App\Jobs\CctvAlertJob;
+use App\Jobs\CctvDapurAlertJob;
 use App\Jobs\CctvWebhookEventJob;
 use App\Models\Cctv;
 use App\Models\Dapur;
@@ -40,7 +40,7 @@ test('event unavailable menimbun strike dan mentransisikan ke offline pada amban
 
     expect($cctv->fresh()->status)->toBe('offline');
 
-    Queue::assertPushed(CctvAlertJob::class, 1);
+    Queue::assertPushed(CctvDapurAlertJob::class, 1);
 });
 
 test('event available mereset strike kegagalan', function () {

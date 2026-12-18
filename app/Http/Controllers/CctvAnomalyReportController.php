@@ -120,9 +120,11 @@ class CctvAnomalyReportController extends Controller
                 'camera_number' => $a->cctv->camera_number,
             ],
             'description' => $a->description,
-            'admin' => [
-                'name' => $a->admin->name,
-            ],
+            // Entri otomatis (deteksi sistem) tidak punya admin — null aman
+            // untuk FE (badge "terdeteksi otomatis" ditangani delegasi FE).
+            'admin' => $a->admin === null ? null : ['name' => $a->admin->name],
+            'auto_detected' => (bool) $a->auto_detected,
+            'resolved_at' => $a->resolved_at?->format('d/m/Y H:i'),
         ])->values();
 
         $cctvs = Cctv::with('dapur')->get();
@@ -179,7 +181,7 @@ class CctvAnomalyReportController extends Controller
             $a->cctv->dapur->nama,
             $a->cctv->section ?? '-',
             $a->description,
-            $a->admin->name,
+            $a->admin?->name ?? 'Sistem (otomatis)',
         ]);
         $header = ['Tanggal', 'CCTV', 'Dapur', 'Area/Kamera', 'Deskripsi', 'Dilaporkan Oleh'];
 

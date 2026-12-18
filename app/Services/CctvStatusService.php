@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Jobs\CctvAlertJob;
+use App\Jobs\CctvDapurAlertJob;
 use App\Models\Cctv;
 use Illuminate\Support\Facades\Log;
 
@@ -14,9 +14,17 @@ use Illuminate\Support\Facades\Log;
  * dan webhook MediaMTX (runOnAvailable/runOnUnavailable).
  *
  * Kamera `maintenance` tidak pernah disentuh (status keputusan manual admin).
+ *
+ * Efek transisi (issue #152 tahap 3): offline terkonfirmasi → entri kerusakan
+ * otomatis (checklist tim hardware) + alert agregat per dapur (satu
+ * notifikasi, bukan N per kamera); pulih → entri otomatis diselesaikan.
  */
 class CctvStatusService
 {
+    public function __construct(
+        private readonly CctvDamageTracker $damageTracker,
+    ) {}
+
     /**
      * Terapkan sinyal sukses. Return status baru bila bertransisi, null bila tidak.
      */
@@ -58,6 +66,9 @@ class CctvStatusService
                 'trigger' => $trigger,
                 'stream_key' => $cctv->stream_key,
             ]);
+
+            // Entri kerusakan otomatis ditutup (checklist hardware).
+            $this->damageTracker->resolveOffline($cctv);
         }
 
         return $transitioned ? 'online' : null;
@@ -108,14 +119,20 @@ class CctvStatusService
                 'stream_key' => $cctv->stream_key,
             ]);
 
-            // Alert FCM — cooldown per kamera lewat jendela unique CctvAlertJob
-            // (config cctv.flapping.alert_cooldown_minutes), bukan di sini.
-            CctvAlertJob::dispatch(
-                $cctv->id,
-                'offline',
-                true,
+            // Entri kerusakan otomatis (checklist tim hardware) — jaminan
+            // kerusakan tidak hilang meski notifikasi terlewat.
+            $this->damageTracker->recordOffline($cctv);
+
+            // Alert agregat per dapur — SATU notifikasi ringkas untuk semua
+            // kamera offline di dapur ini; delay = jendela agregasi supaya
+            // kematian bersamaan (burst) terhitung dalam satu pesan. Dedupe +
+            // cooldown per dapur lewat jendela unique CctvDapurAlertJob.
+            CctvDapurAlertJob::dispatch(
+                $cctv->dapur_id,
                 Log::sharedContext()['correlation_id'] ?? null
-            );
+            )->delay(now()->addSeconds(
+                max(1, (int) config('cctv.alerts.aggregate_seconds', 60))
+            ));
         }
 
         return $transitioned ? 'offline' : null;

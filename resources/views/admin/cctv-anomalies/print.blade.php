@@ -77,7 +77,7 @@
                 <td>{{ $anomaly->cctv->dapur->nama }}</td>
                 <td>{{ $anomaly->cctv->section ?? '-' }} / Cam {{ $anomaly->cctv->camera_number ?? '-' }}</td>
                 <td class="max-w-xs">{{ $anomaly->description }}</td>
-                <td>{{ $anomaly->admin->name }}</td>
+                <td>{{ $anomaly->admin?->name ?? 'Sistem (otomatis)' }}</td>
             </tr>
             @empty
             <tr>
