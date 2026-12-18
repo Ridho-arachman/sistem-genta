@@ -143,6 +143,26 @@ test('kamera maintenance tidak pernah disentuh state machine', function () {
     Queue::assertNothingPushed();
 });
 
+test('kamera unconfigured (default offline, tanpa riwayat transisi) tidak memicu entri kerusakan maupun alert', function () {
+    Queue::fake();
+    // Skenario lingkungan dev/placeholder: kamera berstatus default offline dan
+    // targetnya belum pernah terverifikasi hidup (status_changed_at null).
+    // Kegagalan probe berulang tidak boleh memicu transisi/entri/alert —
+    // itu bukan kematian hardware, hanya belum terkonfigurasi.
+    $cctv = Cctv::factory()->create(['dapur_id' => $this->dapur->id, 'status' => 'offline']);
+
+    expect($cctv->fresh()->status_changed_at)->toBeNull();
+
+    for ($i = 0; $i < 5; $i++) {
+        expect($this->service->applyFailure($cctv->fresh(), 'probe'))->toBeNull();
+    }
+
+    expect($cctv->fresh()->status)->toBe('offline')
+        ->and(CctvAnomalyReport::where('cctv_id', $cctv->id)->where('auto_detected', true)->count())->toBe(0);
+
+    Queue::assertNothingPushed();
+});
+
 test('transisi offline mencatat event log terstruktur', function () {
     Illuminate\Support\Facades\Log::spy();
     $cctv = Cctv::factory()->create(['dapur_id' => $this->dapur->id, 'status' => 'online']);

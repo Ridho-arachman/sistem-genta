@@ -77,8 +77,14 @@ class CctvDapurAlertJob implements ShouldBeUnique, ShouldQueue
             return;
         }
 
+        // Hitung hanya kematian terverifikasi: status_changed_at terisi berarti
+        // kamera pernah bertransisi state machine (hidup lalu mati). Kamera
+        // default-offline tanpa riwayat transisi — targetnya belum terkonfigurasi
+        // di lingkungan ini (data lama / placeholder) — adalah "unconfigured",
+        // bukan kerusakan hardware, dan tidak boleh membanjiri notifikasi.
         $offlineNames = Cctv::where('dapur_id', $dapur->id)
             ->where('status', 'offline')
+            ->whereNotNull('status_changed_at')
             ->pluck('nama');
 
         $count = $offlineNames->count();
