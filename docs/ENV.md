@@ -21,12 +21,12 @@
 ## CCTV / MediaMTX
 | Key | Default | Fungsi |
 |---|---|---|
-| `CCTV_HLS_BASE` | (kosong) | Base URL HLS, mis. `http://10.x.x.x:8888`. Kosong = preview kamera tidak tampil (`stream_url` = null) |
+| `CCTV_HLS_BASE` | `http://localhost:8000/hls` (Docker dev) | Base URL HLS untuk browser, via nginx `/hls/` proxy ke mediamtx:8888 (issue #168). Kosong = preview kamera tidak tampil (`stream_url` = null) |
 | `CCTV_MEDIAMTX_API` | (kosong) | Control API MediaMTX, mis. `http://10.x.x.x:9997`. Kosong = sinkronisasi path dinonaktifkan |
 | `CCTV_MEDIAMTX_USER` / `_PASS` | (kosong) | Basic auth API + kredensial `authInternalUsers` MediaMTX. Di Docker dev WAJIB diisi (dirender entrypoint image `mediamtx`; default MediaMTX 1.21.x loopback-only = 401 dari container app). Kosong = API fail-closed |
 | `CCTV_WEBHOOK_TOKEN` | (kosong) | Token shared webhook MediaMTX (hook `runOnAvailable`/`runOnUnavailable` → endpoint internal `/internal/cctv/mediamtx-events`). Nilai acak, mis. `openssl rand -hex 32`. Kosong = endpoint menolak semua event |
 | `CCTV_MEDIAMTX_RTSP` | `rtsp://127.0.0.1:8554` | alamat RTSP MediaMTX untuk path turunan (kamera dengan RTSP URL sama) |
-| `CCTV_WEBRTC_BASE` | `http://127.0.0.1:8889` | Base URL WebRTC/WHEP media server (kosong = pemutar hanya HLS) |
+| `CCTV_WEBRTC_BASE` | (kosong di Docker dev) | Base URL WebRTC/WHEP media server. Kosong = pemutar hanya HLS. WHEP off di dev (issue #168): media UDP tidak bisa diproksikan nginx; ditunda ke pembahasan prod |
 | `CCTV_PROBE_TIMEOUT` | `8` | timeout ffprobe (detik) per kamera |
 | `CCTV_FFPROBE` | `ffprobe` | path/nama binary ffprobe |
 | `CCTV_RECONCILE_EVERY_MINUTES` | `2` | cadence `cctv:reconcile` (menit; SLA deteksi 2-5, issue #153) |

@@ -49,7 +49,7 @@ composer docker-shell   # buka jendela terminal baru yang masuk ke container app
 
 Matikan semuanya dengan `composer docker-down` (identik dengan `... down`). Pantau log gabungan real-time (app + postgres + mediamtx) dengan `composer docker-logs` — tekan `Ctrl+C` untuk berhenti mengikuti, container tetap jalan.
 
-**pgAdmin (hanya dev)** menyala bareng `composer docker` di [http://localhost:5050](http://localhost:5050) — login pakai `PGADMIN_DEFAULT_EMAIL`/`PGADMIN_DEFAULT_PASSWORD` dari `.env.dev`. Pertama kali masuk, daftarkan server: host `postgres`, port `5432`, dan user/password/nama database dari `DB_*` di `.env.dev` (sekali saja; tersimpan di volume). Start pertama bisa agak lama (±1 menit).
+**pgAdmin (hanya dev)** menyala bareng `composer docker` di [http://pgadmin.localhost:8000](http://pgadmin.localhost:8000) (vhost nginx; perlu entry hosts `127.0.0.1 pgadmin.localhost`) — login pakai `PGADMIN_DEFAULT_EMAIL`/`PGADMIN_DEFAULT_PASSWORD` dari `.env.dev`. Pertama kali masuk, daftarkan server: host `postgres`, port `5432`, dan user/password/nama database dari `DB_*` di `.env.dev` (sekali saja; tersimpan di volume). Start pertama bisa agak lama (±1 menit).
 
 **Worker queue** juga ikut menyala (service `queue`, `php artisan queue:listen`) untuk memproses job tersimpan seperti alert CCTV. Sejak issue #152 (tahap 3) queue memakai **Redis** (service `redis` di compose; `QUEUE_CONNECTION=redis` di `.env.dev`) supaya event webhook + deteksi menahan burst banyak kamera mati bersamaan — alert offline teragregat per dapur + entri kerusakan otomatis. Pakai `queue:listen` di dev (perubahan kode langsung terbaca tanpa restart); **produksi** pakai daemon `queue:work --scale` (lihat `docs/ENV.md`). Log-nya ikut di `composer docker-logs` (filter dengan `docker compose ... logs queue`).
 
@@ -66,7 +66,7 @@ php artisan test --compact
 
 Ketik `exit` untuk keluar. `db:seed` mengisi data demo dan aman diulang. Health check `app` otomatis memukul `/up` dan `depends_on` menunggu `postgres` `service_healthy`.
 
-Service yang ikut jalan: `app` (`:8000`), `postgres`, `vite` (`:5173` — hot reload CSS/JS), dan `mediamtx` (`:8554`, `:8888`, `:8889`). Port Control API (9997) **tidak** dipublikasikan ke host (issue #151 — akses dibatasi ke jaringan container); cek API dari dalam container app:
+Service yang ikut jalan: `nginx` (satu-satunya port host: `127.0.0.1:8000`), `app` (php-fpm `:9000`, internal), `postgres`, `redis`, `vite` (`:5173`, internal — di-proxy nginx), `queue`, `scheduler`, `mediamtx` (HLS `:8888` via nginx `/hls/`), dan `pgadmin` (vhost `pgadmin.localhost`). Port Control API (9997) **tidak** dipublikasikan ke host (issue #151 — akses dibatasi ke jaringan container); cek API dari dalam container app:
 
 ```bash
 docker compose exec app curl -s -u "$CCTV_MEDIAMTX_USER:$CCTV_MEDIAMTX_PASS" http://mediamtx:9997/v3/paths/list

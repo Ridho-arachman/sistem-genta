@@ -61,7 +61,7 @@ Bagian "Keputusan" di `TASKS.md`. Ringkasan keputusan terpenting:
 | Database | PostgreSQL (dev `laravel`) | `.env` |
 | Queue / cache / session | driver `database` (tabel `jobs`, `failed_jobs`, `cache`, `sessions`) | `.env`, `config/queue.php` |
 | Redis | tidak dipakai | `.env.example` hanya placeholder |
-| Web server | `php artisan serve` (dev) → nginx (prod, belum) | `../README.md` |
+| Web server | nginx + php-fpm (Docker dev, issue #168) → prod menyusul | `docker-compose.dev.yml`, `docker/nginx/nginx.conf` |
 | Bundler frontend | Vite (`laravel-vite-plugin`) + Tailwind v4 + daisyUI 5 | `package.json` |
 | Mobile | Capacitor (`@capacitor/geolocation`) | `package.json` |
 
