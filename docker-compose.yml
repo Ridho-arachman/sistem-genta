@@ -1,4 +1,4 @@
-# Compose v2 (Docker Desktop) — file base: app + postgres.
+# Compose v2 (Docker Desktop) — file base: app + postgres + redis.
 # Dev: docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml up -d --build
 # Env aplikasi untuk Docker tidak memakai .env lokal, melainkan .env.dev (dev) / .env.prod (prod, menyusul).
 # Base membawa restart + rotasi log + batas memori; stage `prod` di Dockerfile menyusul (jangan set build.target: prod sebelum stage-nya ada).
@@ -13,8 +13,11 @@ services:
       DB_CONNECTION: pgsql
       DB_HOST: postgres
       DB_PORT: "5432"
+      REDIS_HOST: redis
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-f", "http://127.0.0.1:8000/up"]
@@ -46,6 +49,27 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    restart: unless-stopped
+    logging: *logging
+    deploy:
+      resources:
+        limits:
+          memory: 192M
+
+  # Redis — queue driver (issue #152 tahap 3): event webhook + deteksi masuk
+  # queue Redis, menahan burst saat banyak kamera mati bersamaan. Maxmemory
+  # + noeviction: job queue tidak boleh di-evict; bila penuh, write gagal
+  # (terpantau) daripada loss senyap. Tanpa persistensi (queue bersifat
+  # sementara; entri kerusakan di DB = sumber kebenaran checklist).
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
     restart: unless-stopped
     logging: *logging
     deploy:
