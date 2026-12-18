@@ -51,7 +51,7 @@ Matikan semuanya dengan `composer docker-down` (identik dengan `... down`). Pant
 
 **pgAdmin (hanya dev)** menyala bareng `composer docker` di [http://localhost:5050](http://localhost:5050) — login pakai `PGADMIN_DEFAULT_EMAIL`/`PGADMIN_DEFAULT_PASSWORD` dari `.env.dev`. Pertama kali masuk, daftarkan server: host `postgres`, port `5432`, dan user/password/nama database dari `DB_*` di `.env.dev` (sekali saja; tersimpan di volume). Start pertama bisa agak lama (±1 menit).
 
-**Worker queue** juga ikut menyala (service `queue`, `php artisan queue:listen`) untuk memproses job tersimpan seperti alert CCTV. Pakai `queue:listen`, jadi perubahan kode langsung terbaca tanpa restart. Log-nya ikut di `composer docker-logs` (filter dengan `docker compose ... logs queue`).
+**Worker queue** juga ikut menyala (service `queue`, `php artisan queue:listen`) untuk memproses job tersimpan seperti alert CCTV. Sejak issue #152 (tahap 3) queue memakai **Redis** (service `redis` di compose; `QUEUE_CONNECTION=redis` di `.env.dev`) supaya event webhook + deteksi menahan burst banyak kamera mati bersamaan — alert offline teragregat per dapur + entri kerusakan otomatis. Pakai `queue:listen` di dev (perubahan kode langsung terbaca tanpa restart); **produksi** pakai daemon `queue:work --scale` (lihat `docs/ENV.md`). Log-nya ikut di `composer docker-logs` (filter dengan `docker compose ... logs queue`).
 
 **Scheduler** (service `scheduler`, `php artisan schedule:work`) menjalankan tugas terjadwal — rekonsiliasi CCTV tiap 2 menit (`cctv:reconcile`, cadence konfigurabel via `CCTV_RECONCILE_EVERY_MINUTES`; `routes/console.php`) — sehingga paritas dengan jalur lokal `php artisan schedule:work` terjaga.
 
