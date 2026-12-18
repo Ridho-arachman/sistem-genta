@@ -8,7 +8,7 @@
 # pada string hook TIDAK dirender di sini — MediaMTX ekspansi saat hook jalan.
 # Jalur lokal non-Docker (mediamtx.exe) tidak merender template: Control API dari
 # 127.0.0.1 tetap jalan lewat entri default loopback di bawah, dan hook webhook
-# tidak terkirim (hostname `app` tidak resolvable di host — hanya log noise).
+# tidak terkirim (hostname `nginx` tidak resolvable di host — hanya log noise).
 
 api: yes
 apiAddress: :9997

@@ -29,9 +29,19 @@ services:
       - .:/app:ro
     ports:
       - "127.0.0.1:8000:80"
+    # depends_on LAYSANG untuk semua upstream: proxy_pass hostname di-resolve
+    # nginx saat start config — tanpa ini, cold start yang race membuat nginx
+    # exit ("host not found in upstream") sampai retry. app sehat = Laravel siap;
+    # vite/mediamtx sehat = dev server + HLS siap; pgadmin cukup started.
     depends_on:
       app:
         condition: service_healthy
+      vite:
+        condition: service_healthy
+      mediamtx:
+        condition: service_healthy
+      pgadmin:
+        condition: service_started
     # Healthcheck rantai penuh: nginx -> php-fpm -> Laravel (/up). wget dari
     # BusyBox (image alpine). Exit 0 = 2xx, non-zero = error/koneksi gagal.
     healthcheck:
