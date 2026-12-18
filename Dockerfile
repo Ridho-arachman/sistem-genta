@@ -46,16 +46,18 @@ RUN pecl install xdebug \
 RUN printf 'opcache.max_accelerated_files=20000\nopcache.memory_consumption=192\n' \
     > /usr/local/etc/php/conf.d/opcache-dev-tuning.ini
 
-COPY . .
-# chown setelah build: npm run build jalan sebagai root dan meninggalkan artefak
-# root-owned (mis. node_modules/.vite-temp) — saat volume anonim di-renew dari
-# image, sisa itu bikin vite gagal EACCES sebagai user genta (issue #143).
-RUN npm run build \
-    && chown -R genta:genta /app/node_modules
-
-# Runtime dev sebagai user non-root `genta` (bukan root). UID/GID 1000 menyamai
-# user pertama host. Storage & bootstrap/cache ditulis lewat bind mount host.
+COPY --chown=genta:genta . .
+# Build aset Vite sebagai user `genta`, bukan root (issue #164): artefak build
+# (mis. node_modules/.vite-temp, public/build) langsung genta-owned, sehingga
+# langkah `chown -R genta:genta /app/node_modules` tidak diperlukan lagi —
+# langkah itu makan 30-60 menit karena copy-up overlayfs per file di Docker
+# Desktop dan terulang tiap `composer docker` (COPY . . meng-invalidate cache).
+# Jaminan issue #143 tetap terjaga: tidak ada artefak root-owned yang tersisa
+# di image, jadi vite yang jalan sebagai genta tidak EACCES saat volume anonim
+# di-renew dari image. Runtime dev juga sebagai genta (UID/GID 1000 menyamai
+# user pertama host); storage & bootstrap/cache ditulis lewat bind mount host.
 USER genta
+RUN npm run build
 
 EXPOSE 8000
 CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
