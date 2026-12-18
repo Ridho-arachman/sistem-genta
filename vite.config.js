@@ -17,11 +17,12 @@ const hostName = (value, fallback) => {
 // Host LAN diambil dari APP_URL (.env) supaya ganti IP cukup satu tempat.
 const devHost = hostName(env.APP_URL ?? "", "localhost");
 
-// Event fs tidak tembus bind-mount Windows (9p) ke container Docker — diukur di
-// issue #148: watcher native di container buta (edit file tidak terdeteksi sama
-// sekali), jadi polling wajib di Docker; di host (Windows/Linux/macOS) event
-// native jalan dan polling tidak diperlukan.
+// Polling wajib di Docker (bind-mount Windows 9p: event fs tidak tembus ke container)
+// dan di host Windows (chokidar 3: fs events unavailable, FsEventsHandler.canUse() = false).
+// Di host Linux/macOS event native jalan, polling tidak diperlukan. Diukur issue #148
+// + verdict E.D.I.T.H PR #167: tanpa polling di host Windows, watcher completely nonaktif.
 const inDocker = existsSync("/.dockerenv");
+const isWin32 = process.platform === "win32";
 
 export default defineConfig({
     plugins: [
@@ -42,7 +43,7 @@ export default defineConfig({
         cors: true,
         origin: `http://${devHost}:5173`,
         watch: {
-            usePolling: inDocker,
+            usePolling: inDocker || isWin32,
             // vendor/ (11k+ file PHP), storage/ (log yang terus berubah),
             // public/build/ (hasil npm run build), android/ (proyek Capacitor),
             // tests/ + database/ (Pest & migrasi — tanpa source frontend) bukan
