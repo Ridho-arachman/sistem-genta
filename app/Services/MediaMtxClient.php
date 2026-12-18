@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -70,29 +71,89 @@ class MediaMtxClient
     }
 
     /**
-     * Status path di MediaMTX. Null = tidak bisa diverifikasi (server mati /
-     * path belum terdaftar), false = path ada tapi sumbernya offline.
+     * Semua path di MediaMTX, paginasi internal (itemsPerPage=1000 — temuan
+     * #150: default 100 berarti 32 halaman untuk 3.200 path; ~364 B/item).
+     * Null = API belum dikonfigurasi / server tidak bisa dihubungi.
      *
-     * Pakai field `online`, bukan `ready`: dengan sourceOnDemand, `ready`
-     * hanya true saat ada penonton dan bisa diputar — idle tetap false.
+     * Pengganti `isReady()` yang dulu membaca field `online` — itu properti
+     * TIPE sumber (rtspSource selalu true walau sumber mati), bukan
+     * konektivitas; liveness yang benar = `available` (temuan #150).
+     *
+     * HALAMAN NOL-INDEXED: MediaMTX 1.21.4 memakai `page=0` sebagai halaman
+     * pertama, dan page di luar rentang dikembalikan sebagai `items: []`
+     * (bukan error) — terverifikasi di e2e issue #153; paginasi 1-indexed
+     * membuat rekonsiliasi melihat 0 path dan re-register semuanya tiap siklus.
+     *
+     * @return list<array<string, mixed>>|null
      */
-    public function isReady(string $streamKey): ?bool
+    public function listPaths(): ?array
     {
         if (! $this->isConfigured()) {
             return null;
         }
 
-        $response = $this->request('get', "/v3/paths/get/{$streamKey}");
+        $items = [];
+        $page = 0;
+        $pageCount = 1;
 
-        if ($response === null) {
-            return null;
+        do {
+            $response = $this->request('get', "/v3/paths/list?page={$page}&itemsPerPage=1000");
+
+            if (! $response?->successful()) {
+                return null;
+            }
+
+            $items = array_merge($items, $response->json('items', []));
+            $pageCount = (int) $response->json('pageCount', 1);
+            $page++;
+        } while ($page < $pageCount);
+
+        return $items;
+    }
+
+    /**
+     * Probe paralel beberapa path sekaligus (Http::pool — probe sekuensial
+     * tidak muat dalam cadence rekonsiliasi). Setiap request memicu pull RTSP
+     * on-demand: playlist = sumber hidup; 500/404 = sumber mati/gagal;
+     * Throwable (MediaMTX tak terjangkau / timeout) = null — ffprobe langsung
+     * jadi last-resort di job pemanggil.
+     *
+     * @param  list<string>  $streamKeys
+     * @return array<string, bool|null>
+     */
+    public function probeServingBulk(array $streamKeys): array
+    {
+        $base = $this->hlsBase();
+
+        if (! filled($base)) {
+            return array_fill_keys($streamKeys, null);
         }
 
-        if ($response->status() === 404) {
-            return null;
+        $base = rtrim($base, '/');
+
+        $results = Http::timeout(12)->pool(function (Pool $pool) use ($base, $streamKeys) {
+            foreach ($streamKeys as $streamKey) {
+                $pool->get("{$base}/{$streamKey}/index.m3u8?cookieCheck=1");
+            }
+        });
+
+        $out = [];
+
+        // Iterasi sesuai URUTAN INPUT dengan kunci index hasil pool — bukan
+        // array_values: promise yang reject bisa selesai lebih dulu dan
+        // mengacak urutan iterasi, memetakan hasil ke kamera yang salah.
+        foreach ($streamKeys as $index => $streamKey) {
+            $result = $results[$index] ?? null;
+
+            $out[$streamKey] = match (true) {
+                $result === null,
+                $result instanceof Throwable => null,
+                $result->successful() && str_contains($result->body(), '#EXTM3U') => true,
+                default => false,
+            };
         }
 
-        return $response->successful() ? (bool) $response->json('online') : null;
+        return $out;
     }
 
     /**

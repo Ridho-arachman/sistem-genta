@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Services;
+
+use App\Jobs\CctvAlertJob;
+use App\Models\Cctv;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * State machine status kamera (issue #153 tahap 2): status hanya bertransisi
+ * setelah N sinyal kegagalan/kesuksesan berurutan, supaya sumber yang
+ * berfluktuasi (flapping) tidak membanjiri alert. Sinyal datang dari tiga
+ * trigger: rekonsiliasi (paths/list `available`), probe target (HLS/ffprobe),
+ * dan webhook MediaMTX (runOnAvailable/runOnUnavailable).
+ *
+ * Kamera `maintenance` tidak pernah disentuh (status keputusan manual admin).
+ */
+class CctvStatusService
+{
+    /**
+     * Terapkan sinyal sukses. Return status baru bila bertransisi, null bila tidak.
+     */
+    public function applySuccess(Cctv $cctv, string $trigger): ?string
+    {
+        if ($cctv->status === 'maintenance') {
+            return null;
+        }
+
+        $cctv->failure_strikes = 0;
+        $cctv->last_checked_at = now();
+
+        if ($cctv->status === 'online') {
+            $cctv->recovery_strikes = 0;
+            $cctv->saveQuietly();
+
+            return null;
+        }
+
+        $cctv->recovery_strikes += 1;
+        $threshold = (int) config('cctv.flapping.recovery_threshold', 1);
+        $transitioned = false;
+
+        if ($cctv->recovery_strikes >= $threshold) {
+            $cctv->status = 'online';
+            $cctv->status_changed_at = now();
+            $cctv->recovery_strikes = 0;
+            $transitioned = true;
+        }
+
+        $cctv->saveQuietly();
+
+        if ($transitioned) {
+            Log::info('Status CCTV bertransisi ke online', [
+                'event' => 'cctv.status_changed',
+                'cctv_id' => $cctv->id,
+                'from' => 'offline',
+                'to' => 'online',
+                'trigger' => $trigger,
+                'stream_key' => $cctv->stream_key,
+            ]);
+        }
+
+        return $transitioned ? 'online' : null;
+    }
+
+    /**
+     * Terapkan sinyal gagal. Return status baru bila bertransisi, null bila tidak.
+     */
+    public function applyFailure(Cctv $cctv, string $trigger): ?string
+    {
+        if ($cctv->status === 'maintenance') {
+            return null;
+        }
+
+        $cctv->recovery_strikes = 0;
+        $cctv->last_checked_at = now();
+
+        if ($cctv->status === 'offline') {
+            // Sudah offline: strike tidak ditambah lagi (transisi + alert hanya sekali).
+            $cctv->saveQuietly();
+
+            return null;
+        }
+
+        $threshold = (int) config('cctv.flapping.failure_threshold', 3);
+
+        if ($cctv->failure_strikes < $threshold) {
+            $cctv->failure_strikes += 1;
+        }
+
+        $transitioned = false;
+
+        if ($cctv->failure_strikes >= $threshold) {
+            $cctv->status = 'offline';
+            $cctv->status_changed_at = now();
+            $transitioned = true;
+        }
+
+        $cctv->saveQuietly();
+
+        if ($transitioned) {
+            Log::info('Status CCTV bertransisi ke offline', [
+                'event' => 'cctv.status_changed',
+                'cctv_id' => $cctv->id,
+                'from' => 'online',
+                'to' => 'offline',
+                'trigger' => $trigger,
+                'stream_key' => $cctv->stream_key,
+            ]);
+
+            // Alert FCM — cooldown per kamera lewat jendela unique CctvAlertJob
+            // (config cctv.flapping.alert_cooldown_minutes), bukan di sini.
+            CctvAlertJob::dispatch(
+                $cctv->id,
+                'offline',
+                true,
+                Log::sharedContext()['correlation_id'] ?? null
+            );
+        }
+
+        return $transitioned ? 'offline' : null;
+    }
+}

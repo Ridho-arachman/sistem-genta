@@ -12,7 +12,7 @@ MediaMTX di server pusat ──► WHEP (:8889/<stream_key>/whep) dulu, fallback
         ▲
         └─ Control API (:9997) ◄── Laravel (MediaMtxClient)
 
-CctvHealthCheck (tiap menit, per dapur: MediaMTX ready + HLS playlist dulu, ffprobe sebagai fallback) ──► status cctvs ──► FCM alert
+CctvReconcile (tiap 2 menit: paths/list `available` + probe HLS + ffprobe fallback + state machine flapping; webhook runOnAvailable/Unavailable = sinyal real-time) ──► status cctvs ──► FCM alert (cooldown per kamera)
 Laravel (web + /api/mobile via Sanctum) ──► PostgreSQL (jobs/cache/sessions juga di DB)
 ```
 

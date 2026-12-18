@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Jobs\CctvAlertJob;
-use App\Jobs\CctvHealthCheckJob;
+use App\Jobs\CctvProbeJob;
 use App\Models\Cctv;
 use App\Models\Dapur;
 use App\Services\MediaMtxClient;
@@ -97,10 +97,10 @@ class CctvController extends Controller
 
         $cctv = Cctv::create($validated);
         $this->syncStreamPath($cctv);
-        // Sumber butuh waktu mulai; cek khusus kamera ini setelah path siap.
-        CctvHealthCheckJob::dispatch(
-            $cctv->dapur_id,
-            $cctv->id,
+        // Sumber butuh waktu mulai; cek segera kamera ini (warm + probe).
+        CctvProbeJob::dispatch(
+            [$cctv->id],
+            true,
             Log::sharedContext()['correlation_id'] ?? null
         )->delay(now()->addSeconds(5));
 
@@ -166,9 +166,9 @@ class CctvController extends Controller
         $cctv->update($validated);
         $this->syncStreamPath($cctv);
         // Path baru butuh waktu mulai; cek langsung sering salah tandai offline.
-        CctvHealthCheckJob::dispatch(
-            $cctv->dapur_id,
-            $cctv->id,
+        CctvProbeJob::dispatch(
+            [$cctv->id],
+            true,
             Log::sharedContext()['correlation_id'] ?? null
         )->delay(now()->addSeconds(5));
 

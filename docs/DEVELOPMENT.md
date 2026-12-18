@@ -53,7 +53,7 @@ Matikan semuanya dengan `composer docker-down` (identik dengan `... down`). Pant
 
 **Worker queue** juga ikut menyala (service `queue`, `php artisan queue:listen`) untuk memproses job tersimpan seperti alert CCTV. Pakai `queue:listen`, jadi perubahan kode langsung terbaca tanpa restart. Log-nya ikut di `composer docker-logs` (filter dengan `docker compose ... logs queue`).
 
-**Scheduler** (service `scheduler`, `php artisan schedule:work`) menjalankan tugas terjadwal — health check CCTV tiap menit (`routes/console.php`) — sehingga paritas dengan jalur lokal `php artisan schedule:work` terjaga.
+**Scheduler** (service `scheduler`, `php artisan schedule:work`) menjalankan tugas terjadwal — rekonsiliasi CCTV tiap 2 menit (`cctv:reconcile`, cadence konfigurabel via `CCTV_RECONCILE_EVERY_MINUTES`; `routes/console.php`) — sehingga paritas dengan jalur lokal `php artisan schedule:work` terjaga.
 
 Perintah kedua membuka shell di container `app` (di jendela terminal terpisah — terminal interaktif tidak bisa dibawa lewat Composer, jadi jendela baru dibuka otomatis). Dari situ jalankan perintah apa pun langsung di lingkungan aplikasi, misalnya:
 

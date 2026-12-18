@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\CctvWebhookEventJob;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -36,6 +37,14 @@ class CctvWebhookController extends Controller
             'source_type' => $validated['source_type'] ?? null,
             'source_id' => $validated['source_id'] ?? null,
         ]);
+
+        // State machine status (issue #153 tahap 2) dijalankan sebagai job —
+        // endpoint tetap ringan (log + dispatch, < 200 ms).
+        CctvWebhookEventJob::dispatch(
+            $validated['path'],
+            $validated['event'],
+            Log::sharedContext()['correlation_id'] ?? null
+        );
 
         return response()->noContent();
     }
