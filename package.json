@@ -10,7 +10,7 @@
         "@capacitor/android": "^8.6.0",
         "@capacitor/cli": "^8.6.0",
         "@tailwindcss/vite": "^4.3.5",
-        "concurrently": "^10.0.7",
+        "concurrently": "^10.1.0",
         "laravel-vite-plugin": "^3.2",
         "sharp": "^0.35.6",
         "tailwindcss": "^4.0.0",
