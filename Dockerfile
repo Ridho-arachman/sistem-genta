@@ -2,8 +2,12 @@
 # Multi-stage ala Docker Desktop: stage `base` (PHP 8.5 + ekstensi Laravel) dan
 # `dev` (Composer + Node untuk build aset Vite). Stage builder/prod menyusul.
 # Build dari root repo: docker build --target dev -t genta-app:dev .
+#
+# Issue #168: base php:8.5-fpm (bukan cli) — app dilayani php-fpm di belakang
+# nginx, bukan `php artisan serve`. Ekstensi, tools, node, dan composer IDENTIK
+# dengan versi cli sebelumnya (paritas diverifikasi).
 
-FROM php:8.5-cli AS base
+FROM php:8.5-fpm AS base
 
 # mbstring, xml, curl, dan opcache sudah bawaan image php resmi (opcache di sini
 # hanya di-enable untuk CLI lewat ini); yang dipasang: pgsql, zip, gd, intl, bcmath,
@@ -50,6 +54,23 @@ RUN pecl install xdebug \
 RUN printf 'opcache.max_accelerated_files=20000\nopcache.memory_consumption=192\n' \
     > /usr/local/etc/php/conf.d/opcache-dev-tuning.ini
 
+# FPM pool (issue #168): user/group genta, listen 9000. Default www.conf dihapus
+# dan diganti pool eksplisit. php-fpm jalan foreground via CMD (bukan daemon).
+RUN rm -f /usr/local/etc/php-fpm.d/www.conf \
+    && printf '%s\n' \
+        '[www]' \
+        'user = genta' \
+        'group = genta' \
+        'listen = 9000' \
+        'pm = dynamic' \
+        'pm.max_children = 10' \
+        'pm.start_servers = 4' \
+        'pm.min_spare_servers = 2' \
+        'pm.max_spare_servers = 6' \
+        'catch_workers_output = yes' \
+        'decorate_workers_output = no' \
+        > /usr/local/etc/php-fpm.d/zz-genta.conf
+
 COPY --chown=genta:genta . .
 # Build aset Vite sebagai user `genta`, bukan root (issue #164): artefak build
 # (mis. node_modules/.vite-temp, public/build) langsung genta-owned, sehingga
@@ -63,5 +84,5 @@ COPY --chown=genta:genta . .
 USER genta
 RUN npm run build
 
-EXPOSE 8000
-CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
+EXPOSE 9000
+CMD ["php-fpm"]

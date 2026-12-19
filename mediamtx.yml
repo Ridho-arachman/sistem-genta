@@ -8,7 +8,7 @@
 # pada string hook TIDAK dirender di sini — MediaMTX ekspansi saat hook jalan.
 # Jalur lokal non-Docker (mediamtx.exe) tidak merender template: Control API dari
 # 127.0.0.1 tetap jalan lewat entri default loopback di bawah, dan hook webhook
-# tidak terkirim (hostname `app` tidak resolvable di host — hanya log noise).
+# tidak terkirim (hostname `nginx` tidak resolvable di host — hanya log noise).
 
 api: yes
 apiAddress: :9997
@@ -64,13 +64,16 @@ pathDefaults:
   sourceOnDemandCloseAfter: 30s
   record: no
 
-  # Webhook ke endpoint internal app (issue #151): menyala saat path menjadi
-  # available/unavailable, termasuk pull on-demand yang mulai/berhenti. Hook
-  # dieksekusi tanpa shell oleh MediaMTX (image custom punya curl); token
-  # dibaca dari env container saat runtime. Pull gagal pada sumber mati TIDAK
-  # memicu hook apa pun (temuan #150) — liveness path idle ranah tahap 2
-  # (rekonsiliasi + probe target).
-  runOnAvailable: 'curl -sS -m 5 -X POST -H "Authorization: Bearer ${CCTV_WEBHOOK_TOKEN}" -H "Accept: application/json" -d "event=available" -d "path=$MTX_PATH" -d "source_type=$MTX_SOURCE_TYPE" -d "source_id=$MTX_SOURCE_ID" http://app:8000/internal/cctv/mediamtx-events'
-  runOnUnavailable: 'curl -sS -m 5 -X POST -H "Authorization: Bearer ${CCTV_WEBHOOK_TOKEN}" -H "Accept: application/json" -d "event=unavailable" -d "path=$MTX_PATH" http://app:8000/internal/cctv/mediamtx-events'
+  # Webhook ke endpoint internal app via nginx (issue #151 + #168): menyala saat
+  # path menjadi available/unavailable, termasuk pull on-demand yang mulai/
+  # berhenti. Hook dieksekusi tanpa shell oleh MediaMTX (image custom punya
+  # curl); token dibaca dari env container saat runtime.
+  #
+  # Issue #168: URL diubah dari app:8000 (artisan serve) ke nginx:80 — app kini
+  # php-fpm (port 9000, bukan HTTP). nginx di edge network meneruskan ke php-fpm.
+  # Pull gagal pada sumber mati TIDAK memicu hook apa pun (temuan #150) —
+  # liveness path idle ranah tahap 2 (rekonsiliasi + probe target).
+  runOnAvailable: 'curl -sS -m 5 -X POST -H "Authorization: Bearer ${CCTV_WEBHOOK_TOKEN}" -H "Accept: application/json" -d "event=available" -d "path=$MTX_PATH" -d "source_type=$MTX_SOURCE_TYPE" -d "source_id=$MTX_SOURCE_ID" http://nginx/internal/cctv/mediamtx-events'
+  runOnUnavailable: 'curl -sS -m 5 -X POST -H "Authorization: Bearer ${CCTV_WEBHOOK_TOKEN}" -H "Accept: application/json" -d "event=unavailable" -d "path=$MTX_PATH" http://nginx/internal/cctv/mediamtx-events'
 
 paths: {}

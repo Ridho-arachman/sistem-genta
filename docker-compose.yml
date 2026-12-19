@@ -1,8 +1,31 @@
 # Compose v2 (Docker Desktop) — file base: app + postgres + redis.
 # Dev: docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml up -d --build
 # Env aplikasi untuk Docker tidak memakai .env lokal, melainkan .env.dev (dev) / .env.prod (prod, menyusul).
-# Base membawa restart + rotasi log + batas memori; stage `prod` di Dockerfile menyusul (jangan set build.target: prod sebelum stage-nya ada).
+# Base membawa restart + rotasi log + batas memori + limit CPU + network eksplisit;
+# stage `prod` di Dockerfile menyusul (jangan set build.target: prod sebelum stage-nya ada).
+#
+# Issue #168: nginx + php-fpm menggantikan php artisan serve. Network eksplisit
+# edge/data (tanpa default network). Log rotasi 10m x3 via x-logging. CPU limit
+# semua service (memori TIDAK berubah). Healthcheck app = TCP port 9000 (php-fpm).
 name: genta
+
+# Log rotasi: json-file 10m x 3 file (issue #168, owner minta max-file 3).
+# Extension field x-logging + anchor YAML dalam file yang sama (anchor tidak
+# lintas file compose — tiap file didefinisikan ulang).
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+# Network eksplisit (issue #168): edge = reverse-proxy-facing (nginx, app, vite,
+# mediamtx, pgadmin); data = backend (app, postgres, redis, queue, scheduler,
+# pgadmin, mediamtx). Service hanya join yang dibutuhkan; TANPA default network.
+networks:
+  edge:
+    driver: bridge
+  data:
+    driver: bridge
 
 services:
   app:
@@ -19,22 +42,24 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    # Healthcheck php-fpm (issue #168): TCP port 9000 terbuka = process alive.
+    # Rantai penuh nginx->fpm->Laravel diverifikasi healthcheck nginx (curl /up).
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://127.0.0.1:8000/up"]
+      test: ["CMD-SHELL", "php -r 'exit(@fsockopen(\"127.0.0.1\", 9000, $$e, $$s, 1) ? 0 : 1);'"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 20s
     restart: unless-stopped
-    logging: &logging
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "2"
+    logging: *logging
+    networks:
+      - edge
+      - data
     deploy:
       resources:
         limits:
           memory: 256M
+          cpus: "1.0"
 
   postgres:
     image: postgres:16-alpine
@@ -51,10 +76,13 @@ services:
       retries: 10
     restart: unless-stopped
     logging: *logging
+    networks:
+      - data
     deploy:
       resources:
         limits:
           memory: 192M
+          cpus: "0.5"
 
   # Redis — queue driver (issue #152 tahap 3): event webhook + deteksi masuk
   # queue Redis, menahan burst saat banyak kamera mati bersamaan. Maxmemory
@@ -72,10 +100,13 @@ services:
       start_period: 5s
     restart: unless-stopped
     logging: *logging
+    networks:
+      - data
     deploy:
       resources:
         limits:
           memory: 192M
+          cpus: "0.25"
 
 volumes:
   postgres-data:
