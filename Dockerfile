@@ -54,15 +54,14 @@ RUN pecl install xdebug \
 RUN printf 'opcache.max_accelerated_files=20000\nopcache.memory_consumption=192\n' \
     > /usr/local/etc/php/conf.d/opcache-dev-tuning.ini
 
-# FPM pool (issue #168): user/group genta, listen 9000, foreground (daemonize off)
-# untuk Docker. Default www.conf dihapus dan diganti pool eksplisit.
+# FPM pool (issue #168): user/group genta, listen 9000. Default www.conf dihapus
+# dan diganti pool eksplisit. php-fpm jalan foreground via CMD (bukan daemon).
 RUN rm -f /usr/local/etc/php-fpm.d/www.conf \
     && printf '%s\n' \
         '[www]' \
         'user = genta' \
         'group = genta' \
         'listen = 9000' \
-        'daemonize = no' \
         'pm = dynamic' \
         'pm.max_children = 10' \
         'pm.start_servers = 4' \
