@@ -10,6 +10,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Sumber kebenar
 - `.env.dev` (di-commit): env khusus Docker dev — `DB_HOST=postgres`, `CCTV_MEDIAMTX_API=http://mediamtx:9997`; aturan env terpisah: lokal `.env`, Docker `.env.dev`/`.env.prod` (prod menyusul).
 - `mediamtx.yml` di root (pindahan dari `docker/mediamtx.yml`) untuk MediaMTX versi host maupun container.
 
+### Changed
+- Rate limit auth konfigurabel via env `RATE_LIMIT_LOGIN_ATTEMPTS` (default 5 = perilaku sebelumnya): batas per IP (guest) dan per user (login) pada limiter `auth` dibaca dari `config/rate-limit.php` (issue #173). Batas per email 30/menit tetap sebagai penjaga serangan terdistribusi. Tes baru: login legit setelah jendela lewat → sukses; nilai batas dari config dihormati.
+
 ### Removed
 - Folder `docker/` (Dockerfile prod nginx+fpm, Dockerfile.dev, docker-compose.yml, nginx/, php/) dan `k8s/` (base + overlays) — dihapus dan dibuat ulang sebagai setup baru di root (issue #123); deploy produksi menyusul.
 

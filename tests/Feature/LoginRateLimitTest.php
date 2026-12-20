@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 
 uses(RefreshDatabase::class);
 
@@ -74,5 +75,51 @@ test('ganti password dibatasi lima percobaan per menit per user', function () {
         'current_password' => 'salah',
         'password' => 'baru123',
         'password_confirmation' => 'baru123',
+    ])->assertStatus(429);
+});
+
+test('login legit berhasil setelah jendela rate limit lewat', function () {
+    User::factory()->admin()->create([
+        'email' => 'test@example.com',
+        'password' => bcrypt('password123'),
+    ]);
+
+    for ($i = 0; $i < 5; $i++) {
+        $this->post(route('login'), [
+            'email' => 'test@example.com',
+            'password' => 'salah',
+        ]);
+    }
+
+    $this->post(route('login'), [
+        'email' => 'test@example.com',
+        'password' => 'salah',
+    ])->assertStatus(429);
+
+    // Simpan jendela satu menit lewat: flush cache limiter (store array,
+    // hermetis antar tes) tanpa menunggu waktu nyata.
+    Cache::clear();
+
+    $this->post(route('login'), [
+        'email' => 'test@example.com',
+        'password' => 'password123',
+    ])->assertSessionHasNoErrors();
+
+    $this->assertAuthenticated();
+});
+
+test('batas rate limit auth mengikuti config rate-limit.login_attempts', function () {
+    config(['rate-limit.login_attempts' => 2]);
+
+    for ($i = 0; $i < 2; $i++) {
+        $this->post(route('login'), [
+            'email' => 'test@example.com',
+            'password' => 'salah',
+        ]);
+    }
+
+    $this->post(route('login'), [
+        'email' => 'test@example.com',
+        'password' => 'salah',
     ])->assertStatus(429);
 });

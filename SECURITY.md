@@ -5,7 +5,7 @@
 ## Autentikasi & sesi
 - Session (web) + Sanctum (mobile). `BCRYPT_ROUNDS=12`. Session driver `database`.
 - **Rate limiting** (cache `database`, tanpa Redis):
-  - Endpoint kredensial (`/login`, `/forgot-password`, `/reset-password`, ganti profil/password): limiter `auth` — 5/menit per IP dan 30/menit per email untuk guest; 5/menit per user untuk yang sudah login. Batas per email mencegah penyerang dari banyak IP menarget satu akun.
+  - Endpoint kredensial (`/login`, `/forgot-password`, `/reset-password`, ganti profil/password): limiter `auth` — 5/menit per IP dan 30/menit per email untuk guest; 5/menit per user untuk yang sudah login. Batas per email mencegah penyerang dari banyak IP menarget satu akun. Batas per IP/user konfigurabel via env `RATE_LIMIT_LOGIN_ATTEMPTS` (default 5; `config/rate-limit.php`, issue #173) — bisa dilonggarkan di dev tanpa ubah kode.
   - API mobile (`/api/mobile/*`): limiter `mobile` — 30/menit per user.
   - Semua rute web terproteksi: limiter `web` — 60/menit per user per rute.
 - Password reset token standar Laravel (`password_reset_tokens`).
