@@ -60,18 +60,24 @@ class AppServiceProvider extends ServiceProvider
      * Guest dibatasi per IP dan per email (menahan penyerangan terdistribusi ke satu akun);
      * pengguna login dibatasi per user ID. Kunci menyertakan URI rute agar satu rute
      * tidak menghabiskan kuota rute lain.
+     *
+     * Batas per IP/user mengikuti config `rate-limit.login_attempts` (env
+     * RATE_LIMIT_LOGIN_ATTEMPTS, default 5 — issue #173) supaya mudah dilonggarkan
+     * di dev tanpa deploy. Batas per email tetap 30/menit: penjaga serangan
+     * terdistribusi ke satu akun, bukan alur legit.
      */
     private function defineRateLimiters(): void
     {
         RateLimiter::for('auth', function (Request $request) {
             $scope = $request->route()?->uri() ?? $request->path();
+            $limit = (int) config('rate-limit.login_attempts');
 
             if ($user = $request->user()) {
-                return Limit::perMinute(5)->by('user:'.$user->getAuthIdentifier().':'.$scope);
+                return Limit::perMinute($limit)->by('user:'.$user->getAuthIdentifier().':'.$scope);
             }
 
             return [
-                Limit::perMinute(5)->by('ip:'.$request->ip().':'.$scope),
+                Limit::perMinute($limit)->by('ip:'.$request->ip().':'.$scope),
                 Limit::perMinute(30)->by('email:'.Str::lower(trim((string) $request->input('email'))).':'.$scope),
             ];
         });
