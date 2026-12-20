@@ -16,9 +16,9 @@ x-logging: &logging
 services:
   # nginx — satu-satunya service yang mempublikasikan port ke host (issue #168).
   # Terkunci 127.0.0.1:8000:80 (bukan 0.0.0.0) supaya perangkat lain di LAN tidak
-  # bisa akses. Routing: / -> php-fpm, /resources/ + /@vite/ + /node_modules/.vite/
-  # -> vite dev server (HMR websocket same-origin), /hls/ -> mediamtx:8888,
-  # vhost pgadmin.localhost -> pgadmin.
+  # bisa akses. Routing: / -> php-fpm, /resources/ + /@vite/ + /node_modules/ +
+  # /@fs/ -> vite dev server (seluruh aset + HMR websocket same-origin, issue
+  # #171), /hls/ -> mediamtx:8888, vhost pgadmin.localhost -> pgadmin.
   nginx:
     image: nginx:1.27-alpine
     volumes:
@@ -89,9 +89,10 @@ services:
           cpus: "1.0"
 
   # Vite dev server — hot reload CSS/JS selalu nyala di sesi dev; asset disajikan
-  # lewat nginx (proxy /resources/, /@vite/, /node_modules/.vite/ -> vite:5173).
-  # public/hot di-overwrite ke origin nginx (http://localhost:8000) supaya Laravel
-  # generate URL aset lewat nginx, bukan langsung ke vite.
+  # lewat nginx (proxy /resources/, /@vite/, /node_modules/, /@fs/ -> vite:5173,
+  # issue #171). server.origin vite = APP_URL (lihat vite.config.js) supaya URL
+  # asset yang di-bake same-origin; public/hot di-overwrite ke origin nginx
+  # (http://localhost:8000) supaya Laravel generate URL aset lewat nginx.
   #
   # Transform pertama app.css/app.js (Tailwind+daisyUI membaca source lewat
   # bind-mount Windows) terukur 127-233 detik (css) dan ~52 detik (js) —

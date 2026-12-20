@@ -6,17 +6,6 @@ import { defineConfig, loadEnv } from "vite";
 
 const env = loadEnv(process.env.NODE_ENV ?? "development", process.cwd(), "");
 
-const hostName = (value, fallback) => {
-    try {
-        return new URL(value.includes("://") ? value : `http://${value}`).hostname || fallback;
-    } catch {
-        return fallback;
-    }
-};
-
-// Host LAN diambil dari APP_URL (.env) supaya ganti IP cukup satu tempat.
-const devHost = hostName(env.APP_URL ?? "", "localhost");
-
 // Polling wajib di Docker (bind-mount Windows 9p: event fs tidak tembus ke container)
 // dan di host Windows (chokidar 3: fs events unavailable, FsEventsHandler.canUse() = false).
 // Di host Linux/macOS event native jalan, polling tidak diperlukan. Diukur issue #148
@@ -41,7 +30,15 @@ export default defineConfig({
         host: "0.0.0.0",
         port: 5173,
         cors: true,
-        origin: `http://${devHost}:5173`,
+        // Origin publik = nginx satu pintu (APP_URL, issue #171). Vite membake
+        // SEMUA URL asset dev (font/image via CSS url(), import asset via JS)
+        // dengan prefix server.origin — jika diarahkan ke dev server internal
+        // (:5173) browser mendapat URL absolut lintas-origin -> CORS blocked
+        // dari origin nginx (:8000). Dengan APP_URL, URL asset same-origin dan
+        // terlayani lewat nginx. JANGAN dikembalikan ke :5173.
+        // (laravel-vite-plugin juga memakai nilai ini untuk public/hot; tanpa
+        // origin eksplisit plugin jatuh ke resolveDevServerUrl() = 0.0.0.0:5173.)
+        origin: env.APP_URL,
         watch: {
             usePolling: inDocker || isWin32,
             // vendor/ (11k+ file PHP), storage/ (log yang terus berubah),
