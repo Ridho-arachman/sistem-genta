@@ -49,11 +49,13 @@
                 {{-- Error GPS --}}
                 <span x-show="errors.gps" x-text="errors.gps" class="text-red-600 text-sm mt-1"></span>
 
-                {{-- Hidden inputs for photo data (base64) and GPS --}}
+                {{-- Hidden inputs for photo data (base64, mentah tanpa watermark) and GPS --}}
                 <input type="hidden" name="selfie_photo" :value="photo?.dataUrl || ''">
                 <input type="hidden" name="latitude" :value="photo?.lat || ''">
                 <input type="hidden" name="longitude" :value="photo?.lng || ''">
-                <input type="hidden" name="address" :value="photo?.address || ''">
+                <input type="hidden" name="gps_accuracy" :value="photo?.accuracy || ''">
+                <input type="hidden" name="gps_captured_at" :value="photo?.capturedAt || ''">
+                <input type="hidden" name="is_mock_location" :value="photo?.mocked ? '1' : '0'">
 
                 {{-- Error untuk foto dan GPS (validasi server) --}}
                 @error('selfie_photo')
@@ -63,9 +65,6 @@
                     <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                 @enderror
                 @error('longitude')
-                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                @enderror
-                @error('address')
                     <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                 @enderror
 
@@ -99,7 +98,6 @@
                 <img :src="photo?.dataUrl" alt="Preview foto" class="w-full max-h-[70vh] object-contain">
                 <div class="p-4 border-t border-border">
                     <p class="text-sm text-text-muted" x-text="previewGps"></p>
-                    <p x-show="photo?.address" class="text-[0.7rem] text-text-muted" x-text="photo?.address"></p>
                 </div>
             </div>
         </div>

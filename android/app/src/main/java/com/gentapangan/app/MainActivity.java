@@ -4,10 +4,13 @@ import android.os.Bundle;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.LocationGuardPlugin;
 
 public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // Daftarkan plugin kustom LocationGuard sebelum inisialisasi bridge
+        registerPlugin(LocationGuardPlugin.class);
         super.onCreate(savedInstanceState);
         WebSettings webSettings = getBridge().getWebView().getSettings();
         webSettings.setGeolocationEnabled(true);

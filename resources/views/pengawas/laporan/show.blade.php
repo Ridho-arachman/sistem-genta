@@ -74,7 +74,7 @@
     </div>
 
     <!-- Foto Laporan -->
-    <x-pengawas::foto-preview :photo-url="$laporan->selfie_photo" />
+    <x-pengawas::foto-preview :photo-url="route('pengawas.laporan.foto', $laporan)" />
 
     <div class="mt-6 flex items-center justify-end gap-2">
         <a href="{{ route('pengawas.laporan.index') }}" class="btn btn-secondary">Kembali</a>
