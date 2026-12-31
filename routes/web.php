@@ -77,6 +77,7 @@ Route::middleware(['auth', 'restrict.platform', 'throttle:web'])->group(function
         Route::get('laporan/export', [LaporanController::class, 'export'])->name('laporan.export');
         Route::get('laporan', [LaporanController::class, 'index'])->name('laporan.index');
         Route::get('laporan/{laporan}', [LaporanController::class, 'show'])->name('laporan.show');
+        Route::get('laporan/{laporan}/foto', [LaporanController::class, 'photo'])->name('laporan.foto');
 
         // Inspeksi (monitor & export)
         Route::get('inspeksi', [InspeksiController::class, 'index'])->name('inspeksi.index');
@@ -105,6 +106,7 @@ Route::middleware(['auth', 'restrict.platform', 'throttle:web'])->group(function
         Route::get('laporan/export', [LaporanController::class, 'export'])->name('laporan.export');
         Route::get('laporan', [LaporanController::class, 'indexPengawas'])->name('laporan.index');
         Route::get('laporan/{laporan}', [LaporanController::class, 'show'])->name('laporan.show');
+        Route::get('laporan/{laporan}/foto', [LaporanController::class, 'photo'])->name('laporan.foto');
         Route::post('laporan', [LaporanController::class, 'store'])->name('laporan.store');
 
         // Pengaturan
@@ -138,6 +140,7 @@ Route::middleware(['auth', 'restrict.platform', 'throttle:web'])->group(function
         Route::get('laporan/export', [LaporanController::class, 'export'])->name('laporan.export');
         Route::get('laporan', [LaporanController::class, 'index'])->name('laporan.index');
         Route::get('laporan/{laporan}', [LaporanController::class, 'show'])->name('laporan.show');
+        Route::get('laporan/{laporan}/foto', [LaporanController::class, 'photo'])->name('laporan.foto');
 
         // Inspeksi (read + export only)
         Route::get('inspeksi/export', [InspeksiController::class, 'export'])->name('inspeksi.export');

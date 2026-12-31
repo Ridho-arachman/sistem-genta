@@ -20,9 +20,12 @@ class Dapur extends Model
     protected $casts = [
         'deleted_at' => 'datetime',
         'deleted_by' => 'string',
+        'latitude' => 'float',
+        'longitude' => 'float',
+        'geofence_radius_m' => 'integer',
     ];
 
-    protected $fillable = ['nama', 'alamat', 'map_embed_url', 'kecamatan', 'kabupaten_kota', 'provinsi'];
+    protected $fillable = ['nama', 'alamat', 'map_embed_url', 'kecamatan', 'kabupaten_kota', 'provinsi', 'latitude', 'longitude', 'geofence_radius_m'];
 
     protected $keyType = 'string';
 

@@ -15,6 +15,24 @@
                            class="input input-bordered border border-border w-full" placeholder="Contoh: Dapur Pusat Kota" autofocus>
                 </x-admin::form-field>
 
+                <x-admin::form-field label="Latitude" name="latitude" required hint="-90 s.d. 90">
+                    <input id="latitude" type="number" name="latitude" inputmode="decimal" step="any" min="-90" max="90"
+                           value="{{ old('latitude', $dapur->latitude ?? '') }}" required
+                           class="input input-bordered border border-border w-full" placeholder="Contoh: -6.2088">
+                </x-admin::form-field>
+
+                <x-admin::form-field label="Longitude" name="longitude" required hint="-180 s.d. 180">
+                    <input id="longitude" type="number" name="longitude" inputmode="decimal" step="any" min="-180" max="180"
+                           value="{{ old('longitude', $dapur->longitude ?? '') }}" required
+                           class="input input-bordered border border-border w-full" placeholder="Contoh: 106.8456">
+                </x-admin::form-field>
+
+                <x-admin::form-field label="Jarak Geofence (meter)" name="geofence_radius_m" required hint="Minimal 20 m, maksimal 1000 m. Default 150 m">
+                    <input id="geofence_radius_m" type="number" name="geofence_radius_m" min="20" max="1000"
+                           value="{{ old('geofence_radius_m', $dapur->geofence_radius_m ?? 150) }}" required
+                           class="input input-bordered border border-border w-full" placeholder="150">
+                </x-admin::form-field>
+
                 <x-admin::form-field label="Alamat Lengkap" name="alamat">
                     <textarea id="alamat" name="alamat" rows="3" class="textarea textarea-bordered border border-border w-full" placeholder="Alamat lengkap dapur">{{ old('alamat', $dapur->alamat) }}</textarea>
                 </x-admin::form-field>

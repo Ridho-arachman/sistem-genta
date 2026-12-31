@@ -28,7 +28,8 @@
                     <div>
                         <span class="text-[9px] font-medium text-primary">✅ GPS tersimpan</span>
                         <p class="text-[9px] text-text-muted" x-text="`${photo.lat}, ${photo.lng}`"></p>
-                        <p class="text-[9px] text-text-muted" x-text="photo.address || 'GPS tersimpan'"></p>
+                        <p class="text-[9px] text-text-muted" x-text="photo.accuracy ? `±${Math.round(photo.accuracy)}m` : 'GPS tersimpan'"></p>
+                        <p class="text-[9px] text-text-muted" x-text="photo.capturedAt ? new Date(photo.capturedAt).toLocaleString('id-ID') : ''"></p>
                     </div>
                 </template>
                 <template x-if="photo?.gpsStatus === 'error'">
