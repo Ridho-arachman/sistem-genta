@@ -31,6 +31,19 @@ function fotoBase64(string $hex = '000000'): string
     return 'data:image/png;base64.'.base64_encode($png);
 }
 
+function fotoBase64Large(int $width = 4100): string
+{
+    $im = imagecreatetruecolor($width, 1);
+    $color = imagecolorallocate($im, 255, 0, 0);
+    imagefilledrectangle($im, 0, 0, $width - 1, 0, $color);
+    ob_start();
+    imagepng($im);
+    $png = ob_get_clean();
+    imagedestroy($im);
+
+    return 'data:image/png;base64,'.base64_encode($png);
+}
+
 function laporanPayload(array $overrides = []): array
 {
     return array_merge([
@@ -522,6 +535,27 @@ test('selfie photo dengan tipe MIME bukan gambar ditolak', function () {
         ->assertSessionHasErrors(['selfie_photo']);
 
     expect(Laporan::count())->toBe(0);
+});
+
+test('selfie photo dengan dimensi melebihi 4096 piksel ditolak', function () {
+    $dapur = Dapur::factory()->create([
+        'latitude' => -6.1352,
+        'longitude' => 106.1568,
+    ]);
+    $this->pengawas->dapurs()->attach($dapur->id);
+
+    Http::fake(function ($request) {
+        return Http::response(['display_name' => 'X', 200]);
+    });
+
+    $this->actingAs($this->pengawas)
+        ->withCookie('capacitor_app', '1')
+        ->post(route('pengawas.laporan.store'), array_merge(laporanPayload(), [
+            'dapur_id' => $dapur->id,
+            'selfie_photo' => fotoBase64Large(4100),
+        ]));
+
+    $this->assertDatabaseMissing('laporans', ['dapur_id' => $dapur->id]);
 });
 
 test('dapur yang sudah dilaporkan pengawas lain hari ini ditolak', function () {

@@ -206,6 +206,15 @@ class LaporanController extends Controller
         [, $data] = explode(',', $data, 2);
         $rawBytes = base64_decode($data, true);
 
+        // Guard dimensi untuk mencegah decompression bomb dari file 5 MB.
+        $imageDims = @getimagesizefromstring($rawBytes);
+        if ($imageDims === false) {
+            return back()->withErrors(['selfie_photo' => 'Foto tidak valid.'])->withInput();
+        }
+        if ($imageDims[0] > 4096 || $imageDims[1] > 4096) {
+            return back()->withErrors(['selfie_photo' => 'Foto terlalu besar, maksimal 4096 piksel. Ambil ulang foto.'])->withInput();
+        }
+
         $image = imagecreatefromstring($rawBytes);
         if ($image === false) {
             return back()->withErrors(['selfie_photo' => 'Foto tidak valid.'])->withInput();
