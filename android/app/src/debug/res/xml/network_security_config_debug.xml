@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
     <!-- Build debug: cleartext diizinkan hanya untuk host pengembangan (dev),
-         agar http://192.168.16.96:8000, emulator (10.0.2.2) dan localhost tetap
+         agar http://100.123.83.111:8000, emulator (10.0.2.2) dan localhost tetap
          dapat diakses. Build release (main) tetap blokir cleartext. -->
     <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">100.123.83.111</domain>
         <domain includeSubdomains="true">192.168.16.96</domain>
         <domain includeSubdomains="true">10.0.2.2</domain>
         <domain includeSubdomains="true">localhost</domain>

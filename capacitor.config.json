@@ -4,8 +4,8 @@
   "webDir": "public",
   "server": {
     "cleartext": false,
-    "allowNavigation": ["http://192.168.16.96:8000"],
-    "url": "http://192.168.16.96:8000"
+    "allowNavigation": ["http://100.123.83.111:8000"],
+    "url": "http://100.123.83.111:8000"
   },
   "android": {
     "allowMixedContent": false,
