@@ -76,7 +76,7 @@
     <div class="mt-6">
         <p class="text-sm text-text-muted mb-2">Foto Pemeriksaan (dengan Peta & GPS)</p>
         @php
-            $photoUrl = $laporan->selfie_photo ? route('laporan.foto', $laporan) : null;
+            $photoUrl = $laporan->selfie_photo ? route('pimpinan.laporan.foto', $laporan) : null;
         @endphp
         @if ($photoUrl)
             <div class="rounded-lg border border-border bg-surface p-2 cursor-pointer" @click="openPhoto('{{ $photoUrl }}')">
