@@ -28,7 +28,7 @@ function fotoBase64(string $hex = '000000'): string
     $png = ob_get_clean();
     imagedestroy($im);
 
-    return 'data:image/png;base64.'.base64_encode($png);
+    return 'data:image/png;base64,'.base64_encode($png);
 }
 
 function fotoBase64Large(int $width = 4100): string
@@ -259,12 +259,54 @@ test('foto yang sama dipakai dua kali ditolak 422 (anti-replay photo_hash)', fun
 
     $this->actingAs($this->pengawas)
         ->withCookie('capacitor_app', '1')
-        ->post(route('pengawas.laporan.store'), $payload);
+        ->from(route('pengawas.laporan.index'))
+        ->post(route('pengawas.laporan.store'), $payload)
+        ->assertRedirect(route('pengawas.laporan.index'))
+        ->assertSessionHas('status', 'Laporan berhasil dikirim.');
 
-    // Foto sama (photo_hash sama) harus ditolak.
+    // Duplikat dapur yang sama hari ini (foto beda agar melewati anti-replay
+    // photo_hash) harus ditolak karena "sudah dilaporkan hari ini".
     $this->actingAs($this->pengawas)
         ->withCookie('capacitor_app', '1')
-        ->post(route('pengawas.laporan.store'), array_merge($payload, ['catatan' => 'Kedua kali']));
+        ->from(route('pengawas.laporan.index'))
+        ->post(route('pengawas.laporan.store'), array_merge($payload, [
+            'catatan' => 'Duplikat dapur sama hari ini.',
+            'selfie_photo' => fotoBase64('ff0000'),
+        ]))
+        ->assertRedirect(route('pengawas.laporan.index'))
+        ->assertSessionHas('status', 'Dapur ini sudah dilaporkan hari ini.');
+
+    expect(Laporan::where('dapur_id', $dapur->id)->count())->toBe(1);
+});
+
+test('foto yang sama dipakai dua kali ditolak (anti-replay photo_hash)', function () {
+    $dapur = Dapur::factory()->create([
+        'latitude' => -6.1352,
+        'longitude' => 106.1568,
+        'geofence_radius_m' => 150,
+    ]);
+    $this->pengawas->dapurs()->attach($dapur->id);
+
+    Http::fake(function ($request) {
+        return Http::response(['display_name' => 'X', 200]);
+    });
+
+    $payload = array_merge(laporanPayload(), ['dapur_id' => $dapur->id]);
+
+    $this->actingAs($this->pengawas)
+        ->withCookie('capacitor_app', '1')
+        ->from(route('pengawas.laporan.index'))
+        ->post(route('pengawas.laporan.store'), $payload)
+        ->assertRedirect(route('pengawas.laporan.index'))
+        ->assertSessionHas('status', 'Laporan berhasil dikirim.');
+
+    // Foto sama (photo_hash sama) harus ditolak anti-replay.
+    $this->actingAs($this->pengawas)
+        ->withCookie('capacitor_app', '1')
+        ->from(route('pengawas.laporan.index'))
+        ->post(route('pengawas.laporan.store'), array_merge($payload, ['catatan' => 'Kedua kali']))
+        ->assertRedirect(route('pengawas.laporan.index'))
+        ->assertSessionHasErrors(['selfie_photo']);
 
     expect(Laporan::where('dapur_id', $dapur->id)->count())->toBe(1);
 });
@@ -428,10 +470,16 @@ test('pengawas cannot create duplicate laporan for the same dapur on the same da
         ->assertRedirect(route('pengawas.laporan.index'))
         ->assertSessionHas('status', 'Laporan berhasil dikirim.');
 
-    // Double submit dengan data yang sama harus tidak membuat duplikat.
+    // Double submit dengan data yang sama harus tidak membuat duplikat
+    // (foto berbeda agar melewati anti-replay photo_hash, lalu nolak karena
+    // dapur yang sama sudah dilaporkan hari ini).
     $this->actingAs($this->pengawas)
         ->withCookie('capacitor_app', '1')
-        ->post(route('pengawas.laporan.store'), $payload)
+        ->from(route('pengawas.laporan.index'))
+        ->post(route('pengawas.laporan.store'), array_merge($payload, [
+            'catatan' => 'Double submit foto berbeda.',
+            'selfie_photo' => fotoBase64('ff0000'),
+        ]))
         ->assertRedirect(route('pengawas.laporan.index'))
         ->assertSessionHas('status', 'Dapur ini sudah dilaporkan hari ini.');
 

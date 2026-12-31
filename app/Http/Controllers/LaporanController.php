@@ -209,15 +209,15 @@ class LaporanController extends Controller
         // Guard dimensi untuk mencegah decompression bomb dari file 5 MB.
         $imageDims = @getimagesizefromstring($rawBytes);
         if ($imageDims === false) {
-            return back()->withErrors(['selfie_photo' => 'Foto tidak valid.'])->withInput();
+            return redirect()->route('pengawas.laporan.index')->withErrors(['selfie_photo' => 'Foto tidak valid.'])->withInput();
         }
         if ($imageDims[0] > 4096 || $imageDims[1] > 4096) {
-            return back()->withErrors(['selfie_photo' => 'Foto terlalu besar, maksimal 4096 piksel. Ambil ulang foto.'])->withInput();
+            return redirect()->route('pengawas.laporan.index')->withErrors(['selfie_photo' => 'Foto terlalu besar, maksimal 4096 piksel. Ambil ulang foto.'])->withInput();
         }
 
         $image = imagecreatefromstring($rawBytes);
         if ($image === false) {
-            return back()->withErrors(['selfie_photo' => 'Foto tidak valid.'])->withInput();
+            return redirect()->route('pengawas.laporan.index')->withErrors(['selfie_photo' => 'Foto tidak valid.'])->withInput();
         }
 
         ob_start();
@@ -226,7 +226,7 @@ class LaporanController extends Controller
         imagedestroy($image);
 
         if ($jpegBytes === false || strlen($jpegBytes) === 0) {
-            return back()->withErrors(['selfie_photo' => 'Foto tidak dapat diproses.'])->withInput();
+            return redirect()->route('pengawas.laporan.index')->withErrors(['selfie_photo' => 'Foto tidak dapat diproses.'])->withInput();
         }
 
         // Hash dihitung SEBELUM watermark.
@@ -234,7 +234,7 @@ class LaporanController extends Controller
 
         // Anti-replay: photo_hash sudah pernah dipakai?
         if (Laporan::where('photo_hash', $photoHash)->exists()) {
-            return back()->withErrors(['selfie_photo' => 'Foto ini sudah pernah dipakai untuk laporan lain.'])->withInput();
+            return redirect()->route('pengawas.laporan.index')->withErrors(['selfie_photo' => 'Foto ini sudah pernah dipakai untuk laporan lain.'])->withInput();
         }
 
         // Reverse geocode via Nominatim (luar transaksi DB, timeout 3 dtk).
@@ -289,7 +289,7 @@ class LaporanController extends Controller
                     ->whereNotNull('kebersihan_sanitasi');
 
                 if ((clone $laporanHariIni)->where('dapur_id', $validated['dapur_id'])->exists()) {
-                    return back()->withInput()->with('status', 'Dapur ini sudah dilaporkan hari ini.');
+                    return redirect()->route('pengawas.laporan.index')->withInput()->with('status', 'Dapur ini sudah dilaporkan hari ini.');
                 }
 
                 $dapurDilaporkan = (clone $laporanHariIni)
@@ -298,7 +298,7 @@ class LaporanController extends Controller
                     ->count('dapur_id');
 
                 if ($dapurDilaporkan >= 5) {
-                    return back()->withInput()->with('status', 'Maksimal 5 dapur per hari per pengawas.');
+                    return redirect()->route('pengawas.laporan.index')->withInput()->with('status', 'Maksimal 5 dapur per hari per pengawas.');
                 }
 
                 // Watermark server-side pada JPEG hasil re-encode.
@@ -355,12 +355,12 @@ class LaporanController extends Controller
                     ->with('status', 'Laporan berhasil dikirim.');
             });
         } catch (ValidationException $e) {
-            return back()->withErrors($e->validator->errors())->withInput();
+            return redirect()->route('pengawas.laporan.index')->withErrors($e->validator->errors())->withInput();
         } catch (QueryException $e) {
             // Unique index photo_hash melindungi race condition; sapu rapi sebagai
             // error validasi agar tidak bocor detail DB ke klien.
             if (str_contains($e->getMessage(), 'photo_hash')) {
-                return back()->withErrors(['selfie_photo' => 'Foto ini sudah pernah dipakai untuk laporan lain.'])->withInput();
+                return redirect()->route('pengawas.laporan.index')->withErrors(['selfie_photo' => 'Foto ini sudah pernah dipakai untuk laporan lain.'])->withInput();
             }
             throw $e;
         }
