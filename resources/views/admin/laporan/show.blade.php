@@ -76,17 +76,7 @@
     <div class="mt-6">
         <p class="text-sm text-text-muted mb-2">Foto Pemeriksaan (dengan Peta & GPS)</p>
         @php
-            $photo = $laporan->selfie_photo;
-            $photoUrl = null;
-            if ($photo) {
-                if (str_starts_with($photo, 'data:')) {
-                    $photoUrl = $photo; // base64 data URL
-                } elseif (str_starts_with($photo, 'storage/')) {
-                    $photoUrl = asset($photo);
-                } else {
-                    $photoUrl = asset('storage/' . $photo); // path file di storage
-                }
-            }
+            $photoUrl = $laporan->selfie_photo ? route('laporan.foto', $laporan) : null;
         @endphp
         @if ($photoUrl)
             <div class="rounded-lg border border-border bg-surface p-2 cursor-pointer" @click="openPhoto('{{ $photoUrl }}')">

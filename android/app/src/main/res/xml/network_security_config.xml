@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Build release (main): blokir cleartext (HTTP). Hanya HTTPS yang diizinkan.
+         Build debug override menggunakan network_security_config_debug.xml. -->
+</network-security-config>
