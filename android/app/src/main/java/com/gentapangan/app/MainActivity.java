@@ -4,7 +4,6 @@ import android.os.Bundle;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
-import com.getcapacitor.LocationGuardPlugin;
 
 public class MainActivity extends BridgeActivity {
     @Override

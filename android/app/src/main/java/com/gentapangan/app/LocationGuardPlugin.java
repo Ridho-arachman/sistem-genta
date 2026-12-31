@@ -9,14 +9,14 @@ import android.provider.Settings;
 
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
-import com.getcapacitor.NativePlugin;
+import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 
 import java.util.List;
 
-@NativePlugin
+@CapacitorPlugin
 public class LocationGuardPlugin extends Plugin {
 
     @PluginMethod
