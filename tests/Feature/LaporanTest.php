@@ -704,12 +704,21 @@ test('admin can view laporan show with single photo', function () {
         ->get(route('admin.laporan.show', $laporan->id))
         ->assertOk();
 
-    $response->assertSee($laporan->selfie_photo);
     $response->assertSee('Hasil Pemeriksaan per Indikator');
     $response->assertSee('Kebersihan dan sanitasi');
     $response->assertDontSee('Status Baru');
     $response->assertDontSee('Simpan Verifikasi');
     $response->assertDontSee('Catatan Verifikasi');
+
+    // Foto disajikan via controller foto terautentikasi (route admin.laporan.foto),
+    // bukan path penyimpanan mentah. Verifikasi route foto mengembalikan 200 dengan
+    // Storage::fake (file disimulasikan di disk lokal).
+    Storage::fake('local');
+    Storage::disk('local')->put($laporan->selfie_photo, 'fake-image-bytes');
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.laporan.foto', $laporan))
+        ->assertOk();
 
     $this->assertEquals(-6.2088, $laporan->latitude);
     $this->assertEquals(106.8456, $laporan->longitude);
