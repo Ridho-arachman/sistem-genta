@@ -7,7 +7,7 @@
 # nginx, bukan `php artisan serve`. Ekstensi, tools, node, dan composer IDENTIK
 # dengan versi cli sebelumnya (paritas diverifikasi).
 
-FROM php:8.5-fpm AS base
+FROM php:8.6-fpm AS base
 
 # mbstring, xml, curl, dan opcache sudah bawaan image php resmi (opcache di sini
 # hanya di-enable untuk CLI lewat ini); yang dipasang: pgsql, zip, gd, intl, bcmath,
