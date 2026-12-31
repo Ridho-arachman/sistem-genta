@@ -16,13 +16,13 @@
                 </x-admin::form-field>
 
                 <x-admin::form-field label="Latitude" name="latitude" required hint="-90 s.d. 90">
-                    <input id="latitude" type="number" name="latitude" step="any" min="-90" max="90"
+                    <input id="latitude" type="number" name="latitude" inputmode="decimal" step="any" min="-90" max="90"
                            value="{{ old('latitude', $dapur->latitude ?? '') }}" required
                            class="input input-bordered border border-border w-full" placeholder="Contoh: -6.2088">
                 </x-admin::form-field>
 
                 <x-admin::form-field label="Longitude" name="longitude" required hint="-180 s.d. 180">
-                    <input id="longitude" type="number" name="longitude" step="any" min="-180" max="180"
+                    <input id="longitude" type="number" name="longitude" inputmode="decimal" step="any" min="-180" max="180"
                            value="{{ old('longitude', $dapur->longitude ?? '') }}" required
                            class="input input-bordered border border-border w-full" placeholder="Contoh: 106.8456">
                 </x-admin::form-field>
