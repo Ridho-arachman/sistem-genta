@@ -9,10 +9,16 @@ use App\Models\Dapur;
 use App\Models\Laporan;
 use App\Models\User;
 use App\Services\CsvExport;
+use App\Services\GeofenceService;
+use Carbon\Carbon;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\Response;
 
 class LaporanController extends Controller
 {
@@ -127,7 +133,7 @@ class LaporanController extends Controller
         return view('pengawas.laporan.index', compact('laporans', 'dapurs'));
     }
 
-    public function store(Request $request)
+    public function store(Request $request, GeofenceService $geofence)
     {
         $user = $request->user();
 
@@ -139,7 +145,8 @@ class LaporanController extends Controller
         $validated = $request->validate([
             'dapur_id' => $dapurRule,
             'catatan' => 'nullable|string|max:2000',
-            // Satu foto tunggal (selfie/foto utama) — wajib data URL gambar base64.
+            // Satu foto tunggal (selfie/foto utama) — wajib data URL gambar base64
+            // dari kamera (mentah, tanpa watermark klien).
             'selfie_photo' => [
                 'required',
                 'string',
@@ -156,94 +163,297 @@ class LaporanController extends Controller
                     if (strlen($decoded) > $maxBytes) {
                         $fail('Foto maksimal 5 MB.');
                     }
+                    // Wajib berupa gambar valid (deteksi via GD).
+                    if (@getimagesizefromstring($decoded) === false) {
+                        $fail('Foto tidak valid.');
+                    }
                 },
             ],
             'latitude' => 'required|numeric|between:-90,90',
             'longitude' => 'required|numeric|between:-180,180',
-            'address' => 'required|string|max:500',
+            // gps_accuracy wajib, meter, min 0.
+            'gps_accuracy' => 'required|numeric|min:0',
+            // gps_captured_at wajib ISO8601 dari klien.
+            'gps_captured_at' => ['required', 'date'],
+            // is_mock_location boolean; terima "1"/"0"/true/false, default false.
+            'is_mock_location' => 'sometimes|boolean',
+            // address diabaikan dari klien (server reverse-geocode sendiri). Jangan required.
             // 5 hasil indikator (wajib diisi semua)
             'hasil' => 'required|array|size:5',
             'hasil.*' => ['required', Rule::enum(HasilIndikator::class)],
         ]);
 
-        // Simpan foto selfie sebagai file di storage (bukan base64 di DB)
+        $isMock = filter_var($validated['is_mock_location'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $latitude = (float) $validated['latitude'];
+        $longitude = (float) $validated['longitude'];
+        $accuracy = (float) $validated['gps_accuracy'];
+        $capturedAt = $validated['gps_captured_at'];
+
+        // Ambil dapur dan verifikasi akses pengawas (di luar transaksi dulu).
+        $dapur = Dapur::whereKey($validated['dapur_id'])->first();
+        abort_unless($dapur, 404);
+        abort_unless($user->canAccessDapur($dapur->id), 403);
+
+        // Validasi sinyal GPS bersama (mock, accuracy, umur, future skew).
+        $geofence->validateGpsSignal($accuracy, $capturedAt, $isMock);
+
+        // Validasi geofence dapur (koordinat ada, dalam radius). Hasilkan jarak.
+        $distanceM = $geofence->validateGeofence($dapur, $latitude, $longitude);
+
+        // Decode foto base64 dan re-encode ke JPEG kualitas 85 via GD (strip EXIF).
         $selfiePhoto = $validated['selfie_photo'];
-        $photoPath = null;
-        if (str_starts_with($selfiePhoto, 'data:')) {
-            [$type, $data] = explode(';', $selfiePhoto, 2);
-            [, $data] = explode(',', $data, 2);
-            $data = base64_decode($data);
-            // Ekstensi hanya dari allowlist gambar; sisanya disimpan sebagai jpg supaya
-            // file yang bisa dieksekusi (mis. .php) tidak pernah masuk storage publik.
-            $extension = 'jpg';
-            if (str_starts_with($type, 'data:image/') && preg_match('/image\/(\w+)/', $type, $m) && in_array($m[1], ['jpg', 'jpeg', 'png', 'webp'], true)) {
-                $extension = $m[1];
-            }
-            $filename = 'laporan-selfies/'.uniqid('lpr_', true).'.'.$extension;
-            Storage::disk('public')->put($filename, $data);
-            $photoPath = $filename;
+        [$type, $data] = explode(';', $selfiePhoto, 2);
+        [, $data] = explode(',', $data, 2);
+        $rawBytes = base64_decode($data, true);
+
+        $image = imagecreatefromstring($rawBytes);
+        if ($image === false) {
+            return back()->withErrors(['selfie_photo' => 'Foto tidak valid.'])->withInput();
         }
+
+        ob_start();
+        imagejpeg($image, null, 85);
+        $jpegBytes = ob_get_clean();
+        imagedestroy($image);
+
+        if ($jpegBytes === false || strlen($jpegBytes) === 0) {
+            return back()->withErrors(['selfie_photo' => 'Foto tidak dapat diproses.'])->withInput();
+        }
+
+        // Hash dihitung SEBELUM watermark.
+        $photoHash = hash('sha256', $jpegBytes);
+
+        // Anti-replay: photo_hash sudah pernah dipakai?
+        if (Laporan::where('photo_hash', $photoHash)->exists()) {
+            return back()->withErrors(['selfie_photo' => 'Foto ini sudah pernah dipakai untuk laporan lain.'])->withInput();
+        }
+
+        // Reverse geocode via Nominatim (luar transaksi DB, timeout 3 dtk).
+        // Gagalan tidak gagalkan laporan: address = null.
+        $address = null;
+        try {
+            $response = Http::timeout(3)->withHeaders([
+                'User-Agent' => 'Genta/1.0 (contact: admin@example.com)',
+            ])->get(config('geotag.nominatim_url'), [
+                'lat' => $latitude,
+                'lon' => $longitude,
+                'format' => 'jsonv2',
+                'zoom' => 18,
+                'accept-language' => 'id',
+            ]);
+            if ($response->successful() && is_array($nominatim = $response->json())) {
+                $address = $nominatim['display_name'] ?? null;
+            }
+        } catch (\Throwable $e) {
+            $address = null;
+        }
+        if ($address !== null) {
+            $address = trim((string) $address);
+            if (strlen($address) > 500) {
+                $address = substr($address, 0, 500);
+            }
+        }
+
+        $radius = (int) ($dapur->geofence_radius_m ?? config('geotag.default_radius_m'));
 
         $hasil = array_values($validated['hasil']);
         $status = Laporan::statusFromHasil($hasil);
 
-        return DB::transaction(function () use ($user, $validated, $hasil, $status, $photoPath) {
-            Dapur::whereKey($validated['dapur_id'])->lockForUpdate()->first();
-            User::whereKey($user->id)->lockForUpdate()->first();
+        // Simpan ke dalam transaksi (create laporan + file + tutup status lama).
+        try {
+            return DB::transaction(function () use ($user, $dapur, $validated, $hasil, $status, $latitude, $longitude, $accuracy, $capturedAt, $isMock, $distanceM, $address, $photoHash, $jpegBytes) {
+                Dapur::whereKey($validated['dapur_id'])->lockForUpdate()->first();
+                User::whereKey($user->id)->lockForUpdate()->first();
 
-            // shortcut: baris check-in geofence tidak punya indikator, jadi tidak dihitung
-            // sebagai laporan; upgrade ke tabel absensi bila kehadiran perlu diaudit.
-            $laporanHariIni = Laporan::whereDate('created_at', today())
-                ->whereNotNull('kebersihan_sanitasi');
+                // Cek duplikat photo_hash lagi di dalam transaksi (race guard;
+                // unique index di DB adalah jaminan akhir).
+                $existingHash = Laporan::where('photo_hash', $photoHash)->first();
+                if ($existingHash) {
+                    throw ValidationException::withMessages([
+                        'selfie_photo' => 'Foto ini sudah pernah dipakai untuk laporan lain.',
+                    ]);
+                }
 
-            if ((clone $laporanHariIni)->where('dapur_id', $validated['dapur_id'])->exists()) {
-                return redirect()->route('pengawas.laporan.index')
-                    ->with('status', 'Dapur ini sudah dilaporkan hari ini.');
-            }
+                // shortcut: baris check-in geofence tidak punya indikator, jadi tidak dihitung
+                // sebagai laporan; upgrade ke tabel absensi bila kehadiran perlu diaudit.
+                $laporanHariIni = Laporan::whereDate('created_at', today())
+                    ->whereNotNull('kebersihan_sanitasi');
 
-            $dapurDilaporkan = (clone $laporanHariIni)
-                ->where('created_by', $user->id)
-                ->distinct()
-                ->count('dapur_id');
+                if ((clone $laporanHariIni)->where('dapur_id', $validated['dapur_id'])->exists()) {
+                    return back()->withInput()->with('status', 'Dapur ini sudah dilaporkan hari ini.');
+                }
 
-            if ($dapurDilaporkan >= 5) {
-                return redirect()->route('pengawas.laporan.index')
-                    ->with('status', 'Maksimal 5 dapur per hari per pengawas.');
-            }
+                $dapurDilaporkan = (clone $laporanHariIni)
+                    ->where('created_by', $user->id)
+                    ->distinct()
+                    ->count('dapur_id');
 
-            // Create laporan first (need ID for folder)
-            $laporan = Laporan::create([
-                'dapur_id' => $validated['dapur_id'],
-                'status' => $status,
-                'catatan' => $validated['catatan'] ?? null,
-                'selfie_photo' => $photoPath,
-                'latitude' => $validated['latitude'],
-                'longitude' => $validated['longitude'],
-                'address' => $validated['address'],
-                'kebersihan_sanitasi' => $hasil[0] ?? HasilIndikator::SesuaiStandar->value,
-                'penyimpanan_bahan' => $hasil[1] ?? HasilIndikator::SesuaiStandar->value,
-                'proses_pengolahan' => $hasil[2] ?? HasilIndikator::SesuaiStandar->value,
-                'distribusi_makanan' => $hasil[3] ?? HasilIndikator::SesuaiStandar->value,
-                'peralatan_fasilitas' => $hasil[4] ?? HasilIndikator::SesuaiStandar->value,
-                'created_by' => $user->id,
-                'updated_by' => $user->id,
-            ]);
+                if ($dapurDilaporkan >= 5) {
+                    return back()->withInput()->with('status', 'Maksimal 5 dapur per hari per pengawas.');
+                }
 
-            // Tutup hanya laporan diperiksa lama di dapur yang sama. Temuan dan
-            // tindak lanjut dipertahankan sebagai riwayat yang bisa diaudit.
-            Laporan::withoutGlobalScopes()
-                ->where('dapur_id', $validated['dapur_id'])
-                ->where('id', '!=', $laporan->id)
-                ->where('status', LaporanStatus::Diperiksa->value)
-                ->update([
-                    'status' => LaporanStatus::Selesai->value,
+                // Watermark server-side pada JPEG hasil re-encode.
+                $watermarkedBytes = $this->watermarkSelfie(
+                    $jpegBytes,
+                    $latitude,
+                    $longitude,
+                    $accuracy,
+                    $distanceM,
+                    $dapur->nama,
+                    Carbon::now('Asia/Jakarta')
+                );
+
+                $filename = 'laporan-selfies/'.uniqid('lpr_', true).'.jpg';
+
+                // Simpan ke disk PRIVAT (local), bukan public (keamanan foto).
+                Storage::disk('local')->put($filename, $watermarkedBytes);
+
+                $laporan = Laporan::create([
+                    'dapur_id' => $validated['dapur_id'],
+                    'status' => $status,
+                    'catatan' => $validated['catatan'] ?? null,
+                    'selfie_photo' => $filename,
+                    'latitude' => $latitude,
+                    'longitude' => $longitude,
+                    'address' => $address,
+                    'gps_accuracy_m' => $accuracy,
+                    'gps_captured_at' => $capturedAt,
+                    'is_mock_location' => $isMock,
+                    'distance_m' => $distanceM,
+                    'photo_hash' => $photoHash,
+                    'kebersihan_sanitasi' => $hasil[0] ?? HasilIndikator::SesuaiStandar->value,
+                    'penyimpanan_bahan' => $hasil[1] ?? HasilIndikator::SesuaiStandar->value,
+                    'proses_pengolahan' => $hasil[2] ?? HasilIndikator::SesuaiStandar->value,
+                    'distribusi_makanan' => $hasil[3] ?? HasilIndikator::SesuaiStandar->value,
+                    'peralatan_fasilitas' => $hasil[4] ?? HasilIndikator::SesuaiStandar->value,
+                    'created_by' => $user->id,
                     'updated_by' => $user->id,
-                    'updated_at' => now(),
                 ]);
 
-            return redirect()->route('pengawas.laporan.index')
-                ->with('status', 'Laporan berhasil dikirim.');
-        });
+                // Tutup hanya laporan diperiksa lama di dapur yang sama. Temuan dan
+                // tindak lanjut dipertahankan sebagai riwayat yang bisa diaudit.
+                Laporan::withoutGlobalScopes()
+                    ->where('dapur_id', $validated['dapur_id'])
+                    ->where('id', '!=', $laporan->id)
+                    ->where('status', LaporanStatus::Diperiksa->value)
+                    ->update([
+                        'status' => LaporanStatus::Selesai->value,
+                        'updated_by' => $user->id,
+                        'updated_at' => now(),
+                    ]);
+
+                return redirect()->route('pengawas.laporan.index')
+                    ->with('status', 'Laporan berhasil dikirim.');
+            });
+        } catch (ValidationException $e) {
+            return back()->withErrors($e->validator->errors())->withInput();
+        } catch (QueryException $e) {
+            // Unique index photo_hash melindungi race condition; sapu rapi sebagai
+            // error validasi agar tidak bocor detail DB ke klien.
+            if (str_contains($e->getMessage(), 'photo_hash')) {
+                return back()->withErrors(['selfie_photo' => 'Foto ini sudah pernah dipakai untuk laporan lain.'])->withInput();
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Tampilkan foto selfie laporan dari disk privat (transisi: fallback public untuk
+     * file lama). Hanya pemilik/berhak via LaporanPolicy::view.
+     *
+     * @return Response
+     */
+    public function photo(string $laporan)
+    {
+        $model = Laporan::findOrFail($laporan);
+
+        $this->authorize('view', $model);
+
+        $path = $model->selfie_photo;
+        if ($path === null || $path === '') {
+            abort(404);
+        }
+
+        $disk = null;
+        $resolvedPath = null;
+
+        if (Storage::disk('local')->exists($path)) {
+            $disk = 'local';
+            $resolvedPath = $path;
+        } elseif (Storage::disk('public')->exists($path)) {
+            // Fallback transisi untuk file lama yang masih di disk public.
+            $disk = 'public';
+            $resolvedPath = $path;
+        }
+
+        if ($resolvedPath === null) {
+            abort(404);
+        }
+
+        $mime = Storage::disk($disk)->mimeType($resolvedPath);
+        $contents = Storage::disk($disk)->get($resolvedPath);
+
+        return response($contents, 200, [
+            'Content-Type' => $mime,
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    /**
+     * Tambah watermark server-side (bar teks di bawah JPEG) tanpa fetch tile OSM.
+     *
+     * @param  string  $jpegBytes  JPEG hasil re-encode (belum diberi watermark)
+     * @return string Bytes JPEG sudah diberi watermark
+     */
+    private function watermarkSelfie(
+        string $jpegBytes,
+        float $latitude,
+        float $longitude,
+        float $accuracyMeter,
+        float $distanceMeter,
+        string $dapurName,
+        Carbon $waktu
+    ): string {
+        $source = imagecreatefromstring($jpegBytes);
+        if ($source === false) {
+            return $jpegBytes;
+        }
+
+        $width = imagesx($source);
+        $height = imagesy($source);
+        $barHeight = 44;
+        $newHeight = $height + $barHeight;
+
+        $watermarked = imagecreatetruecolor($width, $newHeight);
+        imagealphablending($watermarked, true);
+        imagesavealpha($watermarked, true);
+
+        imagecopy($watermarked, $source, 0, 0, 0, 0, $width, $height);
+
+        // Bar semi-transparan di bagian bawah.
+        $barColor = imagecolorallocatealpha($watermarked, 0, 0, 0, 70);
+        imagefilledrectangle($watermarked, 0, $height, $width, $newHeight, $barColor);
+
+        $textColor = imagecolorallocate($watermarked, 255, 255, 255);
+        $text = sprintf(
+            'Terverifikasi server | %s,%s | akurasi %.0f m | jarak %.0f m | %s | %s',
+            number_format($latitude, 6),
+            number_format($longitude, 6),
+            $accuracyMeter,
+            $distanceMeter,
+            $waktu->format('d M Y H:i'),
+            htmlspecialchars_decode($dapurName, ENT_QUOTES)
+        );
+
+        imagestring($watermarked, 2, 10, $height + 10, $text, $textColor);
+
+        ob_start();
+        imagejpeg($watermarked, null, 85);
+        $bytes = ob_get_clean();
+        imagedestroy($source);
+        imagedestroy($watermarked);
+
+        return $bytes === false ? $jpegBytes : $bytes;
     }
 
     public function show(string $laporan)

@@ -110,6 +110,9 @@ class DapurController extends Controller
             'map_embed_url' => ['nullable', 'url', 'max:2000'],
             'kecamatan' => ['required', 'string', 'max:100'],
             'kabupaten_kota' => ['required', 'string', 'max:100'],
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
+            'geofence_radius_m' => ['required', 'integer', 'between:20,1000'],
         ]);
 
         // Kabupaten/kota harus ada di daftar wilayah Banten (sumber: config('banten.*'))
@@ -175,6 +178,9 @@ class DapurController extends Controller
             'map_embed_url' => ['nullable', 'url', 'max:2000'],
             'kecamatan' => ['required', 'string', 'max:100'],
             'kabupaten_kota' => ['required', 'string', 'max:100'],
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
+            'geofence_radius_m' => ['required', 'integer', 'between:20,1000'],
         ]);
 
         // Kabupaten/kota harus ada di daftar wilayah Banten (sumber: config('banten.*'))

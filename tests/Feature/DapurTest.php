@@ -54,6 +54,9 @@ test('admin can create dapur', function () {
             'provinsi' => 'Banten',
             'kabupaten_kota' => 'Kota Serang',
             'kecamatan' => 'Curug',
+            'latitude' => -6.1352,
+            'longitude' => 106.1568,
+            'geofence_radius_m' => 150,
         ])
         ->assertRedirect(route('admin.dapurs.index'))
         ->assertSessionHas('status', 'Dapur berhasil ditambahkan.');
@@ -62,6 +65,9 @@ test('admin can create dapur', function () {
         'nama' => 'Dapur Utama',
         'provinsi' => 'Banten',
         'kabupaten_kota' => 'Kota Serang',
+        'latitude' => -6.1352,
+        'longitude' => 106.1568,
+        'geofence_radius_m' => 150,
     ]);
 });
 
@@ -89,6 +95,9 @@ test('admin can update dapur', function () {
             'provinsi' => 'Banten',
             'kabupaten_kota' => 'Kota Cilegon',
             'kecamatan' => 'Citangkil',
+            'latitude' => -6.0190,
+            'longitude' => 106.0540,
+            'geofence_radius_m' => 200,
         ])
         ->assertRedirect(route('admin.dapurs.index'))
         ->assertSessionHas('status', 'Dapur berhasil diperbarui.');
@@ -97,6 +106,9 @@ test('admin can update dapur', function () {
         'id' => $dapur->id,
         'nama' => 'Dapur Baru',
         'kabupaten_kota' => 'Kota Cilegon',
+        'latitude' => -6.0190,
+        'longitude' => 106.0540,
+        'geofence_radius_m' => 200,
     ]);
 });
 

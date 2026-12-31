@@ -19,6 +19,9 @@ class DapurSeeder extends Seeder
                 'kecamatan' => 'Kasemen',
                 'kabupaten_kota' => 'Kota Serang',
                 'map_embed_url' => 'https://maps.google.com/maps?q=-6.1352,106.1568&output=embed',
+                'latitude' => -6.1352,
+                'longitude' => 106.1568,
+                'geofence_radius_m' => 150,
             ],
             [
                 'nama' => 'Dapur Pangan Curug',
@@ -26,6 +29,9 @@ class DapurSeeder extends Seeder
                 'kecamatan' => 'Curug',
                 'kabupaten_kota' => 'Kota Serang',
                 'map_embed_url' => 'https://maps.google.com/maps?q=-6.1200,106.1800&output=embed',
+                'latitude' => -6.1200,
+                'longitude' => 106.1800,
+                'geofence_radius_m' => 150,
             ],
             [
                 'nama' => 'Dapur Bersama Taktakan',
@@ -33,6 +39,9 @@ class DapurSeeder extends Seeder
                 'kecamatan' => 'Taktakan',
                 'kabupaten_kota' => 'Kota Serang',
                 'map_embed_url' => 'https://maps.google.com/maps?q=-6.1500,106.1200&output=embed',
+                'latitude' => -6.1500,
+                'longitude' => 106.1200,
+                'geofence_radius_m' => 150,
             ],
             [
                 'nama' => 'Dapur Pangan Cikande',
@@ -40,6 +49,9 @@ class DapurSeeder extends Seeder
                 'kecamatan' => 'Cikande',
                 'kabupaten_kota' => 'Kabupaten Serang',
                 'map_embed_url' => 'https://maps.google.com/maps?q=-6.1600,106.2800&output=embed',
+                'latitude' => -6.1600,
+                'longitude' => 106.2800,
+                'geofence_radius_m' => 150,
             ],
             [
                 'nama' => 'Dapur Umum Baros',
@@ -47,6 +59,9 @@ class DapurSeeder extends Seeder
                 'kecamatan' => 'Baros',
                 'kabupaten_kota' => 'Kabupaten Serang',
                 'map_embed_url' => 'https://maps.google.com/maps?q=-6.1800,106.2500&output=embed',
+                'latitude' => -6.1800,
+                'longitude' => 106.2500,
+                'geofence_radius_m' => 150,
             ],
             [
                 'nama' => 'Dapur Bersama Kragilan',
@@ -54,6 +69,9 @@ class DapurSeeder extends Seeder
                 'kecamatan' => 'Kragilan',
                 'kabupaten_kota' => 'Kabupaten Serang',
                 'map_embed_url' => 'https://maps.google.com/maps?q=-6.1900,106.2200&output=embed',
+                'latitude' => -6.1900,
+                'longitude' => 106.2200,
+                'geofence_radius_m' => 150,
             ],
             [
                 'nama' => 'Dapur Umum Cilegon',
@@ -61,6 +79,9 @@ class DapurSeeder extends Seeder
                 'kecamatan' => 'Cilegon',
                 'kabupaten_kota' => 'Kota Cilegon',
                 'map_embed_url' => 'https://maps.google.com/maps?q=-6.0190,106.0540&output=embed',
+                'latitude' => -6.0190,
+                'longitude' => 106.0540,
+                'geofence_radius_m' => 150,
             ],
             [
                 'nama' => 'Dapur Pangan Ciwandan',
@@ -68,6 +89,9 @@ class DapurSeeder extends Seeder
                 'kecamatan' => 'Ciwandan',
                 'kabupaten_kota' => 'Kota Cilegon',
                 'map_embed_url' => 'https://maps.google.com/maps?q=-6.0300,106.0700&output=embed',
+                'latitude' => -6.0300,
+                'longitude' => 106.0700,
+                'geofence_radius_m' => 150,
             ],
         ];
     }
