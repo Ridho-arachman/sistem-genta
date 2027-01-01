@@ -88,15 +88,14 @@
 
     <div class="px-4 py-4">
         <template x-if="filteredAnomalies.length > 0">
-            <div class="overflow-x-auto">
-                <x-ui::table>
+            <x-ui::table>
                     <x-slot:head>
                         <th>Tanggal</th>
                         <th>CCTV</th>
                         <th>Dapur</th>
-                        <th>Area/Kamera</th>
+                        <th class="hidden lg:table-cell">Area/Kamera</th>
                         <th>Deskripsi</th>
-                        <th>Dilaporkan</th>
+                        <th class="hidden lg:table-cell">Dilaporkan</th>
                     </x-slot:head>
                     <template x-for="a in paginatedAnomalies" :key="a.id">
                         <tr @click="window.location.href = '/{{ $prefix }}/cctv-anomalies/' + a.id"
@@ -104,13 +103,12 @@
                             <td x-text="a.created_at"></td>
                             <td class="font-medium" x-text="a.cctv.display_name"></td>
                             <td x-text="a.cctv.dapur.nama"></td>
-                            <td x-text="a.cctv.section + ' / Cam ' + a.cctv.camera_number"></td>
-                            <td class="max-w-xs truncate" x-text="a.description"></td>
-                            <td x-text="a.admin?.name ?? 'Sistem (otomatis)'"></td>
+                            <td class="hidden lg:table-cell" x-text="a.cctv.section + ' / Cam ' + a.cctv.camera_number"></td>
+                            <td class="max-w-[180px] lg:max-w-xs truncate" x-text="a.description"></td>
+                            <td class="hidden lg:table-cell" x-text="a.admin?.name ?? 'Sistem (otomatis)'"></td>
                         </tr>
                     </template>
                 </x-ui::table>
-            </div>
         </template>
         <template x-if="filteredAnomalies.length === 0">
             <x-ui::empty-state title="Belum Ada Laporan Anomali" message="Belum ada anomali CCTV yang cocok dengan filter">
@@ -125,16 +123,16 @@
     </div>
 
     <template x-if="filteredAnomalies.length > 0">
-        <div class="px-4 py-4 border-t border-border flex items-center justify-between gap-2">
-            <span class="text-[11px] text-text-muted" x-text="rangeText"></span>
-            <div class="flex items-center gap-1">
+        <div class="px-4 py-4 border-t border-border flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between gap-2">
+            <span class="text-[11px] text-text-muted shrink-0 whitespace-nowrap" x-text="rangeText"></span>
+            <div class="flex items-center gap-1 shrink-0 whitespace-nowrap">
                 <button type="button" :disabled="page === 1" @click="page--"
-                        class="px-2 py-1 border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed">
+                        class="px-2 py-1 border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed shrink-0 whitespace-nowrap">
                     Sebelumnya
                 </button>
-                <span class="text-[11px] text-text-muted" x-text="page + ' / ' + totalPages"></span>
+                <span class="text-[11px] text-text-muted shrink-0 whitespace-nowrap" x-text="page + ' / ' + totalPages"></span>
                 <button type="button" :disabled="page >= totalPages" @click="page++"
-                        class="px-2 py-1 border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed">
+                        class="px-2 py-1 border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed shrink-0 whitespace-nowrap">
                     Berikutnya
                 </button>
             </div>

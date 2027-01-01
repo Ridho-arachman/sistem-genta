@@ -17,12 +17,12 @@
     </x-ui::page-heading>
 --}}
 @if ($variant === 'kompak')
-    <div class="mb-[23px] flex flex-wrap items-start justify-between gap-4 max-[900px]:flex-col">
+    <div class="mb-[23px] flex flex-wrap items-start justify-between gap-4 lg:flex-col">
         <div class="min-w-0">
             @if ($eyebrow)
                 <div class="text-[11px] font-extrabold uppercase tracking-[1.4px] text-primary">{{ $eyebrow }}</div>
             @endif
-            <h1 class="mt-1 mb-0.5 text-2xl font-extrabold tracking-[-0.5px] text-secondary min-[901px]:text-[28px]">{{ $title }}</h1>
+            <h1 class="mt-1 mb-0.5 text-2xl font-extrabold tracking-[-0.5px] text-secondary lg:text-[28px]">{{ $title }}</h1>
             @if ($subtitle)
                 <div class="text-sm text-text-muted">{{ $subtitle }}</div>
             @endif

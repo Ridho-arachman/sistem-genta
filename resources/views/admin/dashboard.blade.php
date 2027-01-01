@@ -248,14 +248,14 @@
     <div>
         <x-ui::panel class="h-full flex flex-col">
             <x-slot:head>
-                <div class="flex items-center justify-between gap-2.5 mb-5">
+                <div class="flex flex-col items-start sm:flex-row sm:items-center sm:justify-between gap-2.5 mb-5">
                     <h2 class="text-sm font-bold text-secondary">Status Dapur</h2>
-                    <x-kitchen-filter list-id="kitchenList" search-id="kitchenSearch" placeholder="Cari nama dapur…" />
+                    <x-kitchen-filter list-id="kitchenList" search-id="kitchenSearch" placeholder="Cari nama dapur…" class="w-full sm:w-auto" />
                 </div>
             </x-slot:head>
     <div id="kitchenList" class="space-y-2 flex-1">
                 @forelse ($dapurs->take(5) as $dapur)
-                    <div data-kitchen="card" class="flex items-center justify-between gap-4 p-4 bg-surface border border-border rounded-[12px] transition-shadow hover:shadow-sm">
+                    <div data-kitchen="card" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 bg-surface border border-border rounded-[12px] transition-shadow hover:shadow-sm">
                         <div class="flex-1 min-w-0">
                             <div data-kitchen="name" class="font-bold text-sm text-secondary truncate">{{ $dapur->nama }}</div>
                             <div data-kitchen="meta" class="text-[11px] text-text-muted mt-0.5 truncate">{{ $dapur->wilayah ?? '-' }}</div>
@@ -265,7 +265,9 @@
                                 <span>{{ $dapur->progress ?? 0 }}%</span>
                             </div>
                         </div>
-                        <x-ui::status-badge :status="$dapur->status_badge" :label="$dapur->status_label" />
+                        <div class="self-start sm:self-center shrink-0">
+                            <x-ui::status-badge :status="$dapur->status_badge" :label="$dapur->status_label" />
+                        </div>
                     </div>
                 @empty
                     <div class="text-center py-8 text-text-muted">
@@ -308,7 +310,7 @@
                         </div>
                     </div>
 
-                    <div class="aspect-video bg-black rounded-lg overflow-hidden min-h-[200px]">
+                    <div class="aspect-video bg-black rounded-lg overflow-hidden">
                         @foreach ($previewCctvs as $index => $cctv)
                             <template x-if="idx === {{ $index }}">
                                 <div x-data="cctvPlayer(@js($cctv['stream_url'] ?? ''), false, @js($cctv['status']), @js($cctv['web_rtc_url'] ?? ''))"
@@ -376,15 +378,15 @@
                         ];
                         $c = $colorMap[$activity['color'] ?? 'green'] ?? 'bg-green-100 text-green-600';
                     @endphp
-                    <div class="flex items-start gap-3 p-3 bg-surface rounded-lg">
-                        <div class="w-8 h-8 rounded-lg flex items-center justify-center {{ $c }}">
+                    <div class="flex flex-col sm:flex-row items-start gap-3 p-3 bg-surface rounded-lg">
+                        <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 {{ $c }}">
                             {{ $activity['icon'] }}
                         </div>
                         <div class="flex-1 min-w-0">
                             <strong>{{ $activity['title'] }}</strong>
                             <p class="text-sm text-text-muted">{{ $activity['subtitle'] }}</p>
                         </div>
-                        <time class="text-sm text-text-muted">{{ $activity['time']->format('d M Y, H:i') }}</time>
+                        <time class="text-xs text-text-muted whitespace-nowrap">{{ $activity['time']->format('d M Y, H:i') }}</time>
                     </div>
                 @empty
                     <div class="text-center py-8 text-text-muted">

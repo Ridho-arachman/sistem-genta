@@ -13,7 +13,8 @@
         @endforeach
     </x-admin-table>
 --}}
-<div class="overflow-x-auto">
+<div class="overflow-x-auto min-w-full">
+    <p class="text-[10px] text-text-muted sm:hidden">Geser samping untuk melihat kolom lain</p>
     <table class="table w-full" {{ $attributes }}>
         @isset($head)
             <thead>

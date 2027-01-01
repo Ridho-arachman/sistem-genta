@@ -84,7 +84,7 @@
         <x-ui::table>
                 <x-slot:head>
                     <th class="min-w-[180px] max-w-[300px]">NAMA</th>
-                    <th class="min-w-[100px] max-w-[140px]">PERAN</th>
+                    <th class="min-w-[100px] max-w-[140px] hidden sm:table-cell">PERAN</th>
                     <th class="min-w-[160px] hidden lg:table-cell">AKSES</th>
                     <th class="min-w-[70px] text-center">AKSI</th>
                 </x-slot:head>
@@ -98,7 +98,7 @@
                                 @endif
                             </div>
                         </td>
-                        <td class="min-w-0">
+                        <td class="min-w-0 hidden sm:table-cell">
                             <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold truncate
                                 @if($user->role === 'admin') bg-primary/15 text-primary
                                 @elseif($user->role === 'pengawas') bg-[#22C55E15] text-[#166534]

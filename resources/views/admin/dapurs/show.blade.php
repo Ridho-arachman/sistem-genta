@@ -1,13 +1,13 @@
 @extends('admin.layouts.app', ['pageTitle' => 'Detail Dapur: ' . $dapur->nama])
 
 @section('page_content')
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+<div class="max-w-7xl mx-auto">
     <x-ui::page-heading eyebrow="Genta · Admin Panel" title="Detail Dapur" subtitle="Informasi detail dapur" />
 
-    <div class="card p-8">
-        <div class="flex items-center justify-between mb-6">
-            <div>
-                <h2 class="text-2xl font-bold text-secondary">{{ $dapur->nama }}</h2>
+    <div class="card p-4 sm:p-8">
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
+            <div class="min-w-0">
+                <h2 class="text-xl sm:text-2xl font-bold text-secondary break-words">{{ $dapur->nama }}</h2>
                 <p class="text-text-muted mt-1">
                     @if ($dapur->kecamatan && $dapur->kabupaten_kota)
                         {{ $dapur->kecamatan }}, {{ $dapur->kabupaten_kota }}, {{ $dapur->provinsi ?? config('banten.provinsi') }}
@@ -16,10 +16,10 @@
                     @endif
                 </p>
             </div>
-            <div class="flex gap-2">
-                <a href="{{ route('admin.dapurs.edit', $dapur) }}" class="btn btn-secondary">Edit</a>
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('admin.dapurs.edit', $dapur) }}" class="btn btn-secondary whitespace-nowrap">Edit</a>
                 @php $prefix = strtok(Route::currentRouteName(), '.'); @endphp
-                <a href="{{ route($prefix.'.dapurs.index') }}" class="btn btn-secondary">Kembali</a>
+                <a href="{{ route($prefix.'.dapurs.index') }}" class="btn btn-secondary whitespace-nowrap">Kembali</a>
             </div>
         </div>
 
@@ -33,7 +33,7 @@
                 @if ($dapur->pengawas->count() > 0)
                     <div class="flex flex-wrap gap-2">
                         @foreach ($dapur->pengawas as $p)
-                            <span class="inline-flex items-center px-3 py-1.5 rounded-full text-sm font-medium bg-primary/10 text-primary">
+                            <span class="inline-flex items-center px-3 py-1.5 rounded-full text-sm font-medium bg-primary/10 text-primary max-w-full flex-wrap break-all">
                                 {{ $p->name }}
                                 @if ($p->email)
                                     <span class="text-text-muted ml-2">({{ $p->email }})</span>

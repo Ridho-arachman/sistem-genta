@@ -74,7 +74,7 @@
                         <th class="min-w-[180px] max-w-[300px]">NAMA</th>
                         <th class="min-w-[160px] hidden lg:table-cell line-clamp-2 text-[13px]">ALAMAT</th>
                         <th class="min-w-[120px] text-center">WILAYAH</th>
-                        <th class="min-w-[120px]">DIHAPUS PADA</th>
+                        <th class="min-w-[120px] hidden sm:table-cell">DIHAPUS PADA</th>
                         <th class="min-w-[100px] text-center">AKSI</th>
                     </x-slot:head>
                     <template x-for="dapur in filteredDapurs" :key="dapur.id">
@@ -86,7 +86,7 @@
                             </td>
                             <td class="min-w-0 hidden lg:table-cell line-clamp-2 text-[13px] text-text" x-text="dapur.alamat || '-'"></td>
                             <td class="min-w-[120px] text-center text-[11px] text-text-muted font-medium" x-text="dapur.wilayahPengawas"></td>
-                            <td class="min-w-0 text-[13px] text-text-muted" x-text="dapur.deletedAt"></td>
+                            <td class="min-w-0 text-[13px] text-text-muted" class="min-w-0 text-[13px] text-text-muted hidden sm:table-cell" x-text="dapur.deletedAt"></td>
                             <td class="min-w-0 text-center">
                                 <div class="inline-flex gap-2 justify-center">
                                     {{-- Restore Button --}}
@@ -111,9 +111,7 @@
                 </div>
             </template>
 
-            <div class="px-4 py-4 border-t border-border" x-show="filteredDapurs.length > 0">
-                {{ $dapurs->links() }}
-            </div>
+            <x-ui::pagination :paginator="$dapurs" label="dapur" x-show="filteredDapurs.length > 0" />
         @else
             <x-ui::empty-state title="Arsip Dapur Kosong" message="Tidak ada dapur yang dihapus">
                 <x-slot:icon>

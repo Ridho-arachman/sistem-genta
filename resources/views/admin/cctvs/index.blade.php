@@ -91,14 +91,14 @@
                         <option :value="dapur.id" x-text="dapur.nama + ' (' + dapur.wilayah + ')'"></option>
                     </template>
                 </select>
-                <div class="flex items-center justify-between gap-2 mt-1" x-show="totalDapurPages > 1">
+                <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between gap-2 mt-1" x-show="totalDapurPages > 1">
                     <button type="button" @click="prevDapurPage" :disabled="dapurPage === 1"
-                            class="px-2 py-1 text-xs border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed">
+                            class="px-2 py-1 text-xs border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed shrink-0 whitespace-nowrap">
                         Sebelumnya
                     </button>
-                    <span class="text-xs text-text-muted" x-text="dapurPage + ' / ' + totalDapurPages"></span>
+                    <span class="text-xs text-text-muted shrink-0 whitespace-nowrap" x-text="dapurPage + ' / ' + totalDapurPages"></span>
                     <button type="button" @click="nextDapurPage" :disabled="dapurPage >= totalDapurPages"
-                            class="px-2 py-1 text-xs border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed">
+                            class="px-2 py-1 text-xs border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed shrink-0 whitespace-nowrap">
                         Berikutnya
                     </button>
                 </div>
@@ -119,7 +119,7 @@
         <template x-if="filteredCctvs.length > 0">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
                 <template x-for="cctv in paginatedCctvs" :key="cctv.id">
-                    <div class="card overflow-hidden min-w-0 w-full min-h-[400px]" x-data="cctvPlayer(cctv.stream_url ?? '', true, cctv.status, cctv.web_rtc_url ?? '')">
+                    <div class="card overflow-hidden min-w-0 w-full sm:min-h-[400px]" x-data="cctvPlayer(cctv.stream_url ?? '', true, cctv.status, cctv.web_rtc_url ?? '')">
                         <div class="p-3 flex items-center justify-between">
                             <span class="bg-black/70 text-white text-xs font-mono px-2 py-1 rounded shrink-0" x-text="'CAM-' + String(cctv.camera_number ?? 1).padStart(2, '0')"></span>
                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-tightest whitespace-nowrap"
@@ -150,16 +150,16 @@
                             <div class="text-xs text-text-muted" x-text="cctv.dapur?.nama || '-'"></div>
                             <div class="text-xs text-text-muted mt-1" x-text="cctv.section != null ? cctv.section : '-'"></div>
                         </div>
-                        <div class="p-3 flex items-center justify-between gap-2">
-                                <div class="flex items-center gap-1">
-                                    <a :href="prefix + '/' + cctv.id" class="btn btn-sm btn-outline">Lihat detail</a>
-                                    <a :href="'{{ url($prefix . '/cctv-anomalies/create') }}' + '?cctv_id=' + cctv.id" class="btn btn-sm btn-error gap-1">
+                        <div class="p-3 flex flex-wrap items-center gap-2">
+                                <div class="flex flex-wrap items-center gap-1">
+                                    <a :href="prefix + '/' + cctv.id" class="btn btn-sm btn-outline whitespace-nowrap">Lihat detail</a>
+                                    <a :href="'{{ url($prefix . '/cctv-anomalies/create') }}' + '?cctv_id=' + cctv.id" class="btn btn-sm btn-error gap-1 whitespace-nowrap">
                                         <span>!</span>
                                         <span>Laporkan anomali</span>
                                     </a>
                                     <button type="button"
                                             @click="$dispatch('open-delete-modal', { url: prefix + '/' + cctv.id, name: cctv.nama })"
-                                            class="w-8 h-8 grid place-items-center rounded-lg bg-[#FEF2F2] text-[#EF4444] hover:bg-[#EF4444] hover:text-white transition-colors ml-1"
+                                            class="w-8 h-8 grid place-items-center rounded-lg bg-[#FEF2F2] text-[#EF4444] hover:bg-[#EF4444] hover:text-white transition-colors shrink-0 ml-auto sm:ml-1"
                                             title="Arsipkan CCTV">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1-1v3M4 7h16"></path></svg>
                                     </button>
@@ -189,16 +189,16 @@
     </div>
 
     <template x-if="filteredCctvs.length > 0">
-        <div class="px-4 py-4 border-t border-border flex items-center justify-between gap-2">
-            <span class="text-[11px] text-text-muted" x-text="rangeText"></span>
-            <div class="flex items-center gap-1">
+        <div class="px-4 py-4 border-t border-border flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between gap-2">
+            <span class="text-[11px] text-text-muted shrink-0 whitespace-nowrap" x-text="rangeText"></span>
+            <div class="flex items-center gap-1 shrink-0 whitespace-nowrap">
                 <button type="button" :disabled="page === 1" @click="page--"
-                        class="px-2 py-1 border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed">
+                        class="px-2 py-1 border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed shrink-0 whitespace-nowrap">
                     Sebelumnya
                 </button>
-                <span class="text-[11px] text-text-muted" x-text="page + ' / ' + totalPages"></span>
+                <span class="text-[11px] text-text-muted shrink-0 whitespace-nowrap" x-text="page + ' / ' + totalPages"></span>
                 <button type="button" :disabled="page >= totalPages" @click="page++"
-                        class="px-2 py-1 border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed">
+                        class="px-2 py-1 border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed shrink-0 whitespace-nowrap">
                     Berikutnya
                 </button>
             </div>

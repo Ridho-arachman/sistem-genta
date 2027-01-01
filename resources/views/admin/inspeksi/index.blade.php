@@ -52,9 +52,9 @@
                 <x-slot:head>
                     <th>TANGGAL</th>
                     <th>DAPUR</th>
-                    <th>PENGAWAS</th>
+                    <th class="hidden sm:table-cell">PENGAWAS</th>
                     <th>STATUS</th>
-                    <th>LOKASI</th>
+                    <th class="hidden sm:table-cell">LOKASI</th>
                     <th>AKSI</th>
                 </x-slot:head>
                 @foreach ($laporans as $l)
@@ -68,9 +68,9 @@
                     <tr>
                         <td class="whitespace-nowrap">{{ $l->created_at->format('d/m/Y H:i') }}</td>
                         <td>{{ $l->dapur->nama ?? '-' }}</td>
-                        <td>{{ $l->createdBy->name ?? '-' }}</td>
+                        <td class="hidden sm:table-cell">{{ $l->createdBy->name ?? '-' }}</td>
                         <td><x-ui::status-badge :status="$statusBadge" :label="$l->status" /></td>
-                        <td class="text-sm text-text-muted">
+                        <td class="hidden sm:table-cell text-sm text-text-muted">
                             {{ $l->latitude && $l->longitude ? number_format((float) $l->latitude, 5).', '.number_format((float) $l->longitude, 5) : '-' }}
                         </td>
                         <td>
@@ -82,9 +82,7 @@
                 @endforeach
             </x-ui::table>
         </div>
-        <div class="px-4 py-4 border-t border-border">
-            {{ $laporans->links() }}
-        </div>
+        <x-ui::pagination :paginator="$laporans" label="inspeksi" />
     @else
         <x-ui::empty-state title="Belum Ada Data Inspeksi" message="Tidak ada laporan inspeksi untuk filter ini." />
     @endif
