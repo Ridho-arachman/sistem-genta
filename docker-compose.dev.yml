@@ -110,13 +110,17 @@ services:
   vite:
     build:
       target: dev
-    command: sh -c "npm run dev -- --host 0.0.0.0 & pid=$$!; n=0; while [ $$n -lt 90 ] && ! curl -sf -o /dev/null http://127.0.0.1:5173/@vite/client; do sleep 2; n=$$((n+1)); done; echo 'http://localhost:8000' > /app/public/hot; curl -s -o /dev/null --max-time 900 http://127.0.0.1:5173/resources/css/app.css; curl -s -o /dev/null --max-time 900 http://127.0.0.1:5173/resources/js/app.js; wait $$pid"
+    command: sh -c "npm run dev -- --host 0.0.0.0 & pid=$$!; n=0; while [ $$n -lt 90 ] && ! curl -sf -o /dev/null http://127.0.0.1:5173/@vite/client; do sleep 2; n=$$((n+1)); done; echo \"${APP_URL:-http://localhost:8000}\" > /app/public/hot; curl -s -o /dev/null --max-time 900 http://127.0.0.1:5173/resources/css/app.css; curl -s -o /dev/null --max-time 900 http://127.0.0.1:5173/resources/js/app.js; wait $$pid"
     env_file:
       - .env.dev
     volumes:
       - .:/app
       - ./.env.dev:/app/.env:ro
       - /app/node_modules
+    # public/hot ditulis dari APP_URL (lewat env_file .env.dev) agar browser
+    # yang membuka via IP Tailscale (100.123.83.111:8000) tidak menunjuk
+    # localhost untuk asset CSS/JS + HMR websocket (item #153 GAP VITE).
+    # Fallback localhost jika APP_URL tidak terdefinisi.
     # Healthcheck: /@vite/client 200 = dev server siap menerima request.
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://127.0.0.1:5173/@vite/client > /dev/null || exit 1"]
