@@ -63,8 +63,8 @@
     <aside
         id="sidebar"
         x-data
-        :class="$store.ui.sidebarOpen ? 'max-[1023px]:translate-x-0' : 'max-[1023px]:-translate-x-full'"
-        class="menu w-[230px] fixed top-[72px] left-0 bottom-0 z-999 flex-shrink-0 bg-base-100 border-r border-border p-[22px_14px] overflow-y-auto transition-transform max-[1023px]:shadow-[4px_0_20px_rgb(0_0_0_/_0.1)] lg:translate-x-0"
+        :class="$store.ui.sidebarOpen ? 'max-lg:translate-x-0' : 'max-lg:-translate-x-full'"
+        class="menu w-[230px] fixed top-[72px] left-0 bottom-0 z-999 flex-shrink-0 bg-base-100 border-r border-border p-[22px_14px] overflow-y-auto transition-transform max-lg:shadow-[4px_0_20px_rgb(0_0_0_/_0.1)] lg:translate-x-0"
         @click.outside="$store.ui.close(); document.body.style.overflow = ''">
 
         <ul class="gap-0.5">

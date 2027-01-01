@@ -127,12 +127,12 @@
             <span class="text-[11px] text-text-muted shrink-0 whitespace-nowrap" x-text="rangeText"></span>
             <div class="flex items-center gap-1 shrink-0 whitespace-nowrap">
                 <button type="button" :disabled="page === 1" @click="page--"
-                        class="px-2 py-1 border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed shrink-0 whitespace-nowrap">
+                        class="pagination-ctrl px-2 py-1 border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed shrink-0 whitespace-nowrap">
                     Sebelumnya
                 </button>
                 <span class="text-[11px] text-text-muted shrink-0 whitespace-nowrap" x-text="page + ' / ' + totalPages"></span>
                 <button type="button" :disabled="page >= totalPages" @click="page++"
-                        class="px-2 py-1 border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed shrink-0 whitespace-nowrap">
+                        class="pagination-ctrl px-2 py-1 border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed shrink-0 whitespace-nowrap">
                     Berikutnya
                 </button>
             </div>

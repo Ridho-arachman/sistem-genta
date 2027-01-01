@@ -186,8 +186,10 @@
 /* Tautan aksi teks ("Lihat", "Detail") di tabel admin. */
 .action-link {
     min-height: 44px;
+    min-width: 44px;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
 }
 
 /* Kontrol paginasi (blade x-ui::pagination, inline Alpine, dan
