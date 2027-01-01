@@ -75,7 +75,7 @@
                         </td>
                         <td>
                             @if (auth()->user()->isAdmin())
-                                <a href="{{ route('admin.laporan.show', $l) }}" class="text-primary hover:underline text-sm font-medium">Lihat</a>
+                                <a href="{{ route('admin.laporan.show', $l) }}" class="action-link text-primary hover:underline text-sm font-medium">Lihat</a>
                             @endif
                         </td>
                     </tr>

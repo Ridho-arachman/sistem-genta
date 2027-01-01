@@ -296,14 +296,14 @@
                         <div class="flex items-center gap-2">
                             <button type="button"
                                     @click="idx = idx > 0 ? idx - 1 : items.length - 1"
-                                    class="w-8 h-8 rounded-lg flex items-center justify-center bg-surface border border-border text-text hover:bg-[#F3F4F6] transition-colors"
+                                    class="tap-44 w-8 h-8 rounded-lg flex items-center justify-center bg-surface border border-border text-text hover:bg-[#F3F4F6] transition-colors"
                                     title="Sebelumnya">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
                             </button>
                             <span x-text="idx + 1 + ' / ' + items.length" class="text-xs font-medium whitespace-nowrap text-text-muted"></span>
                             <button type="button"
                                     @click="idx = idx < items.length - 1 ? idx + 1 : 0"
-                                    class="w-8 h-8 rounded-lg flex items-center justify-center bg-surface border border-border text-text hover:bg-[#F3F4F6] transition-colors"
+                                    class="tap-44 w-8 h-8 rounded-lg flex items-center justify-center bg-surface border border-border text-text hover:bg-[#F3F4F6] transition-colors"
                                     title="Selanjutnya">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
                             </button>

@@ -58,14 +58,14 @@
 
 @section('content')
 <div>
-<div class="flex overflow-y-hidden items-start min-h-screen" x-data="{}" x-init="const bodyUpdate = () => { if (window.innerWidth < 1024) { document.body.style.overflow = $store.ui.sidebarOpen ? 'hidden' : ''; } }; Alpine.effect(bodyUpdate); window.addEventListener('resize', bodyUpdate); bodyUpdate();">
+<div class="flex overflow-y-hidden items-start min-h-screen">
 @if (!$isApp)
     <aside
         id="sidebar"
         x-data
-        :class="$store.ui.sidebarOpen ? 'translate-x-0' : 'lg:translate-x-0'"
-        class="menu w-[230px] fixed top-[72px] left-0 bottom-0 z-999 flex-shrink-0 bg-base-100 border-r border-border p-[22px_14px] overflow-y-auto transition-transform translate-x-full lg:translate-x-0 shadow-[4px_0_20px_rgb(0_0_0_/_0.1)]"
-        @click.outside="$store.ui.close(); document.body.style.overflow = ''">
+        :class="$store.ui.sidebarOpen ? 'max-[1023px]:translate-x-0' : 'max-[1023px]:-translate-x-full'"
+        class="menu w-[230px] fixed top-[72px] left-0 bottom-0 z-999 flex-shrink-0 bg-base-100 border-r border-border p-[22px_14px] overflow-y-auto transition-transform max-[1023px]:shadow-[4px_0_20px_rgb(0_0_0_/_0.1)] lg:translate-x-0"
+        @click.outside="$store.ui.close()">
 
         <ul class="gap-0.5">
             <li class="{{ $navSection }}">Menu Utama</li>
@@ -99,7 +99,7 @@
                         @foreach($item['children'] as $child)
                             @php $childActive = request()->routeIs($child['match']); @endphp
                             <li>
-                                <a href="{{ route($child['route']) }}" @click="$store.ui.close()"
+                                <a href="{{ route($child['route']) }}"
                                    class="text-[12px] px-4 py-1.5 block {{ $childActive ? 'text-secondary bg-surface-hover' : 'text-text-muted hover:text-secondary' }}"
                                    @if($childActive) aria-current="page" @endif>
                                     <x-heroicon :name="$child['icon']" class="h-4 w-4 shrink-0 mr-2" />
@@ -111,7 +111,7 @@
                 </li>
                 @else
                 <li>
-                    <a href="{{ route($item['route'], $item['params'] ?? []) }}" @click="$store.ui.close()"
+                    <a href="{{ route($item['route'], $item['params'] ?? []) }}"
                        class="{{ $navBase }} {{ $isActive ? $navActive : $navIdle }}"
                        @if($isActive) aria-current="page" @endif>
                         @if($isActive)
@@ -131,7 +131,7 @@
             @foreach ($systemItems as $item)
                 @php $isActive = request()->routeIs($item['match']); @endphp
                 <li>
-                    <a href="{{ route($item['route'], $item['params'] ?? []) }}" @click="$store.ui.close()"
+                    <a href="{{ route($item['route'], $item['params'] ?? []) }}"
                        class="{{ $navBase }} {{ $isActive ? $navActive : $navIdle }}"
                        @if($isActive) aria-current="page" @endif>
                         @if($isActive)
@@ -146,9 +146,6 @@
         @endif
 
     </aside>
-    <div x-show="$store.ui.sidebarOpen" x-cloak
-         class="fixed inset-0 z-[998] bg-black/40 backdrop-blur-sm lg:hidden"
-         @click="$store.ui.close(); document.body.style.overflow = ''"></div>
 @endif
 
     <main @class(['flex-1 min-w-0 pt-[64px] px-[28px] pb-0', $isApp ? 'pb-24' : 'pb-0', 'lg:ml-0' => $isApp, 'lg:ml-[230px]' => ! $isApp]) id="view">
@@ -171,7 +168,7 @@
     @endif
     @foreach ($appItems as $item)
         @php $isActive = request()->routeIs($item['match']); @endphp
-        <a href="{{ route($item['route'], $item['params'] ?? []) }}" @click="$store.ui.close()"
+        <a href="{{ route($item['route'], $item['params'] ?? []) }}"
            class="{{ $isActive ? 'dock-active text-primary' : 'text-text-muted' }}"
            data-page="{{ str_replace('.', '-', $item['route']) }}">
             <x-heroicon :name="$item['icon']" class="w-5 h-5 shrink-0" />

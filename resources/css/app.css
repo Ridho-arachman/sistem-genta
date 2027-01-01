@@ -157,3 +157,47 @@
         break-inside: avoid;
     }
 }
+
+/* ==========================================================================
+   Target sentuh minimum 44×44 px (WCAG 2.5.8) — semua elemen aksi admin.
+   min-height/min-width hanya menetapkan lantai area klik: elemen yang sudah
+   lebih besar dari 44 px tidak berubah, sehingga layout yang lulus QA
+   (sweep overflow, pagination kanan <= 306 px, modal 330×264 px) tidak rusak.
+   ========================================================================== */
+
+/* Semua tombol daisyUI (.btn): default 40 px, btn-sm 32 px, btn-xs,
+   tombol modal, dropdown export, tombol konfirmasi, hamburger menu. */
+.btn {
+    min-height: 44px;
+    min-width: 44px;
+}
+
+/* Tombol ikon custom (bukan .btn) dengan ukuran tetap w-8/w-9 h-8/h-9:
+   arsip CCTV/Dapur, Edit/Hapus user, navigasi carousel dashboard.
+   Diberi class .tap-44 di masing-masing view. */
+.tap-44 {
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Tautan aksi teks ("Lihat", "Detail") di tabel admin. */
+.action-link {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+}
+
+/* Kontrol paginasi (blade x-ui::pagination, inline Alpine, dan
+   paginasi bawaan Laravel yang merender <ul class="pagination">). */
+.pagination-ctrl,
+.pagination a,
+.pagination .page-link {
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}

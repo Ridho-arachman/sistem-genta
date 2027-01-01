@@ -134,7 +134,7 @@
                             <span class="badge {{ $row['badgeClass'] }}">{{ $row['status'] }}</span>
                         </td>
                         <td>
-                            <a href="{{ route($showRoute, $row['id']) }}" class="text-primary text-sm font-medium underline">Lihat</a>
+                            <a href="{{ route($showRoute, $row['id']) }}" class="action-link text-primary text-sm font-medium underline">Lihat</a>
                         </td>
                     </tr>
                 @endforeach

@@ -144,7 +144,7 @@
                                 </span>
                             </td>
                             <td>
-                                <a href="{{ route($prefix.'.cctvs.show', $cctv) }}" class="text-primary hover:underline text-sm">Detail</a>
+                                <a href="{{ route($prefix.'.cctvs.show', $cctv) }}" class="action-link text-primary hover:underline text-sm">Detail</a>
                             </td>
                         </tr>
                         @endforeach
