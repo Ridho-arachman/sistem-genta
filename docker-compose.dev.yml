@@ -1,7 +1,8 @@
 # Override dev — dipakai bersama file base:
 #   docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml up -d --build
 #
-# Issue #168: nginx satu-satunya pintu host (127.0.0.1:8000:80). App pindah dari
+# Issue #168: nginx satu-satunya pintu host (bind ke IP Tailscale, lihat blok
+# ports nginx di bawah). App pindah dari
 # php artisan serve ke php-fpm. Semua port host lain DITUTUP (app/vite/mediamtx/
 # pgadmin). Network eksplisit edge/data. Log 10m x3. CPU limit semua service.
 #
@@ -15,8 +16,8 @@ x-logging: &logging
 
 services:
   # nginx — satu-satunya service yang mempublikasikan port ke host (issue #168).
-  # Terkunci 127.0.0.1:8000:80 (bukan 0.0.0.0) supaya perangkat lain di LAN tidak
-  # bisa akses. Routing: / -> php-fpm, /resources/ + /@vite/ + /node_modules/ +
+  # Terkunci ke IP Tailscale 100.123.83.111:8000:80 (bukan 0.0.0.0) supaya
+  # perangkat lain di LAN WiFi tidak bisa akses. Routing: / -> php-fpm, /resources/ + /@vite/ + /node_modules/ +
   # /@fs/ -> vite dev server (seluruh aset + HMR websocket same-origin, issue
   # #171), /hls/ -> mediamtx:8888, vhost pgadmin.localhost -> pgadmin.
   nginx:
@@ -27,15 +28,14 @@ services:
       # public/storage (storage:link di app container). nginx hanya baca, tidak
       # tulis — ro cukup.
       - .:/app:ro
-    # Port host 8000 dipublikasikan ke 0.0.0.0 agar nginx menerima koneksi
-    # dari IP Tailscale (100.123.83.111) dan perangkat lain di tailnet,
-    # bukan hanya 127.0.0.1. Risiko: port 8000 terbuka di semua antarmuka
-    # host (termasuk LAN WiFi). Batasi via Windows Firewall / Tailscale ACL
-    # jika diperlukan. Alternatif lebih aman: ganti ke
-    # "100.123.83.111:8000:80" (bind hanya IP Tailscale, tapi harus diupdate
-    # bila IP berubah).
+    # Port host 8000 di-bind HANYA ke IP Tailscale (100.123.83.111), bukan
+    # 0.0.0.0, supaya tidak terbuka ke LAN WiFi (verdict Security). Konsekuensi:
+    # interface Tailscale harus aktif saat `docker compose up` — jika belum,
+    # compose gagal jelas karena IP host tidak tersedia. Untuk dev lokal saja
+    # (tanpa Tailscale), ganti ke "127.0.0.1:8000:80". Update alamat ini bila IP
+    # Tailscale berubah.
     ports:
-      - "0.0.0.0:8000:80"
+      - "100.123.83.111:8000:80"
     # depends_on LAYSANG untuk semua upstream: proxy_pass hostname di-resolve
     # nginx saat start config — tanpa ini, cold start yang race membuat nginx
     # exit ("host not found in upstream") sampai retry. app sehat = Laravel siap;
