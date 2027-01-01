@@ -27,8 +27,15 @@ services:
       # public/storage (storage:link di app container). nginx hanya baca, tidak
       # tulis — ro cukup.
       - .:/app:ro
+    # Port host 8000 dipublikasikan ke 0.0.0.0 agar nginx menerima koneksi
+    # dari IP Tailscale (100.123.83.111) dan perangkat lain di tailnet,
+    # bukan hanya 127.0.0.1. Risiko: port 8000 terbuka di semua antarmuka
+    # host (termasuk LAN WiFi). Batasi via Windows Firewall / Tailscale ACL
+    # jika diperlukan. Alternatif lebih aman: ganti ke
+    # "100.123.83.111:8000:80" (bind hanya IP Tailscale, tapi harus diupdate
+    # bila IP berubah).
     ports:
-      - "127.0.0.1:8000:80"
+      - "0.0.0.0:8000:80"
     # depends_on LAYSANG untuk semua upstream: proxy_pass hostname di-resolve
     # nginx saat start config — tanpa ini, cold start yang race membuat nginx
     # exit ("host not found in upstream") sampai retry. app sehat = Laravel siap;
