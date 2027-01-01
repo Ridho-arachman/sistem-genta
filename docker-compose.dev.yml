@@ -1,7 +1,8 @@
 # Override dev — dipakai bersama file base:
 #   docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml up -d --build
 #
-# Issue #168: nginx satu-satunya pintu host (127.0.0.1:8000:80). App pindah dari
+# Issue #168: nginx satu-satunya pintu host (bind ke IP Tailscale, lihat blok
+# ports nginx di bawah). App pindah dari
 # php artisan serve ke php-fpm. Semua port host lain DITUTUP (app/vite/mediamtx/
 # pgadmin). Network eksplisit edge/data. Log 10m x3. CPU limit semua service.
 #
@@ -15,8 +16,8 @@ x-logging: &logging
 
 services:
   # nginx — satu-satunya service yang mempublikasikan port ke host (issue #168).
-  # Terkunci 127.0.0.1:8000:80 (bukan 0.0.0.0) supaya perangkat lain di LAN tidak
-  # bisa akses. Routing: / -> php-fpm, /resources/ + /@vite/ + /node_modules/ +
+  # Terkunci ke IP Tailscale 100.123.83.111:8000:80 (bukan 0.0.0.0) supaya
+  # perangkat lain di LAN WiFi tidak bisa akses. Routing: / -> php-fpm, /resources/ + /@vite/ + /node_modules/ +
   # /@fs/ -> vite dev server (seluruh aset + HMR websocket same-origin, issue
   # #171), /hls/ -> mediamtx:8888, vhost pgadmin.localhost -> pgadmin.
   nginx:
@@ -27,8 +28,14 @@ services:
       # public/storage (storage:link di app container). nginx hanya baca, tidak
       # tulis — ro cukup.
       - .:/app:ro
+    # Port host 8000 di-bind HANYA ke IP Tailscale (100.123.83.111), bukan
+    # 0.0.0.0, supaya tidak terbuka ke LAN WiFi (verdict Security). Konsekuensi:
+    # interface Tailscale harus aktif saat `docker compose up` — jika belum,
+    # compose gagal jelas karena IP host tidak tersedia. Untuk dev lokal saja
+    # (tanpa Tailscale), ganti ke "127.0.0.1:8000:80". Update alamat ini bila IP
+    # Tailscale berubah.
     ports:
-      - "127.0.0.1:8000:80"
+      - "100.123.83.111:8000:80"
     # depends_on LAYSANG untuk semua upstream: proxy_pass hostname di-resolve
     # nginx saat start config — tanpa ini, cold start yang race membuat nginx
     # exit ("host not found in upstream") sampai retry. app sehat = Laravel siap;
@@ -103,13 +110,17 @@ services:
   vite:
     build:
       target: dev
-    command: sh -c "npm run dev -- --host 0.0.0.0 & pid=$$!; n=0; while [ $$n -lt 90 ] && ! curl -sf -o /dev/null http://127.0.0.1:5173/@vite/client; do sleep 2; n=$$((n+1)); done; echo 'http://localhost:8000' > /app/public/hot; curl -s -o /dev/null --max-time 900 http://127.0.0.1:5173/resources/css/app.css; curl -s -o /dev/null --max-time 900 http://127.0.0.1:5173/resources/js/app.js; wait $$pid"
+    command: sh -c "npm run dev -- --host 0.0.0.0 & pid=$$!; n=0; while [ $$n -lt 90 ] && ! curl -sf -o /dev/null http://127.0.0.1:5173/@vite/client; do sleep 2; n=$$((n+1)); done; echo \"${APP_URL:-http://localhost:8000}\" > /app/public/hot; curl -s -o /dev/null --max-time 900 http://127.0.0.1:5173/resources/css/app.css; curl -s -o /dev/null --max-time 900 http://127.0.0.1:5173/resources/js/app.js; wait $$pid"
     env_file:
       - .env.dev
     volumes:
       - .:/app
       - ./.env.dev:/app/.env:ro
       - /app/node_modules
+    # public/hot ditulis dari APP_URL (lewat env_file .env.dev) agar browser
+    # yang membuka via IP Tailscale (100.123.83.111:8000) tidak menunjuk
+    # localhost untuk asset CSS/JS + HMR websocket (item #153 GAP VITE).
+    # Fallback localhost jika APP_URL tidak terdefinisi.
     # Healthcheck: /@vite/client 200 = dev server siap menerima request.
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://127.0.0.1:5173/@vite/client > /dev/null || exit 1"]
