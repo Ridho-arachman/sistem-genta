@@ -309,6 +309,7 @@ class LaporanController extends Controller
                     $accuracy,
                     $distanceM,
                     $dapur->nama,
+                    $address,
                     Carbon::now('Asia/Jakarta')
                 );
 
@@ -412,6 +413,7 @@ class LaporanController extends Controller
      * Tambah watermark server-side (bar teks di bawah JPEG) tanpa fetch tile OSM.
      *
      * @param  string  $jpegBytes  JPEG hasil re-encode (belum diberi watermark)
+     * @param  string|null  $address  Alamat hasil reverse geocode (null → "-" di teks)
      * @return string Bytes JPEG sudah diberi watermark
      */
     private function watermarkSelfie(
@@ -421,6 +423,7 @@ class LaporanController extends Controller
         float $accuracyMeter,
         float $distanceMeter,
         string $dapurName,
+        ?string $address,
         Carbon $waktu
     ): string {
         $source = imagecreatefromstring($jpegBytes);
@@ -445,7 +448,8 @@ class LaporanController extends Controller
 
         $textColor = imagecolorallocate($watermarked, 255, 255, 255);
         $text = sprintf(
-            'Terverifikasi server | %s,%s | akurasi %.0f m | jarak %.0f m | %s | %s',
+            'Terverifikasi server | %s | %s,%s | akurasi %.0f m | jarak %.0f m | %s | %s',
+            $address !== null && $address !== '' ? $address : '-',
             number_format($latitude, 6),
             number_format($longitude, 6),
             $accuracyMeter,
