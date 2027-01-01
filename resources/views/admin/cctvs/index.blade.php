@@ -159,7 +159,7 @@
                                     </a>
                                     <button type="button"
                                             @click="$dispatch('open-delete-modal', { url: prefix + '/' + cctv.id, name: cctv.nama })"
-                                            class="w-8 h-8 grid place-items-center rounded-lg bg-[#FEF2F2] text-[#EF4444] hover:bg-[#EF4444] hover:text-white transition-colors ml-1"
+                                            class="tap-44 w-8 h-8 grid place-items-center rounded-lg bg-[#FEF2F2] text-[#EF4444] hover:bg-[#EF4444] hover:text-white transition-colors ml-1"
                                             title="Arsipkan CCTV">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1-1v3M4 7h16"></path></svg>
                                     </button>
@@ -193,12 +193,12 @@
             <span class="text-[11px] text-text-muted" x-text="rangeText"></span>
             <div class="flex items-center gap-1">
                 <button type="button" :disabled="page === 1" @click="page--"
-                        class="px-2 py-1 border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed">
+                        class="pagination-ctrl px-2 py-1 border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed">
                     Sebelumnya
                 </button>
                 <span class="text-[11px] text-text-muted" x-text="page + ' / ' + totalPages"></span>
                 <button type="button" :disabled="page >= totalPages" @click="page++"
-                        class="px-2 py-1 border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed">
+                        class="pagination-ctrl px-2 py-1 border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed">
                     Berikutnya
                 </button>
             </div>

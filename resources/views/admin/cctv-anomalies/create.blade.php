@@ -31,7 +31,7 @@
                     <x-admin::form-field label="Dapur" name="dapur_id">
                         <div class="custom-dropdown relative" id="dapurDropdown" x-data="{ open: false }">
                             <button type="button"
-                                    class="select select-bordered w-full flex items-center justify-between"
+                                    class="select select-bordered bg-none w-full flex items-center justify-between"
                                     @click="open = !open"
                                     :aria-expanded="open">
                                 <span id="dapurDisplay">{{ old('dapur_id') ? 'Dapur dipilih' : 'Pilih Dapur' }}</span>
@@ -66,7 +66,7 @@
                     <x-admin::form-field label="CCTV" name="cctv_id" required>
                         <div class="custom-dropdown relative" id="cctvDropdown" x-data="{ open: false }">
                             <button type="button"
-                                    class="select select-bordered w-full flex items-center justify-between"
+                                    class="select select-bordered bg-none w-full flex items-center justify-between"
                                     @click="open = !open"
                                     :aria-expanded="open">
                                 <span id="cctvDisplay">{{ old('cctv_id', $cctvId) ? 'CCTV dipilih' : 'Pilih CCTV' }}</span>

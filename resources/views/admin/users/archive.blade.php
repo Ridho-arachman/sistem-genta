@@ -55,7 +55,7 @@
                     <th class="min-w-[180px] max-w-[300px]">NAMA</th>
                     <th class="min-w-[100px] max-w-[140px]">PERAN</th>
                     <th class="min-w-[160px] hidden lg:table-cell">AKSES</th>
-                    <th class="min-w-[120px]">DIHAPUS PADA</th>
+                    <th class="min-w-[120px] hidden sm:table-cell">DIHAPUS PADA</th>
                     <th class="min-w-[100px] text-center">AKSI</th>
                 </x-slot:head>
                     @foreach ($users as $user)
@@ -78,7 +78,7 @@
                         <td class="min-w-0 hidden lg:table-cell line-clamp-2 text-[13px] text-text">
                             {{ $user->access_description }}
                         </td>
-                        <td class="min-w-0 text-[13px] text-text-muted">
+                        <td class="min-w-0 text-[13px] text-text-muted hidden sm:table-cell">
                             {{ $user->deleted_at->format('d M Y H:i') }}
                         </td>
                         <td class="min-w-0 text-center">
@@ -103,9 +103,7 @@
                     @endforeach
             </x-ui::table>
         </div>
-        <div class="px-4 py-4 border-t border-border">
-            {{ $users->links() }}
-        </div>
+        <x-ui::pagination :paginator="$users" label="user" />
     @else
         <x-ui::empty-state title="Arsip Kosong" message="Tidak ada user yang dihapus">
             <x-slot:icon>

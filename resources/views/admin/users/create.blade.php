@@ -15,7 +15,7 @@
                 <x-admin::form-field label="Nama Lengkap" name="name" required class="lg:col-span-1">
                     <div class="relative">
                         <input id="name" type="text" name="name" value="{{ old('name') }}" required autocomplete="name"
-                               class="input input-bordered pl-3" placeholder="Masukkan nama lengkap">
+                               class="input input-bordered w-full pl-3" placeholder="Masukkan nama lengkap">
                     </div>
                 </x-admin::form-field>
 
@@ -23,13 +23,13 @@
                 <x-admin::form-field label="Email" name="email" required class="lg:col-span-1">
                     <div class="relative">
                         <input id="email" type="email" name="email" value="{{ old('email') }}" required autocomplete="email"
-                               class="input input-bordered pl-3" placeholder="Masukkan email">
+                               class="input input-bordered w-full pl-3" placeholder="Masukkan email">
                     </div>
                 </x-admin::form-field>
 
                 {{-- Role --}}
                 <x-admin::form-field label="Role" name="role" required class="lg:col-span-1">
-                    <select id="role" name="role" required class="select select-bordered" x-model="selectedRole" @change="handleRoleChange()">
+                    <select id="role" name="role" required class="select select-bordered w-full" x-model="selectedRole" @change="handleRoleChange()">
                         <option value="">Pilih role</option>
                         <option value="pengawas">Pengawas</option>
                         <option value="pimpinan">Pimpinan</option>
@@ -122,16 +122,16 @@
                                     </div>
                                 </template>
                                 <template x-if="filteredDapurs.length > 0">
-                                    <div class="mt-2 flex items-center justify-between gap-2 px-4 pb-3 text-[11px] text-text-muted">
-                                        <span x-text="rangeText"></span>
-                                        <div class="flex items-center gap-1">
+                                    <div class="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between gap-2 px-4 pb-3 text-[11px] text-text-muted">
+                                        <span class="shrink-0 whitespace-nowrap" x-text="rangeText"></span>
+                                        <div class="flex items-center gap-1 shrink-0 whitespace-nowrap">
                                             <button type="button" :disabled="page === 1" @click="page--"
-                                                    class="px-2 py-1 border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed">
+                                                    class="px-2 py-1 border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed shrink-0 whitespace-nowrap">
                                                 Sebelumnya
                                             </button>
-                                            <span x-text="page + ' / ' + totalPages"></span>
+                                            <span class="shrink-0 whitespace-nowrap" x-text="page + ' / ' + totalPages"></span>
                                             <button type="button" :disabled="page >= totalPages" @click="page++"
-                                                    class="px-2 py-1 border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed">
+                                                    class="px-2 py-1 border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed shrink-0 whitespace-nowrap">
                                                 Berikutnya
                                             </button>
                                         </div>
@@ -238,16 +238,16 @@
                                     </div>
                                 </template>
                                 <template x-if="filteredDapurs.length > 0">
-                                    <div class="mt-2 flex items-center justify-between gap-2 px-4 pb-3 text-[11px] text-text-muted">
-                                        <span x-text="rangeText"></span>
-                                        <div class="flex items-center gap-1">
+                                    <div class="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between gap-2 px-4 pb-3 text-[11px] text-text-muted">
+                                        <span class="shrink-0 whitespace-nowrap" x-text="rangeText"></span>
+                                        <div class="flex items-center gap-1 shrink-0 whitespace-nowrap">
                                             <button type="button" :disabled="page === 1" @click="page--"
-                                                    class="px-2 py-1 border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed">
+                                                    class="px-2 py-1 border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed shrink-0 whitespace-nowrap">
                                                 Sebelumnya
                                             </button>
-                                            <span x-text="page + ' / ' + totalPages"></span>
+                                            <span class="shrink-0 whitespace-nowrap" x-text="page + ' / ' + totalPages"></span>
                                             <button type="button" :disabled="page >= totalPages" @click="page++"
-                                                    class="px-2 py-1 border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed">
+                                                    class="px-2 py-1 border border-border rounded hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed shrink-0 whitespace-nowrap">
                                                 Berikutnya
                                             </button>
                                         </div>

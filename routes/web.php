@@ -81,7 +81,6 @@ Route::middleware(['auth', 'restrict.platform', 'throttle:web'])->group(function
 
         // Inspeksi (monitor & export)
         Route::get('inspeksi', [InspeksiController::class, 'index'])->name('inspeksi.index');
-        Route::get('inspeksi/create', [InspeksiController::class, 'create'])->name('inspeksi.create');
         Route::get('inspeksi/export', [InspeksiController::class, 'export'])->name('inspeksi.export');
 
         // Settings

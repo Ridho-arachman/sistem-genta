@@ -11,11 +11,11 @@
 ])
 
 <header class="navbar h-[72px] fixed top-0 left-0 right-0 z-1000 gap-4 bg-primary px-4 text-primary-content shadow-[0_2px_8px_rgb(0_0_0_/_0.08)] sm:px-6 {{ $topbarClass }}" x-data>
-    <div class="navbar-start gap-3 px-2">
+    <div class="navbar-start min-w-0 gap-2 px-0 sm:gap-3 sm:px-2">
         @if($showHamburger)
         <button
             class="btn btn-ghost btn-square btn-md text-current lg:hidden"
-            @click.stop="$store.ui.toggle()"
+            @click.stop="$store.ui.toggle(); document.body.style.overflow = $store.ui.sidebarOpen ? 'hidden' : ''"
             :aria-expanded="$store.ui.sidebarOpen"
             aria-controls="sidebar"
             aria-label="Toggle menu">
@@ -28,7 +28,7 @@
         <div class="w-10 h-10 rounded-[13px] bg-white p-2 overflow-hidden">
             <img src="{{ asset($brandLogo) }}" alt="{{ $brandAlt }}" class="h-full w-full object-contain">
         </div>
-        <div class="block text-[12px] font-extrabold tracking-tight tracking-[-0.3px] sm:text-base leading-tight">{{ $brandText }} <small class="block text-[9px] sm:text-[11px] font-semibold tracking-wide opacity-75 mt-0">{{ $brandSubText }}</small></div>
+        <div class="min-w-0 block text-[11px] font-extrabold tracking-tight tracking-[-0.3px] sm:text-base leading-tight whitespace-nowrap">{{ $brandText }} <small class="block text-[9px] sm:text-[11px] font-semibold tracking-wide opacity-75 mt-0 hidden min-[380px]:block">{{ $brandSubText }}</small></div>
     </div>
     <div class="navbar-end gap-3">
         @if($showModeBadge)

@@ -4,20 +4,20 @@
 
 <x-ui::page-heading eyebrow="Genta · Admin Panel" title="Detail CCTV" subtitle="Informasi dan pratinjau kamera CCTV" />
 
-    <div class="card p-8">
-        <div class="flex items-center justify-between mb-6">
-            <div>
-                <h2 class="text-2xl font-bold text-secondary">{{ $cctv->display_name }}</h2>
+    <div class="card p-4 sm:p-8">
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
+            <div class="min-w-0">
+                <h2 class="text-xl sm:text-2xl font-bold text-secondary break-words">{{ $cctv->display_name }}</h2>
                 <p class="text-text-muted mt-1">{{ $cctv->dapur->nama }}</p>
             </div>
-            <div class="flex gap-2">
-                <a href="{{ route('admin.cctvs.edit', $cctv) }}" class="btn btn-secondary">Edit</a>
-                <a href="{{ route('admin.cctv-anomalies.create') }}?cctv_id={{ $cctv->id }}" class="btn btn-secondary flex items-center gap-2">
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('admin.cctvs.edit', $cctv) }}" class="btn btn-secondary whitespace-nowrap">Edit</a>
+                <a href="{{ route('admin.cctv-anomalies.create') }}?cctv_id={{ $cctv->id }}" class="btn btn-secondary flex items-center gap-2 whitespace-nowrap">
                     <span>!</span>
                     <span>Laporkan Anomali</span>
                 </a>
                 @php $backRoute = 'admin.cctvs.index'; @endphp
-                <a href="{{ route($backRoute) }}" class="btn btn-secondary">Kembali</a>
+                <a href="{{ route($backRoute) }}" class="btn btn-secondary whitespace-nowrap">Kembali</a>
             </div>
         </div>
 
@@ -51,7 +51,7 @@
             <div class="p-4 bg-surface rounded-lg">
                 <p class="text-sm text-text-muted">RTSP URL</p>
                 {{-- Token/query RTSP dimask supaya tidak terekspos di halaman publik admin. --}}
-                <p class="font-semibold text-secondary font-mono text-sm truncate">{{ $cctv->rtsp_url ? preg_replace('/([?&]token=)[^&\s]+/', '$1••••', $cctv->rtsp_url) : '-' }}</p>
+                <p class="font-semibold text-secondary font-mono text-sm truncate">{{ $cctv->rtsp_url ? preg_replace('#(rtsp[s]?://)([^:@/]+):([^@/]+)@#i', '$1$2:••••@', preg_replace('/([?&]token=)[^&\s]+/', '$1••••', $cctv->rtsp_url)) : '-' }}</p>
             </div>
             <div class="p-4 bg-surface rounded-lg">
                 <p class="text-sm text-text-muted">HLS URL</p>

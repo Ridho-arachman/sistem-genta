@@ -53,7 +53,7 @@
     </x-slot:head>
 
     {{-- Filter Form (server-side, GET, auto-submit on change) --}}
-    <form novalidate id="filterForm" x-ref="filterForm" method="GET" action="{{ route($indexRoute) }}" class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end mb-4 pb-4 border-b border-border">
+    <form novalidate id="filterForm" x-ref="filterForm" method="GET" action="{{ route($indexRoute) }}" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 items-end mb-4 pb-4 border-b border-border">
         {{-- Wilayah Filter --}}
         <div class="flex flex-col gap-1.5">
             <label class="text-xs font-semibold text-text-muted uppercase">Provinsi</label>
@@ -120,7 +120,7 @@
             <x-slot:head>
                 <th>TANGGAL</th>
                 <th>LOKASI</th>
-                <th>PENGAWAS</th>
+                <th class="hidden sm:table-cell">PENGAWAS</th>
                 <th>STATUS</th>
                 <th>AKSI</th>
             </x-slot:head>
@@ -129,12 +129,12 @@
                     <tr class="hover:bg-surface/50 transition-colors cursor-pointer" @click="window.location.href = @js(route($showRoute, $row['id']))">
                         <td>{{ $row['tanggal'] }}</td>
                         <td>{{ $row['lokasi'] }}</td>
-                        <td>{{ $row['pengawas'] }}</td>
+                        <td class="hidden sm:table-cell">{{ $row['pengawas'] }}</td>
                         <td>
                             <span class="badge {{ $row['badgeClass'] }}">{{ $row['status'] }}</span>
                         </td>
                         <td>
-                            <a href="{{ route($showRoute, $row['id']) }}" class="text-primary text-sm font-medium underline">Lihat</a>
+                            <a href="{{ route($showRoute, $row['id']) }}" class="action-link text-primary text-sm font-medium underline">Lihat</a>
                         </td>
                     </tr>
                 @endforeach

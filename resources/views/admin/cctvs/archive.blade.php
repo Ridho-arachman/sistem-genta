@@ -43,7 +43,7 @@
                     <th class="min-w-[180px] max-w-[300px]">NAMA</th>
                     <th class="min-w-[160px] hidden lg:table-cell line-clamp-2 text-[13px]">DAPUR</th>
                     <th class="min-w-[100px] text-center">STATUS</th>
-                    <th class="min-w-[120px]">DIHAPUS PADA</th>
+                    <th class="min-w-[120px] hidden sm:table-cell">DIHAPUS PADA</th>
                     <th class="min-w-[100px] text-center">AKSI</th>
                 </x-slot:head>
                 @foreach ($cctvs as $cctv)
@@ -63,7 +63,7 @@
                     <td class="min-w-[100px] text-center text-[11px] font-medium text-text-muted">
                         {{ ucfirst($cctv->status) }}
                     </td>
-                    <td class="min-w-0 text-[13px] text-text-muted">
+                    <td class="min-w-0 text-[13px] text-text-muted hidden sm:table-cell">
                         {{ $cctv->deleted_at->format('d M Y H:i') }}
                     </td>
                     <td class="min-w-0 text-center">
@@ -87,9 +87,7 @@
                 @endforeach
             </x-ui::table>
         </div>
-        <div class="px-4 py-4 border-t border-border">
-            {{ $cctvs->links() }}
-        </div>
+        <x-ui::pagination :paginator="$cctvs" label="cctv" />
     @else
         <x-ui::empty-state title="Arsip CCTV Kosong" message="Tidak ada kamera yang dihapus">
             <x-slot:icon>

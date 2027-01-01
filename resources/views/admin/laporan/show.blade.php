@@ -80,7 +80,7 @@
         @endphp
         @if ($photoUrl)
             <div class="rounded-lg border border-border bg-surface p-2 cursor-pointer" @click="openPhoto('{{ $photoUrl }}')">
-                <img src="{{ $photoUrl }}" alt="Foto laporan" class="w-full max-h-[420px] object-contain rounded-md">
+                <img src="{{ $photoUrl }}" alt="Foto laporan" class="w-full max-h-[420px] object-contain rounded-md" onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22320%22 height=%22240%22><rect width=%22320%22 height=%22240%22 fill=%22%23f3f4f6%22/><text x=%2250%%22 y=%2255%%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 font-size=%2215%22 font-family=%22sans-serif%22 fill=%22%236b7280%22>Foto tidak tersedia</text></svg>';this.alt='Foto tidak tersedia'">
                 <p class="text-[10px] text-text-muted mt-1 text-center">Klik untuk memperbesar</p>
             </div>
         @else

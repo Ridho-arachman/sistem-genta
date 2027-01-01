@@ -29,7 +29,7 @@
         @isset($head)
             {{ $head }}
         @elseif ($title || isset($actions))
-            <div class="card-title flex items-center gap-2.5 mb-5 {{ $divider ? 'pb-4 border-b border-border' : '' }}">
+            <div class="card-title flex flex-wrap items-center gap-x-2.5 gap-y-1 mb-5 {{ $divider ? 'pb-4 border-b border-border' : '' }}">
                 @if ($variant === 'bertumpuk')
                     @if ($icon || isset($iconSvg))
                         <div class="w-[28px] h-[28px] rounded-[9px] bg-surface border border-border flex items-center justify-center text-[14px] text-secondary shrink-0">

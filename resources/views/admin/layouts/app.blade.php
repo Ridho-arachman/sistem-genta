@@ -58,14 +58,14 @@
 
 @section('content')
 <div>
-<div class="flex overflow-y-hidden items-start min-h-screen">
+<div class="flex overflow-y-hidden items-start min-h-screen" x-data="{}" x-init="const bodyUpdate = () => { if (window.innerWidth < 1024) { document.body.style.overflow = $store.ui.sidebarOpen ? 'hidden' : ''; } }; Alpine.effect(bodyUpdate); window.addEventListener('resize', bodyUpdate); bodyUpdate();">
 @if (!$isApp)
     <aside
         id="sidebar"
         x-data
-        :class="$store.ui.sidebarOpen ? 'max-[900px]:translate-x-0' : 'max-[900px]:-translate-x-full'"
-        class="menu w-[230px] fixed top-[72px] left-0 bottom-0 z-999 flex-shrink-0 bg-base-100 border-r border-border p-[22px_14px] overflow-y-auto transition-transform max-[900px]:shadow-[4px_0_20px_rgb(0_0_0_/_0.1)] min-[901px]:translate-x-0"
-        @click.outside="$store.ui.close()">
+        :class="$store.ui.sidebarOpen ? 'max-lg:translate-x-0' : 'max-lg:-translate-x-full'"
+        class="menu w-[230px] fixed top-[72px] left-0 bottom-0 z-999 flex-shrink-0 bg-base-100 border-r border-border p-[22px_14px] overflow-y-auto transition-transform max-lg:shadow-[4px_0_20px_rgb(0_0_0_/_0.1)] lg:translate-x-0"
+        @click.outside="$store.ui.close(); document.body.style.overflow = ''">
 
         <ul class="gap-0.5">
             <li class="{{ $navSection }}">Menu Utama</li>
@@ -146,6 +146,9 @@
         @endif
 
     </aside>
+    <div x-show="$store.ui.sidebarOpen" x-cloak
+         class="fixed inset-0 z-[998] bg-black/40 backdrop-blur-sm lg:hidden"
+         @click="$store.ui.close(); document.body.style.overflow = ''"></div>
 @endif
 
     <main @class(['flex-1 min-w-0 pt-[64px] px-[28px] pb-0', $isApp ? 'pb-24' : 'pb-0', 'lg:ml-0' => $isApp, 'lg:ml-[230px]' => ! $isApp]) id="view">
