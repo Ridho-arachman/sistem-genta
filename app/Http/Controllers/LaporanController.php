@@ -309,6 +309,7 @@ class LaporanController extends Controller
                     $accuracy,
                     $distanceM,
                     $dapur->nama,
+                    $address,
                     Carbon::now('Asia/Jakarta')
                 );
 
@@ -412,6 +413,7 @@ class LaporanController extends Controller
      * Tambah watermark server-side (bar teks di bawah JPEG) tanpa fetch tile OSM.
      *
      * @param  string  $jpegBytes  JPEG hasil re-encode (belum diberi watermark)
+     * @param  string|null  $address  Alamat hasil reverse geocode (null → "-" di teks). Address yang terlalu panjang untuk muat dipotong dengan akhiran "..." agar segmen verifikasi (tanggal, nama dapur) selalu terlihat; cap 500 char di DB tidak berubah.
      * @return string Bytes JPEG sudah diberi watermark
      */
     private function watermarkSelfie(
@@ -421,6 +423,7 @@ class LaporanController extends Controller
         float $accuracyMeter,
         float $distanceMeter,
         string $dapurName,
+        ?string $address,
         Carbon $waktu
     ): string {
         $source = imagecreatefromstring($jpegBytes);
@@ -444,17 +447,53 @@ class LaporanController extends Controller
         imagefilledrectangle($watermarked, 0, $height, $width, $newHeight, $barColor);
 
         $textColor = imagecolorallocate($watermarked, 255, 255, 255);
-        $text = sprintf(
-            'Terverifikasi server | %s,%s | akurasi %.0f m | jarak %.0f m | %s | %s',
-            number_format($latitude, 6),
-            number_format($longitude, 6),
+
+        $format = 'Terverifikasi server | %s | %s,%s | akurasi %.0f m | jarak %.0f m | %s | %s';
+        $latStr = number_format($latitude, 6);
+        $lngStr = number_format($longitude, 6);
+        $waktuStr = $waktu->format('d M Y H:i');
+        $dapurDisplay = htmlspecialchars_decode($dapurName, ENT_QUOTES);
+        $alamat = $address !== null && $address !== '' ? $address : '-';
+
+        // Panjang skeleton = semua segmen KECUALI karakter alamat (prefix,
+        // separator, koordinat, akurasi, jarak, tanggal, nama dapur). Dipakai
+        // menghitung budget alamat supaya seluruh teks selalu muat dalam lebar.
+        $fixedLen = strlen(sprintf(
+            $format,
+            '',
+            $latStr,
+            $lngStr,
             $accuracyMeter,
             $distanceMeter,
-            $waktu->format('d M Y H:i'),
-            htmlspecialchars_decode($dapurName, ENT_QUOTES)
-        );
+            $waktuStr,
+            $dapurDisplay
+        ));
 
-        imagestring($watermarked, 2, 10, $height + 10, $text, $textColor);
+        $marginLeft = 10;
+        $marginRight = 10;
+        $availablePx = $width - $marginLeft - $marginRight;
+        $font = 2;
+
+        // Edge ekstrem: bila skeleton (tanpa alamat) pun lebih lebar dari gambar,
+        // turunkan ke font built-in terkecil (font 1, lebar 5px). Bila tetap tidak
+        // muat, biarkan overflow (perilaku pra-fix) — disebut di laporan handoff.
+        if ($fixedLen * imagefontwidth($font) > $availablePx) {
+            $font = 1;
+        }
+
+        // BATASI HANYA segmen alamat agar teks selalu muat: sisakan ruang untuk
+        // skeleton, lalu potong alamat dengan akhiran '...' (tiga titik ASCII —
+        // font GD built-in ASCII-only, jangan pakai ellipsis Unicode "…"). Segmen
+        // lain (tanggal, nama dapur, koordinat, akurasi, jarak) selalu utuh.
+        $availableChars = intdiv($availablePx, imagefontwidth($font));
+        $alamatBudget = $availableChars - $fixedLen;
+        if ($alamatBudget >= 1 && strlen($alamat) > $alamatBudget) {
+            $alamat = substr($alamat, 0, max(1, $alamatBudget - 3)).'...';
+        }
+
+        $text = sprintf($format, $alamat, $latStr, $lngStr, $accuracyMeter, $distanceMeter, $waktuStr, $dapurDisplay);
+
+        imagestring($watermarked, $font, 10, $height + 10, $text, $textColor);
 
         ob_start();
         imagejpeg($watermarked, null, 85);
