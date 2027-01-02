@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\Storage;
  * peta OSM (2x2 tile) + pin lokasi, alamat reverse-geocode, koordinat,
  * tanggal/jam WIB, akurasi, jarak, dan nama dapur. Semua digambar burned-in
  * via GD + font TTF Inter (OFL) yang dibundel di resources/fonts.
+ * Output akhir WebP kualitas 82 (EXIF luruh setelah decode); bila GD dalam
+ * image ini tidak punya dukungan WebP, fallback ke JPEG kualitas 85.
  */
 class LaporanWatermarkService
 {
@@ -43,13 +45,13 @@ class LaporanWatermarkService
     ];
 
     /**
-     * Terapkan watermark ke JPEG (overlay burned-in, dimensi foto tidak berubah).
+     * Terapkan watermark ke WebP (overlay burned-in, dimensi foto tidak berubah).
      *
-     * @param  string  $jpegBytes  JPEG hasil re-encode (belum ber-watermark)
-     * @return string Bytes JPEG sudah diberi watermark (fallback: bytes asli bila gagal decode)
+     * @param  string  $webpBytes  WebP hasil re-encode bersih (belum ber-watermark; EXIF sudah luruh)
+     * @return string Bytes WebP sudah diberi watermark (fallback: bytes asli bila gagal decode; JPEG bila imagewebp tidak tersedia)
      */
     public function apply(
-        string $jpegBytes,
+        string $webpBytes,
         float $latitude,
         float $longitude,
         float $accuracyMeter,
@@ -58,9 +60,9 @@ class LaporanWatermarkService
         ?string $address,
         Carbon $waktu
     ): string {
-        $source = @imagecreatefromstring($jpegBytes);
+        $source = @imagecreatefromstring($webpBytes);
         if ($source === false) {
-            return $jpegBytes;
+            return $webpBytes;
         }
 
         if (! imageistruecolor($source)) {
@@ -73,12 +75,10 @@ class LaporanWatermarkService
 
         // Foto uji/degenerate 1x1 tidak punya ruang untuk overlay; biarkan apa adanya.
         if ($width < 32 || $height < 32) {
-            ob_start();
-            imagejpeg($source, null, 85);
-            $tiny = ob_get_clean();
+            $bytes = $this->encodeOutput($source);
             imagedestroy($source);
 
-            return is_string($tiny) && $tiny !== '' ? $tiny : $jpegBytes;
+            return is_string($bytes) && $bytes !== '' ? $bytes : $webpBytes;
         }
 
         $layout = $this->buildLayout(
@@ -120,12 +120,33 @@ class LaporanWatermarkService
             $this->drawText($source, $line, $line['color']);
         }
 
-        ob_start();
-        imagejpeg($source, null, 85);
-        $bytes = ob_get_clean();
+        $bytes = $this->encodeOutput($source);
         imagedestroy($source);
 
-        return is_string($bytes) && $bytes !== '' ? $bytes : $jpegBytes;
+        return is_string($bytes) && $bytes !== '' ? $bytes : $webpBytes;
+    }
+
+    /**
+     * Encode gambar akhir ke WebP kualitas 82. Bila GD dalam image ini tidak
+     * punya dukungan WebP (fungsi imagewebp tidak terdefinisi, mis. build
+     * GD tanpa WebP), fallback ke JPEG kualitas 85 agar laporan tetap
+     * tersimpan — dokumentasikan di docs/PERFORMANCE.md.
+     */
+    private function encodeOutput(GdImage $image): string|false
+    {
+        if (function_exists('imagewebp')) {
+            ob_start();
+            $ok = imagewebp($image, null, 82);
+            $bytes = ob_get_clean();
+
+            return $ok ? $bytes : false;
+        }
+
+        ob_start();
+        $ok = imagejpeg($image, null, 85);
+        $bytes = ob_get_clean();
+
+        return $ok ? $bytes : false;
     }
 
     /**

@@ -42,6 +42,6 @@ return [
 
     'osm_tile_cache_path' => env('OSM_TILE_CACHE_PATH', 'osm-tiles'),
 
-    'osm_tile_cache_max_files' => (int) env('OSM_TILE_CACHE_MAX_FILES', 512),
+    'osm_tile_cache_max_files' => (int) env('OSM_TILE_CACHE_MAX_FILES', 4096),
 
 ];

@@ -15,6 +15,7 @@ use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -24,6 +25,12 @@ use Symfony\Component\HttpFoundation\Response;
 
 class LaporanController extends Controller
 {
+    private const GEOCODE_TTL_SECONDS = 7776000; // 90 hari
+
+    private const GEOCODE_FAIL_TTL_SECONDS = 600; // 10 menit
+
+    private const GEOCODE_FAILED_SENTINEL = '__geocode_gagal__';
+
     public function index(Request $request)
     {
         $query = Laporan::with(['dapur', 'createdBy'])->latest();
@@ -202,7 +209,7 @@ class LaporanController extends Controller
         // Validasi geofence dapur (koordinat ada, dalam radius). Hasilkan jarak.
         $distanceM = $geofence->validateGeofence($dapur, $latitude, $longitude);
 
-        // Decode foto base64 dan re-encode ke JPEG kualitas 85 via GD (strip EXIF).
+        // Decode foto base64 dan re-encode ke WebP kualitas 85 via GD (strip EXIF).
         $selfiePhoto = $validated['selfie_photo'];
         [$type, $data] = explode(';', $selfiePhoto, 2);
         [, $data] = explode(',', $data, 2);
@@ -222,53 +229,31 @@ class LaporanController extends Controller
             return redirect()->route('pengawas.laporan.index')->withErrors(['selfie_photo' => 'Foto tidak valid.'])->withInput();
         }
 
+        // Re-encode bersih ke WebP kualitas 85: EXIF/metadata hilang. Bytes ini
+        // adalah basis hash anti-replay photo_hash (piksel sama → hash sama).
         ob_start();
-        imagejpeg($image, null, 85);
-        $jpegBytes = ob_get_clean();
+        $webpEncoded = imagewebp($image, null, 85);
+        $webpBytes = ob_get_clean();
         imagedestroy($image);
 
-        if ($jpegBytes === false || strlen($jpegBytes) === 0) {
+        if ($webpBytes === false || strlen($webpBytes) === 0) {
             return redirect()->route('pengawas.laporan.index')->withErrors(['selfie_photo' => 'Foto tidak dapat diproses.'])->withInput();
         }
 
-        // Hash dihitung SEBELUM watermark.
-        $photoHash = hash('sha256', $jpegBytes);
+        // Hash dihitung SEBELUM watermark, pada bytes WebP bersih.
+        $photoHash = hash('sha256', $webpBytes);
 
         // Anti-replay: photo_hash sudah pernah dipakai?
         if (Laporan::where('photo_hash', $photoHash)->exists()) {
             return redirect()->route('pengawas.laporan.index')->withErrors(['selfie_photo' => 'Foto ini sudah pernah dipakai untuk laporan lain.'])->withInput();
         }
 
-        // Reverse geocode via Nominatim (luar transaksi DB, timeout 3 dtk).
-        // Gagalan tidak gagalkan laporan: address = null.
-        $address = null;
-        try {
-            $response = Http::timeout(3)->withHeaders([
-                'User-Agent' => (string) config(
-                    'geotag.nominatim_user_agent',
-                    'sistem-genta/1.0 (+https://github.com/Ridho-arachman/sistem-genta)'
-                ),
-            ])->get(config('geotag.nominatim_url'), [
-                'lat' => $latitude,
-                'lon' => $longitude,
-                'format' => 'jsonv2',
-                'zoom' => 18,
-                'accept-language' => 'id',
-            ]);
-            if ($response->successful() && is_array($nominatim = $response->json())) {
-                $address = $nominatim['display_name'] ?? null;
-            }
-        } catch (\Throwable $e) {
-            $address = null;
-        }
-        if ($address !== null) {
-            $address = trim((string) $address);
-            if ($address === '') {
-                $address = null;
-            } elseif (strlen($address) > 500) {
-                $address = substr($address, 0, 500);
-            }
-        }
+        // Reverse geocode via Nominatim dengan cache grid 4 desimal (±11 m).
+        // Sukses di-cache 90 hari; gagal di-cache 10 menit sebagai null
+        // sentinel yang dibedakan dari miss (Cache::get + default, bukan
+        // Cache::remember — remember tidak bisa membedakan null tersimpan
+        // dari miss pada store database). Kegagalan Nominatim tidak 500.
+        $address = $this->geocodeAddressCached($latitude, $longitude);
 
         $radius = (int) ($dapur->geofence_radius_m ?? config('geotag.default_radius_m'));
 
@@ -283,10 +268,10 @@ class LaporanController extends Controller
             return $quotaRedirect;
         }
 
-        // Watermark server-side (gaya peta+pin+alamat+koordinat+WIB) pada JPEG hasil re-encode.
+        // Watermark server-side (gaya peta+pin+alamat+koordinat+WIB) pada WebP hasil re-encode.
         // Dihitung di luar transaksi DB agar fetch tile OSM (timeout pendek) tidak menahan lock.
         $watermarkedBytes = $watermark->apply(
-            $jpegBytes,
+            $webpBytes,
             $latitude,
             $longitude,
             $accuracy,
@@ -316,7 +301,7 @@ class LaporanController extends Controller
                     return $quotaRedirect;
                 }
 
-                $filename = 'laporan-selfies/'.uniqid('lpr_', true).'.jpg';
+                $filename = 'laporan-selfies/'.uniqid('lpr_', true).'.webp';
 
                 // Simpan ke disk PRIVAT (local), bukan public (keamanan foto).
                 Storage::disk('local')->put($filename, $watermarkedBytes);
@@ -368,6 +353,67 @@ class LaporanController extends Controller
             }
             throw $e;
         }
+    }
+
+    /**
+     * Reverse-geocode via Nominatim dengan cache per grid 4 desimal (±11 m).
+     *
+     * @return ?string display_name alamat, atau null bila gagal/kosong.
+     *                 Hasil sukses disimpan 90 hari; hasil gagal disimpan 10
+     *                 menit sebagai null sentinel yang dapat dibedakan dari
+     *                 cache miss, sehingga Nominatim tidak dipanggil ulang
+     *                 dalam rentang itu. Kegagalan Nominatim tidak memicu 500.
+     */
+    private function geocodeAddressCached(float $latitude, float $longitude): ?string
+    {
+        $key = 'geocode:nominatim:'.round($latitude, 4).':'.round($longitude, 4);
+        $miss = new \stdClass;
+
+        $cached = Cache::get($key, $miss);
+        if ($cached !== $miss) {
+            return $cached === self::GEOCODE_FAILED_SENTINEL
+                ? null // gagal sebelumnya (disimpan 10 menit)
+                : $cached; // string alamat (disimpan 90 hari)
+        }
+
+        $address = null;
+        try {
+            $response = Http::timeout(3)->withHeaders([
+                'User-Agent' => (string) config(
+                    'geotag.nominatim_user_agent',
+                    'sistem-genta/1.0 (+https://github.com/Ridho-arachman/sistem-genta)'
+                ),
+            ])->get(config('geotag.nominatim_url'), [
+                'lat' => $latitude,
+                'lon' => $longitude,
+                'format' => 'jsonv2',
+                'zoom' => 18,
+                'accept-language' => 'id',
+            ]);
+            if ($response->successful() && is_array($nominatim = $response->json())) {
+                $address = $nominatim['display_name'] ?? null;
+            }
+        } catch (\Throwable $e) {
+            $address = null;
+        }
+
+        if ($address !== null) {
+            $address = trim((string) $address);
+            if ($address === '') {
+                $address = null;
+            } elseif (strlen($address) > 500) {
+                $address = substr($address, 0, 500);
+            }
+        }
+
+        // Simpan dengan sentinel string (bukan null mentah) agar dapat
+        // dibedakan dari miss via Cache::get (Repository::get treats null
+        // sebagai miss — jangan pakai Cache::remember untuk nilai null).
+        Cache::put($key, $address ?? self::GEOCODE_FAILED_SENTINEL, $address === null
+            ? self::GEOCODE_FAIL_TTL_SECONDS
+            : self::GEOCODE_TTL_SECONDS);
+
+        return $address;
     }
 
     private function dailyQuotaRedirect(User $user, string $dapurId): ?RedirectResponse
