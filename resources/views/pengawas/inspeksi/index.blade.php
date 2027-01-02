@@ -97,7 +97,13 @@
             <div class="bg-background rounded-lg overflow-hidden w-full max-h-[70vh]">
                 <img :src="photo?.dataUrl" alt="Preview foto" class="w-full max-h-[70vh] object-contain">
                 <div class="p-4 border-t border-border">
-                    <p class="text-sm text-text-muted" x-text="previewGps"></p>
+                    <p class="text-sm text-text-muted" x-text="previewGps" aria-live="polite"></p>
+                </div>
+                <div x-show="previewHasGps" class="h-[220px] w-full border-t border-border">
+                    <div id="previewMap" class="h-full w-full" role="region" aria-label="Peta lokasi pengambilan foto"></div>
+                </div>
+                <div x-show="!previewHasGps" class="p-4 text-sm text-text-muted border-t border-border" aria-live="polite">
+                    Peta tidak tersedia — GPS belum di-fix.
                 </div>
             </div>
         </div>
