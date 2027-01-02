@@ -170,7 +170,8 @@ class LaporanWatermarkService
         $mapX = $panelX + $padding;
         $textX = $mapX + $mapSize + $gap;
         $textRight = $panelX + $panelWidth - $padding;
-        $textMaxWidth = max(1, $textRight - $textX);
+        // Reserve 1px for glyph ink overflow (GD bbox can exceed advance width by 1px on some glyphs).
+        $textMaxWidth = max(1, $textRight - $textX - 1);
 
         $attributionText = $this->tileAttribution();
         $attributionLines = $this->wrapTextToWidth(
