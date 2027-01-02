@@ -183,16 +183,18 @@ class LaporanWatermarkService
         $headerSize = max(10, (int) round($bodySize * 0.72));
         $attrSize = max(10, (int) round($bodySize * 0.65));
 
-        $mapSize = (int) max(84, min(640, (int) round($width * 0.14)));
-        $mapSize = min($mapSize, max(72, (int) floor($height * 0.35)));
+        $mapSize = (int) max(84, min(120, (int) round($width * 0.10)));
+        $mapSize = min($mapSize, max(72, (int) floor($height * 0.30)));
 
+        // GPS Map Camera style: panel kiri-bawah, tidak full-width
+        // Text max width dihitung dulu untuk panel yang lebih kecil
+        $textMaxWidth = max(100, (int) round($width * 0.22));
         $panelX = $margin;
-        $panelWidth = max(1, $width - 2 * $margin);
+        // Panel width hanya mencakup peta + teks, tidak full-width foto
+        $panelWidth = $mapSize + $gap + $textMaxWidth + 2 * $padding;
         $mapX = $panelX + $padding;
         $textX = $mapX + $mapSize + $gap;
         $textRight = $panelX + $panelWidth - $padding;
-        // Reserve 1px for glyph ink overflow (GD bbox can exceed advance width by 1px on some glyphs).
-        $textMaxWidth = max(1, $textRight - $textX - 1);
 
         $attributionText = $this->tileAttribution();
         $attributionLines = $this->wrapTextToWidth(
@@ -322,7 +324,7 @@ class LaporanWatermarkService
                 'y' => $panelY,
                 'width' => $panelWidth,
                 'height' => $panelHeight,
-                'radius' => max(8, (int) round($width * 0.014)),
+                'radius' => max(6, (int) round($width * 0.008)),  // Kurangi radius untuk overlay yang lebih padat
             ],
             'map' => [
                 'x' => $mapX,
