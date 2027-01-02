@@ -4,6 +4,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Sumber kebenar
 
 ## [Unreleased]
 
+### Changed
+- Watermark foto laporan pengawas gaya GPS Map Camera (issue #209): foto final yang disimpan di disk privat kini burned-in panel gelap semi-transparan rounded di bagian bawah berisi thumbnail peta OSM 2x2 tile (zoom 16, cache `storage/app/private/osm-tiles`, User-Agent jelas, timeout pendek, fallback peta+pin saat tile gagal), pin lokasi merah, alamat lengkap (wrap; fallback `Alamat tidak tersedia`; hanya alamat yang dipotong `...`), koordinat `Lat ... Long ...`, tanggal/jam WIB Indonesia (`Sabtu, 02 Jan 2027 10:30 WIB`), `Akurasi X m | Jarak Y m`, nama dapur, dan atribusi `© OpenStreetMap contributors`. Sumber tile (`OSM_TILE_URL`), atribusi (`OSM_TILE_ATTRIBUTION`), User-Agent (`OSM_TILE_USER_AGENT`), zoom, timeout, dan path cache dapat diganti via `config/geotag.php`/env tanpa ubah kode — default tetap OpenStreetMap raster; cache disk per sumber+tile (`osm-tiles/{hash-sumber}/{z}/{x}/{y}.png`). Implementasi dipindah ke `App\Services\LaporanWatermarkService` (tanpa dependency baru, tanpa perubahan skema/DB/keamanan); layout deterministik diuji piksel di `LaporanWatermarkTest` untuk 1280px, 3000x4000, 4000x3000, 650px, alamat 500 char/null, tile gagal, cache tile, sumber tile self-host via config, dan perf.
+
 ### Added
 - Setup Docker baru di root (issue #123): `Dockerfile` multi-stage — stage `base` (`php:8.5-cli` + ekstensi pgsql, mbstring, xml, curl, zip, gd, intl, opcache) dan stage `dev` (Composer + Node 22 untuk `npm run build` Vite + Xdebug terpasang tapi off by default); stage builder/prod menyusul.
 - `docker-compose.yml` (base: `app` + `postgres`, healthcheck `/up`, `depends_on` condition healthy) + `docker-compose.dev.yml` (override dev: target `dev`, `env_file: .env.dev`, bind-mount source dengan volume anonim `vendor`/`node_modules`/`public/build`, service `mediamtx`).

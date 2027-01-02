@@ -10,6 +10,7 @@ use App\Models\Laporan;
 use App\Models\User;
 use App\Services\CsvExport;
 use App\Services\GeofenceService;
+use App\Services\LaporanWatermarkService;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -133,7 +134,7 @@ class LaporanController extends Controller
         return view('pengawas.laporan.index', compact('laporans', 'dapurs'));
     }
 
-    public function store(Request $request, GeofenceService $geofence)
+    public function store(Request $request, GeofenceService $geofence, LaporanWatermarkService $watermark)
     {
         $user = $request->user();
 
@@ -258,7 +259,9 @@ class LaporanController extends Controller
         }
         if ($address !== null) {
             $address = trim((string) $address);
-            if (strlen($address) > 500) {
+            if ($address === '') {
+                $address = null;
+            } elseif (strlen($address) > 500) {
                 $address = substr($address, 0, 500);
             }
         }
@@ -268,9 +271,22 @@ class LaporanController extends Controller
         $hasil = array_values($validated['hasil']);
         $status = Laporan::statusFromHasil($hasil);
 
+        // Watermark server-side (gaya peta+pin+alamat+koordinat+WIB) pada JPEG hasil re-encode.
+        // Dihitung di luar transaksi DB agar fetch tile OSM (timeout pendek) tidak menahan lock.
+        $watermarkedBytes = $watermark->apply(
+            $jpegBytes,
+            $latitude,
+            $longitude,
+            $accuracy,
+            $distanceM,
+            $dapur->nama,
+            $address,
+            Carbon::now('Asia/Jakarta')
+        );
+
         // Simpan ke dalam transaksi (create laporan + file + tutup status lama).
         try {
-            return DB::transaction(function () use ($user, $dapur, $validated, $hasil, $status, $latitude, $longitude, $accuracy, $capturedAt, $isMock, $distanceM, $address, $photoHash, $jpegBytes) {
+            return DB::transaction(function () use ($user, $validated, $hasil, $status, $latitude, $longitude, $accuracy, $capturedAt, $isMock, $distanceM, $address, $photoHash, $watermarkedBytes) {
                 Dapur::whereKey($validated['dapur_id'])->lockForUpdate()->first();
                 User::whereKey($user->id)->lockForUpdate()->first();
 
@@ -300,18 +316,6 @@ class LaporanController extends Controller
                 if ($dapurDilaporkan >= 5) {
                     return redirect()->route('pengawas.laporan.index')->withInput()->with('status', 'Maksimal 5 dapur per hari per pengawas.');
                 }
-
-                // Watermark server-side pada JPEG hasil re-encode.
-                $watermarkedBytes = $this->watermarkSelfie(
-                    $jpegBytes,
-                    $latitude,
-                    $longitude,
-                    $accuracy,
-                    $distanceM,
-                    $dapur->nama,
-                    $address,
-                    Carbon::now('Asia/Jakarta')
-                );
 
                 $filename = 'laporan-selfies/'.uniqid('lpr_', true).'.jpg';
 
@@ -407,101 +411,6 @@ class LaporanController extends Controller
             'Content-Type' => $mime,
             'Cache-Control' => 'private, no-store',
         ]);
-    }
-
-    /**
-     * Tambah watermark server-side (bar teks di bawah JPEG) tanpa fetch tile OSM.
-     *
-     * @param  string  $jpegBytes  JPEG hasil re-encode (belum diberi watermark)
-     * @param  string|null  $address  Alamat hasil reverse geocode (null → "-" di teks). Address yang terlalu panjang untuk muat dipotong dengan akhiran "..." agar segmen verifikasi (tanggal, nama dapur) selalu terlihat; cap 500 char di DB tidak berubah.
-     * @return string Bytes JPEG sudah diberi watermark
-     */
-    private function watermarkSelfie(
-        string $jpegBytes,
-        float $latitude,
-        float $longitude,
-        float $accuracyMeter,
-        float $distanceMeter,
-        string $dapurName,
-        ?string $address,
-        Carbon $waktu
-    ): string {
-        $source = imagecreatefromstring($jpegBytes);
-        if ($source === false) {
-            return $jpegBytes;
-        }
-
-        $width = imagesx($source);
-        $height = imagesy($source);
-        $barHeight = 44;
-        $newHeight = $height + $barHeight;
-
-        $watermarked = imagecreatetruecolor($width, $newHeight);
-        imagealphablending($watermarked, true);
-        imagesavealpha($watermarked, true);
-
-        imagecopy($watermarked, $source, 0, 0, 0, 0, $width, $height);
-
-        // Bar semi-transparan di bagian bawah.
-        $barColor = imagecolorallocatealpha($watermarked, 0, 0, 0, 70);
-        imagefilledrectangle($watermarked, 0, $height, $width, $newHeight, $barColor);
-
-        $textColor = imagecolorallocate($watermarked, 255, 255, 255);
-
-        $format = 'Terverifikasi server | %s | %s,%s | akurasi %.0f m | jarak %.0f m | %s | %s';
-        $latStr = number_format($latitude, 6);
-        $lngStr = number_format($longitude, 6);
-        $waktuStr = $waktu->format('d M Y H:i');
-        $dapurDisplay = htmlspecialchars_decode($dapurName, ENT_QUOTES);
-        $alamat = $address !== null && $address !== '' ? $address : '-';
-
-        // Panjang skeleton = semua segmen KECUALI karakter alamat (prefix,
-        // separator, koordinat, akurasi, jarak, tanggal, nama dapur). Dipakai
-        // menghitung budget alamat supaya seluruh teks selalu muat dalam lebar.
-        $fixedLen = strlen(sprintf(
-            $format,
-            '',
-            $latStr,
-            $lngStr,
-            $accuracyMeter,
-            $distanceMeter,
-            $waktuStr,
-            $dapurDisplay
-        ));
-
-        $marginLeft = 10;
-        $marginRight = 10;
-        $availablePx = $width - $marginLeft - $marginRight;
-        $font = 2;
-
-        // Edge ekstrem: bila skeleton (tanpa alamat) pun lebih lebar dari gambar,
-        // turunkan ke font built-in terkecil (font 1, lebar 5px). Bila tetap tidak
-        // muat, biarkan overflow (perilaku pra-fix) — disebut di laporan handoff.
-        if ($fixedLen * imagefontwidth($font) > $availablePx) {
-            $font = 1;
-        }
-
-        // BATASI HANYA segmen alamat agar teks selalu muat: sisakan ruang untuk
-        // skeleton, lalu potong alamat dengan akhiran '...' (tiga titik ASCII —
-        // font GD built-in ASCII-only, jangan pakai ellipsis Unicode "…"). Segmen
-        // lain (tanggal, nama dapur, koordinat, akurasi, jarak) selalu utuh.
-        $availableChars = intdiv($availablePx, imagefontwidth($font));
-        $alamatBudget = $availableChars - $fixedLen;
-        if ($alamatBudget >= 1 && strlen($alamat) > $alamatBudget) {
-            $alamat = substr($alamat, 0, max(1, $alamatBudget - 3)).'...';
-        }
-
-        $text = sprintf($format, $alamat, $latStr, $lngStr, $accuracyMeter, $distanceMeter, $waktuStr, $dapurDisplay);
-
-        imagestring($watermarked, $font, 10, $height + 10, $text, $textColor);
-
-        ob_start();
-        imagejpeg($watermarked, null, 85);
-        $bytes = ob_get_clean();
-        imagedestroy($source);
-        imagedestroy($watermarked);
-
-        return $bytes === false ? $jpegBytes : $bytes;
     }
 
     public function show(string $laporan)
