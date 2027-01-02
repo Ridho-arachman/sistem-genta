@@ -471,9 +471,14 @@ test('upload /pengawas: foto final ber-watermark peta+pin+alamat+lat/long+WIB da
     $laporan = Laporan::latest()->first();
     expect($laporan)->not->toBeNull();
     expect($laporan->address)->toBe($address);
+    expect($laporan->selfie_photo)->toEndWith('.webp');
     $this->laporanFoto = $laporan->selfie_photo;
 
     $bytes = Storage::disk('local')->get($laporan->selfie_photo);
+    // Foto baru tersimpan sebagai WebP (magic bytes RIFF....WEBP).
+    expect(substr($bytes, 0, 4))->toBe('RIFF');
+    expect(substr($bytes, 8, 4))->toBe('WEBP');
+    expect((getimagesizefromstring($bytes))[2] ?? null)->toBe(IMAGETYPE_WEBP);
     $img = imagecreatefromstring($bytes);
     expect($img)->not->toBeFalse();
     expect(imagesx($img))->toBe(1280);
@@ -526,10 +531,10 @@ test('upload /pengawas: foto final ber-watermark peta+pin+alamat+lat/long+WIB da
         && str_contains($request->header('User-Agent')[0] ?? '', 'sistem-genta/1.0')
         && ! str_contains($request->header('User-Agent')[0] ?? '', 'example.com'));
 
-    // Route foto menyajikan bytes final yang sama (burned-in).
+    // Route foto menyajikan bytes final yang sama (burned-in) sebagai WebP.
     $response = $this->actingAs($pengawas)->get(route('pengawas.laporan.foto', $laporan));
     $response->assertOk();
-    expect($response->headers->get('Content-Type'))->toContain('image/jpeg');
+    expect($response->headers->get('Content-Type'))->toContain('image/webp');
     expect($response->getContent())->toBe($bytes);
 
     imagedestroy($img);
@@ -1454,4 +1459,125 @@ test('watermark burned-in menambah waktu wajar (< 2 detik per foto saat tile ter
     // Catat angka aktual untuk laporan; batas longgar di CI lambat (target < 2000ms).
     fwrite(STDERR, sprintf("\n[perf] watermark 1280x960 (tile cached): %.1f ms\n", $elapsedMs));
     expect($elapsedMs)->toBeLessThan(2000);
+});
+
+test('output akhir layanan adalah WebP q82 (magic bytes RIFF....WEBP / IMAGETYPE_WEBP)', function () {
+    wmFakeHttp();
+    $service = wmService();
+    $waktu = Carbon::parse('2027-01-02 10:30:00', 'Asia/Jakarta');
+
+    $bytes = $service->apply(
+        wmJpegBytes(1280, 960),
+        WM_KOORDINAT[0],
+        WM_KOORDINAT[1],
+        10,
+        12,
+        'Dapur WebP',
+        'Jl. WebP No 1',
+        $waktu
+    );
+
+    expect(substr($bytes, 0, 4))->toBe('RIFF');
+    expect(substr($bytes, 8, 4))->toBe('WEBP');
+    expect((getimagesizefromstring($bytes))[2] ?? null)->toBe(IMAGETYPE_WEBP);
+    expect(strlen($bytes))->toBeGreaterThan(1000);
+});
+
+function wmPostLaporan($test, $pengawas, $dapur, float $latitude, float $longitude, array $rgb = [18, 22, 30])
+{
+    return $test->actingAs($pengawas)
+        ->withCookie('capacitor_app', '1')
+        ->post(route('pengawas.laporan.store'), [
+            'dapur_id' => $dapur->id,
+            'selfie_photo' => wmJpegBase64(650, 500, $rgb),
+            'latitude' => $latitude,
+            'longitude' => $longitude,
+            'gps_accuracy' => 10,
+            'gps_captured_at' => Carbon::now()->toISOString(),
+            'is_mock_location' => false,
+            'hasil' => array_fill(0, 5, HasilIndikator::SesuaiStandar->value),
+        ]);
+}
+
+test('cache geocode grid 4 desimal: dua laporan cell sama → Nominatim dipanggil sekali; cell berbeda → dipanggil lagi', function () {
+    $calls = 0;
+    Http::fake(function ($request) use (&$calls) {
+        if (str_contains($request->url(), 'nominatim.openstreetmap.org')) {
+            $calls++;
+        }
+
+        return Http::response(['display_name' => 'Jl. Uji No 1, Serang'], 200);
+    });
+
+    $pengawas = User::factory()->create(['role' => 'pengawas']);
+
+    $dapurA = Dapur::factory()->create([
+        'nama' => 'Dapur Geocode Grid A',
+        'latitude' => -6.1352,
+        'longitude' => 106.1568,
+        'geofence_radius_m' => 150,
+    ]);
+    $dapurB = Dapur::factory()->create([
+        'nama' => 'Dapur Geocode Grid B',
+        'latitude' => -6.1352,
+        'longitude' => 106.1568,
+        'geofence_radius_m' => 150,
+    ]);
+    $dapurC = Dapur::factory()->create([
+        'nama' => 'Dapur Geocode Grid C',
+        'latitude' => -6.1353,
+        'longitude' => 106.1569,
+        'geofence_radius_m' => 150,
+    ]);
+    $pengawas->dapurs()->attach([$dapurA->id, $dapurB->id, $dapurC->id]);
+
+    // -6.13524, 106.15684 dan -6.13521, 106.15681 → cell 4 desimal sama (-6.1352, 106.1568),
+    // walaupun dapur yang dilaporkan berbeda.
+    wmPostLaporan($this, $pengawas, $dapurA, -6.13524, 106.15684, [18, 22, 30])->assertRedirect(route('pengawas.laporan.index'));
+    wmPostLaporan($this, $pengawas, $dapurB, -6.13521, 106.15681, [40, 50, 60])->assertRedirect(route('pengawas.laporan.index'));
+
+    expect($calls)->toBe(1, 'Nominatim harus dipanggil sekali untuk koordinat dalam cell 4 desimal yang sama');
+
+    // Cell berbeda (-6.1353, 106.1569 ≠ cell -6.1352, 106.1568), radius geofence terpenuhi
+    // (jarak 0 m ke dapur C) → Nominatim dipanggil ulang.
+    wmPostLaporan($this, $pengawas, $dapurC, -6.1353, 106.1569, [70, 80, 90])->assertRedirect(route('pengawas.laporan.index'));
+
+    expect($calls)->toBe(2, 'Nominatim harus dipanggil untuk cell 4 desimal yang berbeda');
+});
+
+test('Nominatim gagal: hasil gagal di-cache 10 menit (sentinel null, bukan miss) → tidak dipanggil ulang, laporan tetap sukses', function () {
+    $calls = 0;
+    Http::fake(function ($request) use (&$calls) {
+        if (str_contains($request->url(), 'nominatim.openstreetmap.org')) {
+            $calls++;
+
+            throw new ConnectionException('Nominatim offline');
+        }
+
+        return Http::response(['display_name' => 'Jl. Uji No 1, Serang'], 200);
+    });
+
+    $dapurA = Dapur::factory()->create([
+        'nama' => 'Dapur Geocode Gagal A',
+        'latitude' => -6.1352,
+        'longitude' => 106.1568,
+        'geofence_radius_m' => 150,
+    ]);
+    $dapurB = Dapur::factory()->create([
+        'nama' => 'Dapur Geocode Gagal B',
+        'latitude' => -6.1352,
+        'longitude' => 106.1568,
+        'geofence_radius_m' => 150,
+    ]);
+    $pengawas = User::factory()->create(['role' => 'pengawas']);
+    $pengawas->dapurs()->attach([$dapurA->id, $dapurB->id]);
+
+    // Cell sama (-6.1352, 106.1568): Nominatim gagal di post pertama → null
+    // disimpan ke cache (sentinel) → post kedua di cell sama tidak boleh
+    // memanggil Nominatim ulang, tapi laporan tetap sukses dengan address null.
+    wmPostLaporan($this, $pengawas, $dapurA, -6.13524, 106.15684, [18, 22, 30])->assertRedirect(route('pengawas.laporan.index'));
+    wmPostLaporan($this, $pengawas, $dapurB, -6.13521, 106.15681, [40, 50, 60])->assertRedirect(route('pengawas.laporan.index'));
+
+    expect($calls)->toBe(1, 'Nominatim tidak boleh dipanggil ulang untuk cell yang gagal di-cache');
+    expect(Laporan::latest()->first()->address)->toBeNull();
 });

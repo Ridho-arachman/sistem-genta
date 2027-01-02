@@ -45,6 +45,17 @@ Middleware `CorrelationIdMiddleware` (global) pasang `X-Request-ID` pada setiap 
 ## Build
 `vite build`; `php artisan config:cache route:cache view:cache` di produksi. `public/build/*` di-gitignore.
 
+## Foto laporan (WebP) & cache geocode grid
+
+- Foto laporan baru disimpan sebagai WebP (`laporan-selfies/lpr_*.webp`): decode input (EXIF luruh) → re-encode WebP q85 (bytes bersih = basis hash anti-replay `photo_hash`) → bakar watermark (layout/panel/pin/teks tidak berubah) → encode final WebP q82. Target ukuran ≥ 30% lebih kecil dari JPEG q85 pada foto uji.
+- Burn-in watermark ≤ 2 detik/foto saat tile ter-cache (tes `LaporanWatermarkTest`); encode WebP tidak menambah > 200 ms pada foto 4096px.
+- GD dalam image resmi `php:8.5-fpm` sudah hadir dukungan WebP (`imagewebp`/`imagecreatefromwebp`, `gd_info()` WebP Support). Bila `imagewebp` tidak terdefinisi, fallback ke JPEG q85 agar laporan tetap tersimpan (lihat `LaporanWatermarkService::encodeOutput`).
+- Foto lama (era JPEG) tetap `.jpg` dan tetap tampil normal — route `LaporanController@photo` MIME-agnostic (`image/webp` untuk WebP, `image/jpeg` untuk JPEG), tidak ada migrasi/backfill.
+- Geocode: Nominatim di-cache per grid koordinat 4 desimal (±11 m) via cache store default aplikasi (database). TTL 90 hari untuk hasil sukses; hasil gagal di-cache 10 menit sebagai sentinel string terpisah dari miss (`Cache::get` + default, bukan `Cache::remember` — `Cache::get` tidak membedakan null tersimpan dari miss, jadi null mentah tidak disimpan; pakai sentinel string). Fallback "Alamat tidak tersedia" tetap; kegagalan Nominatim/tile tidak boleh 500 (fallback peta "Peta tidak tersedia" + alamat null).
+- Budget per laporan: ≤ 4 tile OSM + ≤ 1 request Nominatim (mayoritas 0 karena cache tile disk + cache geocode grid).
+- Kebijakan OSM/Nominatim: User-Agent jelas, atribusi OSM tetap terpasang, cache diperlakuat, user-triggered (bukan bulk/scraping). Tile cache disk per sumber (hash URL dalam path cache) + prune LRU sesuai `geotag.osm_tile_cache_max_files` (default 4096, override `OSM_TILE_CACHE_MAX_FILES`).
+- Switch provider via env tanpa ubah kode: `OSM_TILE_URL` (jalur self-host tetap terbuka), `OSM_TILE_ATTRIBUTION`, `OSM_TILE_USER_AGENT`, `NOMINATIM_URL`, `NOMINATIM_USER_AGENT`. Layanan vector tiles tidak dipakai (raster dibutuhkan untuk burn-in server-side).
+
 ## Yang belum dilakukan
 - Tidak ada load test (Artillery/k6) terdokumentasi.
 - Tidak ada query-time observability (Pulse/Telescope) — monitoring produksi (Tier 1 `58/61/62`) belum.

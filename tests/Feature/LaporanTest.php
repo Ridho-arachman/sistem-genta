@@ -100,7 +100,7 @@ test('pengawas can create laporan with single photo and GPS via mobile app', fun
     $this->assertFalse($laporan->is_mock_location);
     $this->assertNotNull($laporan->distance_m);
     $this->assertTrue(Storage::disk('local')->exists($laporan->selfie_photo));
-    $this->assertStringEndsWith('.jpg', $laporan->selfie_photo);
+    $this->assertStringEndsWith('.webp', $laporan->selfie_photo);
 
     $this->assertEquals(HasilIndikator::SesuaiStandar->value, $laporan->kebersihan_sanitasi->value);
     $this->assertEquals(HasilIndikator::SesuaiStandar->value, $laporan->penyimpanan_bahan->value);
