@@ -18,6 +18,8 @@ return [
 
     'nominatim_url' => env('NOMINATIM_URL', 'https://nominatim.openstreetmap.org/reverse'),
 
+    'nominatim_user_agent' => env('NOMINATIM_USER_AGENT', 'sistem-genta/1.0 (+https://github.com/Ridho-arachman/sistem-genta)'),
+
     /*
     |--------------------------------------------------------------------------
     | OSM static map thumbnail for photo watermark
@@ -36,8 +38,10 @@ return [
 
     'osm_tile_timeout' => (int) env('OSM_TILE_TIMEOUT', 4),
 
-    'osm_tile_user_agent' => env('OSM_TILE_USER_AGENT', 'Genta/1.0 (contact: admin@example.com)'),
+    'osm_tile_user_agent' => env('OSM_TILE_USER_AGENT', 'sistem-genta/1.0 (+https://github.com/Ridho-arachman/sistem-genta)'),
 
     'osm_tile_cache_path' => env('OSM_TILE_CACHE_PATH', 'osm-tiles'),
+
+    'osm_tile_cache_max_files' => (int) env('OSM_TILE_CACHE_MAX_FILES', 512),
 
 ];

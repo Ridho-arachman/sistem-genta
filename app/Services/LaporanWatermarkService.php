@@ -4,6 +4,7 @@ namespace App\Services;
 
 use Carbon\Carbon;
 use GdImage;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -11,27 +12,28 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * Watermark server-side bergaya GPS Map Camera pada foto laporan pengawas:
- * panel gelap semi-transparan di bagian bawah foto berisi thumbnail peta OSM
- * (2x2 tile) + pin lokasi, alamat reverse-geocode, koordinat, tanggal/jam WIB,
- * akurasi, jarak, dan nama dapur. Semua digambar burned-in via GD.
+ * panel gelap semi-transparan rounded di bagian bawah foto berisi thumbnail
+ * peta OSM (2x2 tile) + pin lokasi, alamat reverse-geocode, koordinat,
+ * tanggal/jam WIB, akurasi, jarak, dan nama dapur. Semua digambar burned-in
+ * via GD + font TTF Inter (OFL) yang dibundel di resources/fonts.
  */
 class LaporanWatermarkService
 {
-    private const TEXT_FONT = 5;
-
-    private const TEXT_FONT_WIDTH = 9;
-
-    private const TEXT_FONT_HEIGHT = 15;
-
     private const TILE_SIZE = 256;
+
+    private const MAX_TILE_BYTES = 512 * 1024;
+
+    private const MAX_TILE_PIXELS = 512;
 
     private const COLOR_PANEL = [8, 12, 20, 34];
 
-    private const COLOR_HEADER = [255, 213, 79];
+    private const COLOR_HEADER = [230, 198, 106];
 
     private const COLOR_TEXT = [255, 255, 255];
 
-    private const COLOR_ATTRIBUTION = [224, 224, 224];
+    private const COLOR_SECONDARY = [241, 245, 249];
+
+    private const COLOR_ATTRIBUTION = [214, 222, 232];
 
     private const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
@@ -111,27 +113,11 @@ class LaporanWatermarkService
 
         $attribution = $layout['attribution'];
         foreach ($attribution['lines'] as $attrLine) {
-            $this->drawText(
-                $source,
-                $attrLine['text'],
-                $attrLine['x'],
-                $attrLine['y'],
-                $attribution['scale'],
-                $attribution['font'],
-                self::COLOR_ATTRIBUTION
-            );
+            $this->drawText($source, $attrLine, $attribution['color']);
         }
 
         foreach ($layout['lines'] as $line) {
-            $this->drawText(
-                $source,
-                $line['text'],
-                $line['x'],
-                $line['y'],
-                $line['scale'],
-                $line['font'],
-                $line['color']
-            );
+            $this->drawText($source, $line, $line['color']);
         }
 
         ob_start();
@@ -149,8 +135,8 @@ class LaporanWatermarkService
      * @return array{
      *   panel: array{x:int,y:int,width:int,height:int,radius:int},
      *   map: array{x:int,y:int,size:int,pin_x:int,pin_y:int},
-     *   attribution: array{text:string,x:int,y:int,font:int,scale:int,lines:array<int, array{text:string,x:int,y:int}>},
-     *   lines: array<int, array{text:string,kind:string,x:int,y:int,scale:int,font:int,color:array{int,int,int}}>
+     *   attribution: array{text:string,x:int,y:int,font:string,scale:int,size:int,color:array{int,int,int},lines:array<int, array{text:string,x:int,y:int,size:int,font:string,bold:bool,width:int,height:int}>},
+     *   lines: array<int, array{text:string,kind:string,x:int,y:int,size:int,font:string,bold:bool,width:int,height:int,color:array{int,int,int}}>
      * }
      */
     public function buildLayout(
@@ -164,13 +150,20 @@ class LaporanWatermarkService
         ?string $address,
         Carbon $waktu
     ): array {
-        $scale = max(1, intdiv($width, 640));
-        $margin = max(8, (int) round($width * 0.015));
-        $padding = max(10, (int) round($width * 0.012));
-        $gap = max(10, (int) round($width * 0.014));
+        $regular = $this->fontPath(false);
+        $semiBold = $this->fontPath(true);
 
-        $mapSize = (int) max(140, min(720, (int) round($width * 0.20)));
-        $mapSize = (int) min($mapSize, max(120, (int) floor($height * 0.5)));
+        $margin = max(6, (int) round($width * 0.012));
+        $padding = max(6, (int) round($width * 0.0095));
+        $gap = max(7, (int) round($width * 0.011));
+
+        $bodySize = max(11, (int) round($width * 0.017));
+        $addressSize = max(13, (int) round($bodySize * 1.28));
+        $headerSize = max(10, (int) round($bodySize * 0.72));
+        $attrSize = max(10, (int) round($bodySize * 0.65));
+
+        $mapSize = (int) max(84, min(640, (int) round($width * 0.14)));
+        $mapSize = min($mapSize, max(72, (int) floor($height * 0.35)));
 
         $panelX = $margin;
         $panelWidth = max(1, $width - 2 * $margin);
@@ -178,47 +171,39 @@ class LaporanWatermarkService
         $textX = $mapX + $mapSize + $gap;
         $textRight = $panelX + $panelWidth - $padding;
         $textMaxWidth = max(1, $textRight - $textX);
-        $maxChars = max(10, intdiv($textMaxWidth, self::TEXT_FONT_WIDTH * $scale));
 
-        $attributionText = $this->toLatin1(
-            trim((string) config('geotag.osm_tile_attribution', '© OpenStreetMap contributors'))
+        $attributionText = $this->tileAttribution();
+        $attributionLines = $this->wrapTextToWidth(
+            $attributionText,
+            $attrSize,
+            $regular,
+            max(1, $panelWidth - 2 * $padding)
         );
-        if ($attributionText === '') {
-            $attributionText = $this->toLatin1('© OpenStreetMap contributors');
-        }
 
-        $attrFont = $mapSize < 190 ? 1 : 2;
-        $attrScale = max(1, intdiv($mapSize, 300));
-        while ($attrScale > 1 && strlen($attributionText) * imagefontwidth($attrFont) * $attrScale > $mapSize) {
-            $attrScale--;
-        }
-        if (strlen($attributionText) * imagefontwidth($attrFont) * $attrScale > $mapSize) {
-            $attrFont = 1;
-        }
-        $attrCharWidth = imagefontwidth($attrFont) * $attrScale;
-        $attrLineHeight = imagefontheight($attrFont) * $attrScale;
-        $attrLineGap = max(2, 2 * $attrScale);
-        $attrMaxChars = max(8, intdiv($mapSize, $attrCharWidth));
-        $attrTextLines = $this->wrapText($attributionText, $attrMaxChars);
-        $mapBlockHeight = $mapSize + 4
-            + count($attrTextLines) * $attrLineHeight
-            + max(0, count($attrTextLines) - 1) * $attrLineGap;
-
-        $lineHeight = self::TEXT_FONT_HEIGHT * $scale + max(2, 4 * $scale);
-
-        $addressClean = $address !== null ? trim($this->toLatin1(htmlspecialchars_decode($address, ENT_QUOTES))) : '';
+        $addressClean = $address !== null ? trim(htmlspecialchars_decode($address, ENT_QUOTES)) : '';
+        $addressClean = trim((string) preg_replace('/\s+/u', ' ', $addressClean));
         if ($addressClean === '') {
             $addressClean = 'Alamat tidak tersedia';
         }
+        $addressLines = $this->wrapTextToWidth(
+            $addressClean,
+            $addressSize,
+            $semiBold,
+            $textMaxWidth,
+            3
+        );
 
-        $maxAddressLines = $scale <= 1 ? 3 : 4;
-        $addressLines = $this->wrapText($addressClean, $maxChars, $maxAddressLines);
-
-        $dapurDisplay = trim($this->toLatin1(htmlspecialchars_decode($dapurName, ENT_QUOTES)));
+        $dapurDisplay = trim(htmlspecialchars_decode($dapurName, ENT_QUOTES));
+        $dapurDisplay = trim((string) preg_replace('/\s+/u', ' ', $dapurDisplay));
         if ($dapurDisplay === '') {
             $dapurDisplay = '-';
         }
-        $dapurLines = $this->wrapText('Dapur: '.$dapurDisplay, $maxChars);
+        $dapurLines = $this->wrapTextToWidth(
+            'Dapur: '.$dapurDisplay,
+            $bodySize,
+            $regular,
+            $textMaxWidth
+        );
 
         $waktuWib = $waktu->copy()->setTimezone('Asia/Jakarta');
         $tanggal = sprintf(
@@ -231,59 +216,83 @@ class LaporanWatermarkService
             $waktuWib->minute
         );
 
-        $lines = [];
-        $addLine = function (string $text, string $kind) use (&$lines): void {
-            $lines[] = ['text' => $text, 'kind' => $kind];
+        $lineDefs = [];
+        $addLine = function (string $text, string $kind, int $size, string $font, bool $bold, array $color) use (&$lineDefs): void {
+            $lineDefs[] = compact('text', 'kind', 'size', 'font', 'bold', 'color');
         };
 
-        $addLine('Laporan Pengawasan - Terverifikasi Server', 'header');
+        $addLine('Laporan Pengawasan - Terverifikasi Server', 'header', $headerSize, $regular, false, self::COLOR_HEADER);
         foreach ($addressLines as $line) {
-            $addLine($line, 'address');
+            $addLine($line, 'address', $addressSize, $semiBold, true, self::COLOR_TEXT);
         }
         $addLine(sprintf(
             'Lat %s Long %s',
             number_format($latitude, 6, '.', ''),
             number_format($longitude, 6, '.', '')
-        ), 'coords');
-        $addLine($tanggal, 'datetime');
-        $addLine(sprintf('Akurasi %.0f m | Jarak %.0f m', $accuracyMeter, $distanceMeter), 'verification');
+        ), 'coords', $bodySize, $regular, false, self::COLOR_SECONDARY);
+        $addLine($tanggal, 'datetime', $bodySize, $regular, false, self::COLOR_SECONDARY);
+        $addLine(sprintf('Akurasi %.0f m | Jarak %.0f m', $accuracyMeter, $distanceMeter), 'verification', $bodySize, $regular, false, self::COLOR_SECONDARY);
         foreach ($dapurLines as $line) {
-            $addLine($line, 'dapur');
+            $addLine($line, 'dapur', $bodySize, $regular, false, self::COLOR_SECONDARY);
         }
 
-        $textBlockHeight = count($lines) * $lineHeight;
-        $contentHeight = max($mapBlockHeight, $textBlockHeight);
-        $panelHeight = $contentHeight + 2 * $padding;
+        $textBlockHeight = 0;
+        foreach ($lineDefs as $def) {
+            $textBlockHeight += $this->lineAdvance($def['size']);
+        }
+
+        $attrGap = max(4, (int) round($width * 0.004));
+        $attrLineAdvance = $this->lineAdvance($attrSize);
+        $attrBlockHeight = count($attributionLines) * $attrLineAdvance;
+
+        $contentHeight = max($mapSize, $textBlockHeight);
+        $panelHeight = $contentHeight + $attrGap + $attrBlockHeight + 2 * $padding;
         $panelY = $height - $margin - $panelHeight;
 
+        $mapY = $panelY + $padding + intdiv($contentHeight - $mapSize, 2);
+        $textTop = $panelY + $padding + intdiv($contentHeight - $textBlockHeight, 2);
+
         $lineItems = [];
-        $lineY = $panelY + $padding;
-        foreach ($lines as $index => $line) {
+        $cursor = $textTop;
+        foreach ($lineDefs as $def) {
+            $metric = $this->measureText($def['text'], $def['size'], $def['font']);
+            $baseline = $cursor + $this->ascender($def['size'], $def['font']);
             $lineItems[] = [
-                'text' => $line['text'],
-                'kind' => $line['kind'],
+                'text' => $def['text'],
+                'kind' => $def['kind'],
                 'x' => $textX,
-                'y' => $lineY + $index * $lineHeight,
-                'scale' => $scale,
-                'font' => self::TEXT_FONT,
-                'color' => $line['kind'] === 'header' ? self::COLOR_HEADER : self::COLOR_TEXT,
+                'y' => $baseline,
+                'size' => $def['size'],
+                'font' => $def['font'],
+                'bold' => $def['bold'],
+                'width' => $metric['width'],
+                'height' => $metric['height'],
+                'color' => $def['color'],
             ];
+            $cursor += $this->lineAdvance($def['size']);
         }
 
-        $mapY = $panelY + $padding;
+        $attrTop = $panelY + $padding + $contentHeight + $attrGap;
+        $attrLineItems = [];
+        $attrCursor = $attrTop;
+        foreach ($attributionLines as $line) {
+            $metric = $this->measureText($line, $attrSize, $regular);
+            $attrLineItems[] = [
+                'text' => $line,
+                'x' => $mapX,
+                'y' => $attrCursor + $this->ascender($attrSize, $regular),
+                'size' => $attrSize,
+                'font' => $regular,
+                'bold' => false,
+                'width' => $metric['width'],
+                'height' => $metric['height'],
+            ];
+            $attrCursor += $attrLineAdvance;
+        }
+
         [, $xFloat, $yFloat, $startX, $startY] = $this->tileCoordinates($latitude, $longitude);
         $pinX = $mapX + (int) round(($xFloat - $startX) * $mapSize / 2);
         $pinY = $mapY + (int) round(($yFloat - $startY) * $mapSize / 2);
-
-        $attrLineItems = [];
-        foreach ($attrTextLines as $index => $text) {
-            $lineWidth = strlen($text) * $attrCharWidth;
-            $attrLineItems[] = [
-                'text' => $text,
-                'x' => $mapX + max(0, intdiv($mapSize - $lineWidth, 2)),
-                'y' => $mapY + $mapSize + 4 + $index * ($attrLineHeight + $attrLineGap),
-            ];
-        }
 
         return [
             'panel' => [
@@ -291,7 +300,7 @@ class LaporanWatermarkService
                 'y' => $panelY,
                 'width' => $panelWidth,
                 'height' => $panelHeight,
-                'radius' => max(8, (int) round($panelWidth * 0.025)),
+                'radius' => max(8, (int) round($width * 0.014)),
             ],
             'map' => [
                 'x' => $mapX,
@@ -303,13 +312,106 @@ class LaporanWatermarkService
             'attribution' => [
                 'text' => $attributionText,
                 'x' => $attrLineItems[0]['x'] ?? $mapX,
-                'y' => $attrLineItems[0]['y'] ?? ($mapY + $mapSize + 4),
-                'font' => $attrFont,
-                'scale' => $attrScale,
+                'y' => $attrLineItems[0]['y'] ?? ($attrTop + $this->ascender($attrSize, $regular)),
+                'font' => 'Inter-Regular',
+                'scale' => 1,
+                'size' => $attrSize,
+                'color' => self::COLOR_ATTRIBUTION,
                 'lines' => $attrLineItems,
             ],
             'lines' => $lineItems,
         ];
+    }
+
+    private function fontPath(bool $semiBold): string
+    {
+        return resource_path('fonts/Inter-'.($semiBold ? 'SemiBold' : 'Regular').'.ttf');
+    }
+
+    /**
+     * @return array{width:int,height:int,minY:int,maxY:int}
+     */
+    private function measureText(string $text, int $size, string $font): array
+    {
+        $bbox = @imagettfbbox($size, 0, $font, $text);
+        if ($bbox === false) {
+            return ['width' => 0, 'height' => 0, 'minY' => 0, 'maxY' => 0];
+        }
+
+        $xs = [$bbox[0], $bbox[2], $bbox[4], $bbox[6]];
+        $ys = [$bbox[1], $bbox[3], $bbox[5], $bbox[7]];
+
+        return [
+            'width' => (int) (max($xs) - min($xs)),
+            'height' => (int) (max($ys) - min($ys)),
+            'minY' => (int) min($ys),
+            'maxY' => (int) max($ys),
+        ];
+    }
+
+    private function ascender(int $size, string $font): int
+    {
+        $bbox = @imagettfbbox($size, 0, $font, 'Ágjpqy');
+        if ($bbox === false) {
+            return $size;
+        }
+
+        return (int) max(1, -min($bbox[1], $bbox[3], $bbox[5], $bbox[7]));
+    }
+
+    private function lineAdvance(int $size): int
+    {
+        return max($size + 2, (int) round($size * 1.36));
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function tileConfig(): array
+    {
+        $url = trim((string) config('geotag.osm_tile_url', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'));
+        $attribution = trim((string) config('geotag.osm_tile_attribution', '© OpenStreetMap contributors'));
+        if ($attribution === '') {
+            $attribution = '© OpenStreetMap contributors';
+        }
+        $userAgent = trim((string) config('geotag.osm_tile_user_agent', 'sistem-genta/1.0 (+https://github.com/Ridho-arachman/sistem-genta)'));
+        if ($userAgent === '') {
+            $userAgent = 'sistem-genta/1.0 (+https://github.com/Ridho-arachman/sistem-genta)';
+        }
+
+        return ['url' => $url, 'attribution' => $attribution, 'user_agent' => $userAgent];
+    }
+
+    private function tileAttribution(): string
+    {
+        return $this->tileConfig()['attribution'];
+    }
+
+    private function isValidTileTemplate(string $template): bool
+    {
+        if ($template === '' || preg_match('/\s/', $template) === 1) {
+            return false;
+        }
+        if (! str_contains($template, '{z}') || ! str_contains($template, '{x}') || ! str_contains($template, '{y}')) {
+            return false;
+        }
+
+        $parts = parse_url($template);
+        if ($parts === false || ! isset($parts['scheme'], $parts['host']) || $parts['host'] === '') {
+            return false;
+        }
+
+        return in_array(strtolower($parts['scheme']), ['https', 'http'], true);
+    }
+
+    private function tileTimeout(): int
+    {
+        return max(1, min(10, (int) config('geotag.osm_tile_timeout', 4)));
+    }
+
+    private function cacheMaxFiles(): int
+    {
+        return max(4, min(10000, (int) config('geotag.osm_tile_cache_max_files', 512)));
     }
 
     /**
@@ -328,14 +430,25 @@ class LaporanWatermarkService
 
     private function buildMapImage(float $latitude, float $longitude, int $mapSize): GdImage
     {
+        $template = $this->tileConfig()['url'];
+        if (! $this->isValidTileTemplate($template)) {
+            return $this->fallbackMapImage($mapSize);
+        }
+
         [$zoom, , , $startX, $startY] = $this->tileCoordinates($latitude, $longitude);
         $maxTile = (2 ** $zoom) - 1;
 
         $tiles = [];
         $missing = [];
-        $disk = Storage::disk('local');
+        $disk = null;
+        try {
+            $disk = Storage::disk('local');
+        } catch (\Throwable) {
+            $disk = null;
+        }
+
         // Sertakan hash sumber tile di path cache agar ganti penyedia tidak memakai tile lama.
-        $sourceKey = substr(sha1($this->tileUrlTemplate()), 0, 12);
+        $sourceKey = substr(sha1($template), 0, 12);
         $cacheBase = trim((string) config('geotag.osm_tile_cache_path', 'osm-tiles'), '/').'/'.$sourceKey;
 
         for ($dy = 0; $dy < 2; $dy++) {
@@ -345,12 +458,18 @@ class LaporanWatermarkService
                 $key = $dx.'-'.$dy;
                 $cachePath = "{$cacheBase}/{$zoom}/{$tx}/{$ty}.png";
 
-                if ($disk->exists($cachePath)) {
-                    $cached = @imagecreatefromstring($disk->get($cachePath));
-                    if ($cached !== false) {
-                        $tiles[$key] = $cached;
+                if ($disk !== null) {
+                    try {
+                        if ($disk->exists($cachePath)) {
+                            $cached = $this->decodeTileImage((string) $disk->get($cachePath));
+                            if ($cached !== null) {
+                                $tiles[$key] = $cached;
 
-                        continue;
+                                continue;
+                            }
+                        }
+                    } catch (\Throwable) {
+                        // Cache gagal dibaca tidak boleh menggagalkan watermark.
                     }
                 }
 
@@ -359,24 +478,34 @@ class LaporanWatermarkService
         }
 
         if ($missing !== []) {
-            $responses = $this->fetchTiles($missing, $zoom);
+            $responses = $this->fetchTiles($missing, $zoom, $template);
             foreach ($missing as $key => $tile) {
                 $response = $responses[$key] ?? null;
                 if (! $response instanceof Response || ! $response->successful()) {
                     continue;
                 }
+                $contentLength = $response->header('Content-Length');
+                if (is_numeric($contentLength) && (int) $contentLength > self::MAX_TILE_BYTES) {
+                    continue;
+                }
                 $bytes = $response->body();
-                $image = @imagecreatefromstring($bytes);
-                if ($image === false) {
+                $image = $this->decodeTileImage($bytes);
+                if ($image === null) {
                     continue;
                 }
                 $tiles[$key] = $image;
-                try {
-                    $disk->put($tile['path'], $bytes);
-                } catch (\Throwable) {
-                    // Cache gagal ditulis tidak boleh menggagalkan watermark.
+                if ($disk !== null) {
+                    try {
+                        $disk->put($tile['path'], $bytes);
+                    } catch (\Throwable) {
+                        // Cache gagal ditulis tidak boleh menggagalkan watermark.
+                    }
                 }
             }
+        }
+
+        if ($disk !== null) {
+            $this->pruneTileCache($disk, $cacheBase, $this->cacheMaxFiles());
         }
 
         if (count($tiles) !== 4) {
@@ -412,20 +541,65 @@ class LaporanWatermarkService
         return $map;
     }
 
-    private function tileUrlTemplate(): string
+    private function decodeTileImage(string $bytes): ?GdImage
     {
-        return (string) config('geotag.osm_tile_url', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png');
+        if ($bytes === '' || strlen($bytes) > self::MAX_TILE_BYTES) {
+            return null;
+        }
+        $dims = @getimagesizefromstring($bytes);
+        if ($dims === false
+            || $dims[0] < 1
+            || $dims[1] < 1
+            || $dims[0] > self::MAX_TILE_PIXELS
+            || $dims[1] > self::MAX_TILE_PIXELS) {
+            return null;
+        }
+        $image = @imagecreatefromstring($bytes);
+
+        return $image !== false ? $image : null;
+    }
+
+    private function pruneTileCache(Filesystem $disk, string $cacheBase, int $maxFiles): void
+    {
+        try {
+            $files = $disk->allFiles($cacheBase);
+            if (count($files) <= $maxFiles) {
+                return;
+            }
+            $entries = [];
+            foreach ($files as $file) {
+                try {
+                    $entries[] = [$disk->lastModified($file), $file];
+                } catch (\Throwable) {
+                    $entries[] = [0, $file];
+                }
+            }
+            usort($entries, fn (array $a, array $b): int => $a[0] <=> $b[0]);
+            $remove = count($entries) - $maxFiles;
+            for ($i = 0; $i < $remove; $i++) {
+                try {
+                    $disk->delete($entries[$i][1]);
+                } catch (\Throwable) {
+                    // Abaikan kegagalan eviction satu file.
+                }
+            }
+        } catch (\Throwable) {
+            // Prune cache tidak boleh menggagalkan watermark.
+        }
     }
 
     /**
      * @param  array<string, array{x:int,y:int,path:string}>  $missing
      * @return array<string, mixed>
      */
-    private function fetchTiles(array $missing, int $zoom): array
+    private function fetchTiles(array $missing, int $zoom, string $template): array
     {
-        $template = $this->tileUrlTemplate();
-        $timeout = max(1, (int) config('geotag.osm_tile_timeout', 4));
-        $userAgent = (string) config('geotag.osm_tile_user_agent', 'Genta/1.0 (contact: admin@example.com)');
+        if (! $this->isValidTileTemplate($template)) {
+            return [];
+        }
+
+        $timeout = $this->tileTimeout();
+        $userAgent = $this->tileConfig()['user_agent'];
 
         try {
             return Http::pool(function (Pool $pool) use ($missing, $template, $zoom, $timeout, $userAgent): array {
@@ -438,6 +612,7 @@ class LaporanWatermarkService
                     );
                     $requests[$key] = $pool->as($key)
                         ->timeout($timeout)
+                        ->withoutRedirecting()
                         ->withHeaders(['User-Agent' => $userAgent])
                         ->get($url);
                 }
@@ -471,14 +646,28 @@ class LaporanWatermarkService
         imagerectangle($map, 0, 0, $mapSize - 1, $mapSize - 1, $border);
 
         $label = 'Peta tidak tersedia';
-        $font = $mapSize >= 200 ? 2 : 1;
-        $textWidth = strlen($label) * imagefontwidth($font);
-        if ($textWidth <= $mapSize - 10) {
-            $labelColor = imagecolorallocate($map, 70, 80, 95);
-            imagestring($map, $font, intdiv($mapSize - $textWidth, 2), (int) round($mapSize * 0.15), $label, $labelColor);
+        $labelSize = $this->fallbackLabelFontSize($mapSize);
+        $font = $this->fontPath(true);
+        $sideMargin = max(4, (int) round($mapSize * 0.08));
+        $lines = $this->wrapTextToWidth($label, $labelSize, $font, max(20, $mapSize - 2 * $sideMargin));
+        $lineAdvance = $this->lineAdvance($labelSize);
+        $blockHeight = count($lines) * $lineAdvance;
+        $top = max(4, $mapSize - $sideMargin - $blockHeight);
+        $ascender = $this->ascender($labelSize, $font);
+        $labelColor = imagecolorallocate($map, 55, 65, 81);
+        foreach ($lines as $index => $line) {
+            $width = $this->measureText($line, $labelSize, $font)['width'];
+            $x = max(0, intdiv($mapSize - $width, 2));
+            $baseline = $top + $ascender + $index * $lineAdvance;
+            @imagettftext($map, $labelSize, 0, $x, $baseline, $labelColor, $font, $line);
         }
 
         return $map;
+    }
+
+    public function fallbackLabelFontSize(int $mapSize): int
+    {
+        return max(10, (int) round($mapSize * 0.072));
     }
 
     private function drawPin(GdImage $image, int $tipX, int $tipY, int $mapSize): void
@@ -525,7 +714,7 @@ class LaporanWatermarkService
         }
 
         $points = [];
-        $segments = 6;
+        $segments = 8;
         $corners = [
             [$x2 - $radius, $y1 + $radius, -90, 0],
             [$x2 - $radius, $y2 - $radius, 0, 90],
@@ -545,74 +734,76 @@ class LaporanWatermarkService
     }
 
     /**
+     * @param  array{text:string,x:int,y:int,size:int,font:string}  $line
      * @param  array{int,int,int}  $rgb
      */
-    private function drawText(GdImage $image, string $text, int $x, int $y, int $scale, int $font, array $rgb): void
+    private function drawText(GdImage $image, array $line, array $rgb): void
     {
-        if ($text === '') {
+        if ($line['text'] === '') {
             return;
         }
 
-        $scale = max(1, $scale);
-        if ($scale === 1) {
-            $color = imagecolorallocate($image, $rgb[0], $rgb[1], $rgb[2]);
-            imagestring($image, $font, $x, $y, $text, $color);
-
-            return;
-        }
-
-        $baseWidth = strlen($text) * imagefontwidth($font);
-        $baseHeight = imagefontheight($font);
-        $temp = imagecreatetruecolor(max(1, $baseWidth), $baseHeight);
-        imagealphablending($temp, false);
-        imagesavealpha($temp, true);
-        $transparent = imagecolorallocatealpha($temp, 0, 0, 0, 127);
-        imagefilledrectangle($temp, 0, 0, max(0, $baseWidth - 1), $baseHeight - 1, $transparent);
-        $color = imagecolorallocate($temp, $rgb[0], $rgb[1], $rgb[2]);
-        imagestring($temp, $font, 0, 0, $text, $color);
-
-        imagealphablending($image, true);
-        imagecopyresized($image, $temp, $x, $y, 0, 0, $baseWidth * $scale, $baseHeight * $scale, $baseWidth, $baseHeight);
-        imagedestroy($temp);
+        $color = imagecolorallocate($image, $rgb[0], $rgb[1], $rgb[2]);
+        @imagettftext($image, $line['size'], 0, $line['x'], $line['y'], $color, $line['font'], $line['text']);
     }
 
     /**
-     * Wrap teks per kata; hanya segmen alamat yang boleh dipotong dengan "..." bila
-     * melebihi batas baris. Baris lain selalu utuh.
+     * Wrap teks berbasis lebar piksel font TTF. Bila $maxLines diisi, hanya
+     * baris terakhir yang dipotong dengan "..." agar selalu muat.
      *
      * @return array<int, string>
      */
-    private function wrapText(string $text, int $maxChars, ?int $maxLines = null): array
+    private function wrapTextToWidth(string $text, int $size, string $font, int $maxWidth, ?int $maxLines = null): array
     {
-        $text = trim((string) preg_replace('/\s+/', ' ', $text));
+        $text = trim((string) preg_replace('/\s+/u', ' ', $text));
         if ($text === '') {
             return [];
         }
 
-        $maxChars = max(4, $maxChars);
+        $maxWidth = max(1, $maxWidth);
         $words = explode(' ', $text);
         $lines = [];
         $current = '';
 
         foreach ($words as $word) {
-            while (strlen($word) > $maxChars) {
-                if ($current !== '') {
-                    $lines[] = $current;
-                    $current = '';
-                }
-                $lines[] = substr($word, 0, $maxChars);
-                $word = substr($word, $maxChars);
-            }
             if ($word === '') {
                 continue;
             }
             $candidate = $current === '' ? $word : $current.' '.$word;
-            if (strlen($candidate) <= $maxChars) {
+            if ($this->measureText($candidate, $size, $font)['width'] <= $maxWidth) {
                 $current = $candidate;
-            } else {
-                if ($current !== '') {
-                    $lines[] = $current;
+
+                continue;
+            }
+            if ($current !== '') {
+                $lines[] = $current;
+                $current = '';
+            }
+
+            while ($this->measureText($word, $size, $font)['width'] > $maxWidth) {
+                $chars = preg_split('//u', $word, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+                $prefix = '';
+                $rest = '';
+                foreach ($chars as $index => $char) {
+                    $try = $prefix.$char;
+                    if ($prefix !== '' && $this->measureText($try, $size, $font)['width'] > $maxWidth) {
+                        $rest = implode('', array_slice($chars, $index));
+                        break;
+                    }
+                    $prefix = $try;
                 }
+                if ($prefix === '') {
+                    $prefix = $chars[0] ?? '';
+                    $rest = implode('', array_slice($chars, 1));
+                }
+                $lines[] = $prefix;
+                $word = $rest;
+                if ($word === '') {
+                    break;
+                }
+            }
+
+            if ($word !== '') {
                 $current = $word;
             }
         }
@@ -623,21 +814,18 @@ class LaporanWatermarkService
 
         if ($maxLines !== null && count($lines) > $maxLines) {
             $lines = array_slice($lines, 0, $maxLines);
-            $last = rtrim(substr($lines[$maxLines - 1], 0, max(1, $maxChars - 3)));
-            $lines[$maxLines - 1] = $last.'...';
+            $last = rtrim($lines[$maxLines - 1]);
+            $ellipsis = '...';
+            while ($last !== '' && $this->measureText($last.$ellipsis, $size, $font)['width'] > $maxWidth) {
+                $last = mb_substr($last, 0, max(0, mb_strlen($last) - 1));
+            }
+            $last = rtrim($last).$ellipsis;
+            if ($this->measureText($last, $size, $font)['width'] > $maxWidth) {
+                $last = $ellipsis;
+            }
+            $lines[$maxLines - 1] = $last;
         }
 
         return $lines;
-    }
-
-    private function toLatin1(string $text): string
-    {
-        if ($text === '' || ! function_exists('iconv') || ! mb_check_encoding($text, 'UTF-8')) {
-            return $text;
-        }
-
-        $converted = @iconv('UTF-8', 'ISO-8859-1//TRANSLIT//IGNORE', $text);
-
-        return $converted !== false ? $converted : $text;
     }
 }

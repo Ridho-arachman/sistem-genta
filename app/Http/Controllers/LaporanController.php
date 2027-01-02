@@ -13,6 +13,7 @@ use App\Services\GeofenceService;
 use App\Services\LaporanWatermarkService;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -243,7 +244,10 @@ class LaporanController extends Controller
         $address = null;
         try {
             $response = Http::timeout(3)->withHeaders([
-                'User-Agent' => 'Genta/1.0 (contact: admin@example.com)',
+                'User-Agent' => (string) config(
+                    'geotag.nominatim_user_agent',
+                    'sistem-genta/1.0 (+https://github.com/Ridho-arachman/sistem-genta)'
+                ),
             ])->get(config('geotag.nominatim_url'), [
                 'lat' => $latitude,
                 'lon' => $longitude,
@@ -270,6 +274,14 @@ class LaporanController extends Controller
 
         $hasil = array_values($validated['hasil']);
         $status = Laporan::statusFromHasil($hasil);
+
+        // Pre-check kuota harian di luar transaksi: request yang bakal ditolak
+        // tidak perlu memicu fetch tile OSM. Pemeriksaan yang sama diulang di
+        // dalam transaksi setelah lock sebagai race guard.
+        $quotaRedirect = $this->dailyQuotaRedirect($user, (string) $validated['dapur_id']);
+        if ($quotaRedirect !== null) {
+            return $quotaRedirect;
+        }
 
         // Watermark server-side (gaya peta+pin+alamat+koordinat+WIB) pada JPEG hasil re-encode.
         // Dihitung di luar transaksi DB agar fetch tile OSM (timeout pendek) tidak menahan lock.
@@ -299,22 +311,9 @@ class LaporanController extends Controller
                     ]);
                 }
 
-                // shortcut: baris check-in geofence tidak punya indikator, jadi tidak dihitung
-                // sebagai laporan; upgrade ke tabel absensi bila kehadiran perlu diaudit.
-                $laporanHariIni = Laporan::whereDate('created_at', today())
-                    ->whereNotNull('kebersihan_sanitasi');
-
-                if ((clone $laporanHariIni)->where('dapur_id', $validated['dapur_id'])->exists()) {
-                    return redirect()->route('pengawas.laporan.index')->withInput()->with('status', 'Dapur ini sudah dilaporkan hari ini.');
-                }
-
-                $dapurDilaporkan = (clone $laporanHariIni)
-                    ->where('created_by', $user->id)
-                    ->distinct()
-                    ->count('dapur_id');
-
-                if ($dapurDilaporkan >= 5) {
-                    return redirect()->route('pengawas.laporan.index')->withInput()->with('status', 'Maksimal 5 dapur per hari per pengawas.');
+                $quotaRedirect = $this->dailyQuotaRedirect($user, (string) $validated['dapur_id']);
+                if ($quotaRedirect !== null) {
+                    return $quotaRedirect;
                 }
 
                 $filename = 'laporan-selfies/'.uniqid('lpr_', true).'.jpg';
@@ -369,6 +368,29 @@ class LaporanController extends Controller
             }
             throw $e;
         }
+    }
+
+    private function dailyQuotaRedirect(User $user, string $dapurId): ?RedirectResponse
+    {
+        // shortcut: baris check-in geofence tidak punya indikator, jadi tidak dihitung
+        // sebagai laporan; upgrade ke tabel absensi bila kehadiran perlu diaudit.
+        $laporanHariIni = Laporan::whereDate('created_at', today())
+            ->whereNotNull('kebersihan_sanitasi');
+
+        if ((clone $laporanHariIni)->where('dapur_id', $dapurId)->exists()) {
+            return redirect()->route('pengawas.laporan.index')->withInput()->with('status', 'Dapur ini sudah dilaporkan hari ini.');
+        }
+
+        $dapurDilaporkan = (clone $laporanHariIni)
+            ->where('created_by', $user->id)
+            ->distinct()
+            ->count('dapur_id');
+
+        if ($dapurDilaporkan >= 5) {
+            return redirect()->route('pengawas.laporan.index')->withInput()->with('status', 'Maksimal 5 dapur per hari per pengawas.');
+        }
+
+        return null;
     }
 
     /**

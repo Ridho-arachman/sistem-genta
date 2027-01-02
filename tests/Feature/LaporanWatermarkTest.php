@@ -1,13 +1,17 @@
 <?php
 
 use App\Enums\HasilIndikator;
+use App\Enums\LaporanStatus;
 use App\Models\Dapur;
 use App\Models\Laporan;
 use App\Models\User;
 use App\Services\LaporanWatermarkService;
 use Carbon\Carbon;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Facade;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
@@ -22,19 +26,41 @@ const WM_TILE_COLORS = [
     '1-1' => [150, 90, 200],
 ];
 
+const WM_ATTRIBUTION = "\u{00A9} OpenStreetMap contributors";
+
 beforeEach(function () {
-    Storage::disk('local')->deleteDirectory((string) config('geotag.osm_tile_cache_path', 'osm-tiles'));
+    wmCleanTileCache();
     Carbon::setTestNow();
 });
 
 afterEach(function () {
-    Storage::disk('local')->deleteDirectory((string) config('geotag.osm_tile_cache_path', 'osm-tiles'));
+    wmCleanTileCache();
     $this->laporanFoto ??= null;
     if (is_string($this->laporanFoto ?? null)) {
-        Storage::disk('local')->delete($this->laporanFoto);
+        File::delete(wmPrivatePath($this->laporanFoto));
     }
     Carbon::setTestNow();
 });
+
+function wmPrivatePath(string $relative = ''): string
+{
+    $base = storage_path('app/private');
+
+    return $relative === '' ? $base : $base.'/'.ltrim($relative, '/');
+}
+
+function wmCleanTileCache(): void
+{
+    File::deleteDirectory(wmPrivatePath((string) config('geotag.osm_tile_cache_path', 'osm-tiles')));
+}
+
+/** @return array<int, SplFileInfo> */
+function wmTileCacheFiles(string $relative = ''): array
+{
+    $path = wmPrivatePath(trim((string) config('geotag.osm_tile_cache_path', 'osm-tiles').($relative !== '' ? '/'.$relative : ''), '/'));
+
+    return File::isDirectory($path) ? File::allFiles($path) : [];
+}
 
 function wmJpegBytes(int $width, int $height, array $rgb = [18, 22, 30]): string
 {
@@ -54,11 +80,11 @@ function wmJpegBase64(int $width, int $height, array $rgb = [18, 22, 30]): strin
     return 'data:image/jpeg;base64,'.base64_encode(wmJpegBytes($width, $height, $rgb));
 }
 
-function wmPngTile(int $r, int $g, int $b): string
+function wmPngTile(int $r, int $g, int $b, int $width = 256, int $height = 256): string
 {
-    $im = imagecreatetruecolor(256, 256);
+    $im = imagecreatetruecolor($width, $height);
     $color = imagecolorallocate($im, $r, $g, $b);
-    imagefilledrectangle($im, 0, 0, 255, 255, $color);
+    imagefilledrectangle($im, 0, 0, $width - 1, $height - 1, $color);
     ob_start();
     imagepng($im);
     $png = ob_get_clean();
@@ -78,17 +104,23 @@ function wmStartTile(float $latitude, float $longitude, int $zoom = 16): array
     return [(int) floor($xFloat - 0.5), (int) floor($yFloat - 0.5)];
 }
 
-function wmFakeHttp(?string $address = 'Jl. Raya Kasemen No. 12, Kota Serang, Banten', int $tileStatus = 200): void
-{
+function wmFakeHttp(
+    ?string $address = 'Jl. Raya Kasemen No. 12, Kota Serang, Banten',
+    int $tileStatus = 200,
+    ?callable $onTileRequest = null
+): void {
     [$startX, $startY] = wmStartTile(WM_KOORDINAT[0], WM_KOORDINAT[1]);
     $tiles = [];
     foreach (WM_TILE_COLORS as $key => [$r, $g, $b]) {
         $tiles[$key] = wmPngTile($r, $g, $b);
     }
 
-    Http::fake(function ($request) use ($address, $tileStatus, $startX, $startY, $tiles) {
+    Http::fake(function ($request, array $options = []) use ($address, $tileStatus, $startX, $startY, $tiles, $onTileRequest) {
         $url = $request->url();
         if (str_contains($url, 'tile.openstreetmap.org')) {
+            if ($onTileRequest !== null) {
+                $onTileRequest($request, $options);
+            }
             if ($tileStatus !== 200) {
                 return Http::response('unavailable', $tileStatus);
             }
@@ -109,9 +141,25 @@ function wmFakeHttp(?string $address = 'Jl. Raya Kasemen No. 12, Kota Serang, Ba
     });
 }
 
+function wmFakeTilesAny(callable $tileResponse): void
+{
+    Http::fake(function ($request, array $options = []) use ($tileResponse) {
+        if (str_contains($request->url(), 'tile.openstreetmap.org')) {
+            return $tileResponse($request, $options);
+        }
+
+        return Http::response(['display_name' => 'Jl. Uji No 1, Serang'], 200);
+    });
+}
+
 function wmService(): LaporanWatermarkService
 {
     return new LaporanWatermarkService;
+}
+
+function wmLongAddress(): string
+{
+    return substr(str_repeat('Jl. Watermark Uji Panjang No 123 RT005 RW010 Kelurahan Cipocok Jaya Kecamatan Serang Kota Serang Banten ', 8), 0, 500);
 }
 
 function wmLinesOfKind(array $layout, string $kind): array
@@ -127,35 +175,62 @@ function wmLineText(array $layout, string $kind): string
     return implode(' ', array_map(fn (array $line): string => $line['text'], $lines));
 }
 
-function wmInkMatch(GdImage $image, string $text, int $x, int $y, int $scale, int $font, array $expectedRgb, int $tolerance = 100): float
-{
+/**
+ * Kecocokan piksel teks TTF terhadap posisi/font/size yang dipakai layout.
+ * Referensi dirender ulang dengan imagettftext lalu dibandingkan inti glyph-nya.
+ *
+ * @return array{total:int, rate:float}
+ */
+function wmGlyphMatch(
+    GdImage $image,
+    string $text,
+    int $x,
+    int $y,
+    int $size,
+    string $font,
+    array $expectedRgb,
+    int $tolerance = 100,
+    int $inkThreshold = 140
+): array {
     if ($text === '') {
-        return 0.0;
+        return ['total' => 0, 'rate' => 0.0];
     }
-    $fontWidth = imagefontwidth($font);
-    $fontHeight = imagefontheight($font);
-    $baseWidth = strlen($text) * $fontWidth;
+    $bbox = @imagettfbbox($size, 0, $font, $text);
+    if ($bbox === false) {
+        return ['total' => 0, 'rate' => 0.0];
+    }
+    $xs = [$bbox[0], $bbox[2], $bbox[4], $bbox[6]];
+    $ys = [$bbox[1], $bbox[3], $bbox[5], $bbox[7]];
+    $minX = min($xs);
+    $maxX = max($xs);
+    $minY = min($ys);
+    $maxY = max($ys);
 
-    $ref = imagecreatetruecolor(max(1, $baseWidth), $fontHeight);
+    $refWidth = max(1, $maxX - $minX + 3);
+    $refHeight = max(1, $maxY - $minY + 3);
+    $ref = imagecreatetruecolor($refWidth, $refHeight);
     $black = imagecolorallocate($ref, 0, 0, 0);
-    imagefilledrectangle($ref, 0, 0, max(0, $baseWidth - 1), $fontHeight - 1, $black);
+    imagefilledrectangle($ref, 0, 0, $refWidth - 1, $refHeight - 1, $black);
     $white = imagecolorallocate($ref, 255, 255, 255);
-    imagestring($ref, $font, 0, 0, $text, $white);
+    @imagettftext($ref, $size, 0, -$minX + 1, -$minY + 1, $white, $font, $text);
 
     $imageWidth = imagesx($image);
     $imageHeight = imagesy($image);
-    $offset = intdiv(max(1, $scale), 2);
+    $originX = $x + $minX - 1;
+    $originY = $y + $minY - 1;
     $total = 0;
     $matched = 0;
 
-    for ($ry = 0; $ry < $fontHeight; $ry++) {
-        for ($rx = 0; $rx < $baseWidth; $rx++) {
-            if ((imagecolorat($ref, $rx, $ry) & 0xFFFFFF) !== 0xFFFFFF) {
+    for ($ry = 0; $ry < $refHeight; $ry++) {
+        for ($rx = 0; $rx < $refWidth; $rx++) {
+            $refRgb = imagecolorat($ref, $rx, $ry);
+            $refR = ($refRgb >> 16) & 0xFF;
+            if ($refR < $inkThreshold) {
                 continue;
             }
             $total++;
-            $px = $x + $rx * $scale + $offset;
-            $py = $y + $ry * $scale + $offset;
+            $px = $originX + $rx;
+            $py = $originY + $ry;
             if ($px < 0 || $px >= $imageWidth || $py < 0 || $py >= $imageHeight) {
                 continue;
             }
@@ -172,30 +247,45 @@ function wmInkMatch(GdImage $image, string $text, int $x, int $y, int $scale, in
     }
     imagedestroy($ref);
 
-    return $total > 0 ? $matched / $total : 0.0;
+    return ['total' => $total, 'rate' => $total > 0 ? $matched / $total : 0.0];
 }
 
 function wmAssertAllTextRendered(GdImage $image, array $layout): void
 {
     foreach ($layout['lines'] as $line) {
-        $rate = wmInkMatch($image, $line['text'], $line['x'], $line['y'], $line['scale'], $line['font'], $line['color']);
-        expect($rate)->toBeGreaterThanOrEqual(
+        $result = wmGlyphMatch(
+            $image,
+            $line['text'],
+            $line['x'],
+            $line['y'],
+            $line['size'],
+            $line['font'],
+            $line['color']
+        );
+        expect($result['total'])->toBeGreaterThan(0, "Teks '{$line['text']}' tidak punya piksel glyph");
+        expect($result['rate'])->toBeGreaterThanOrEqual(
             0.72,
-            "Teks '{$line['text']}' ({$line['kind']}) tidak tercetak di gambar (ink-match {$rate})"
+            "Teks '{$line['text']}' ({$line['kind']}) tidak tercetak dengan benar (ink-match {$result['rate']})"
         );
     }
 
     $attribution = $layout['attribution'];
-    $rate = wmInkMatch(
-        $image,
-        $attribution['text'],
-        $attribution['x'],
-        $attribution['y'],
-        $attribution['scale'],
-        $attribution['font'],
-        [224, 224, 224]
-    );
-    expect($rate)->toBeGreaterThanOrEqual(0.65, "Atribusi OSM tidak tercetak (ink-match {$rate})");
+    foreach ($attribution['lines'] as $attrLine) {
+        $result = wmGlyphMatch(
+            $image,
+            $attrLine['text'],
+            $attrLine['x'],
+            $attrLine['y'],
+            $attrLine['size'],
+            $attrLine['font'],
+            $attribution['color']
+        );
+        expect($result['total'])->toBeGreaterThan(0, "Atribusi '{$attrLine['text']}' tidak punya piksel glyph");
+        expect($result['rate'])->toBeGreaterThanOrEqual(
+            0.72,
+            "Atribusi OSM '{$attrLine['text']}' tidak tercetak dengan benar (ink-match {$result['rate']})"
+        );
+    }
 }
 
 function wmAssertMapTiles(GdImage $image, array $layout): void
@@ -205,7 +295,7 @@ function wmAssertMapTiles(GdImage $image, array $layout): void
         '0-0' => [0.08, 0.08],
         '1-0' => [0.92, 0.08],
         '0-1' => [0.08, 0.92],
-        '1-1' => [0.92, 0.92],
+        '1-1' => [0.92, 0.94],
     ];
 
     $sampled = [];
@@ -226,6 +316,40 @@ function wmAssertMapTiles(GdImage $image, array $layout): void
     expect($sampled['0-0'])->not->toEqual($sampled['1-0']);
     expect($sampled['0-0'])->not->toEqual($sampled['0-1']);
     expect($sampled['1-0'])->not->toEqual($sampled['1-1']);
+}
+
+function wmAssertFallbackMap(GdImage $image, array $layout): void
+{
+    $map = $layout['map'];
+    $x = $map['x'] + (int) round($map['size'] * 0.20);
+    $y = $map['y'] + (int) round($map['size'] * 0.20);
+    $rgb = imagecolorat($image, $x, $y);
+    $r = ($rgb >> 16) & 0xFF;
+    $g = ($rgb >> 8) & 0xFF;
+    $b = $rgb & 0xFF;
+    expect(abs($r - 209))->toBeLessThanOrEqual(45);
+    expect(abs($g - 216))->toBeLessThanOrEqual(45);
+    expect(abs($b - 224))->toBeLessThanOrEqual(45);
+}
+
+function wmFallbackLabelInk(GdImage $image, array $layout): int
+{
+    $map = $layout['map'];
+    $inset = max(3, (int) round($map['size'] * 0.05));
+    $count = 0;
+    for ($y = $map['y'] + $inset; $y < $map['y'] + $map['size'] - $inset; $y++) {
+        for ($x = $map['x'] + $inset; $x < $map['x'] + $map['size'] - $inset; $x++) {
+            $c = imagecolorat($image, $x, $y);
+            $r = ($c >> 16) & 0xFF;
+            $g = ($c >> 8) & 0xFF;
+            $b = $c & 0xFF;
+            if (abs($r - 55) <= 45 && abs($g - 65) <= 45 && abs($b - 81) <= 45) {
+                $count++;
+            }
+        }
+    }
+
+    return $count;
 }
 
 function wmCountPinRed(GdImage $image, array $layout): int
@@ -257,6 +381,40 @@ function wmCountPinRed(GdImage $image, array $layout): int
     return $count;
 }
 
+/**
+ * @return array{left:int,right:int,top:int,bottom:int}
+ */
+function wmLineBox(array $line): array
+{
+    $bbox = imagettfbbox($line['size'], 0, $line['font'], $line['text']);
+    expect($bbox)->not->toBeFalse();
+    $xs = [$bbox[0], $bbox[2], $bbox[4], $bbox[6]];
+    $ys = [$bbox[1], $bbox[3], $bbox[5], $bbox[7]];
+
+    return [
+        'left' => $line['x'] + min($xs),
+        'right' => $line['x'] + max($xs),
+        'top' => $line['y'] + min($ys),
+        'bottom' => $line['y'] + max($ys),
+    ];
+}
+
+/**
+ * @return array<int, array{left:int,right:int,top:int,bottom:int,kind:string}>
+ */
+function wmAllTextBoxes(array $layout): array
+{
+    $boxes = [];
+    foreach ($layout['lines'] as $line) {
+        $boxes[] = wmLineBox($line) + ['kind' => $line['kind']];
+    }
+    foreach ($layout['attribution']['lines'] as $line) {
+        $boxes[] = wmLineBox($line) + ['kind' => 'attribution'];
+    }
+
+    return $boxes;
+}
+
 function wmAssertTextInsidePanel(array $layout, int $imageWidth, int $imageHeight): void
 {
     $panel = $layout['panel'];
@@ -265,17 +423,19 @@ function wmAssertTextInsidePanel(array $layout, int $imageWidth, int $imageHeigh
     expect($panel['x'] + $panel['width'])->toBeLessThanOrEqual($imageWidth);
     expect($panel['y'] + $panel['height'])->toBeLessThanOrEqual($imageHeight);
 
-    $right = $panel['x'] + $panel['width'];
-    foreach ($layout['lines'] as $line) {
-        $width = strlen($line['text']) * imagefontwidth($line['font']) * $line['scale'];
-        expect($line['x'] + $width)->toBeLessThanOrEqual($right, "Baris '{$line['text']}' melewati panel");
-    }
-
-    $attr = $layout['attribution'];
-    $attrWidth = strlen($attr['text']) * imagefontwidth($attr['font']) * $attr['scale'];
+    $padding = max(6, (int) round($imageWidth * 0.0095));
     $map = $layout['map'];
-    expect($attr['x'])->toBeGreaterThanOrEqual($map['x']);
-    expect($attr['x'] + $attrWidth)->toBeLessThanOrEqual($map['x'] + $map['size'] + 1);
+    expect($map['x'])->toBeGreaterThanOrEqual($panel['x'] + $padding);
+    expect($map['x'] + $map['size'])->toBeLessThanOrEqual($panel['x'] + $panel['width'] - $padding);
+    expect($map['y'])->toBeGreaterThanOrEqual($panel['y']);
+    expect($map['y'] + $map['size'])->toBeLessThanOrEqual($panel['y'] + $panel['height']);
+
+    foreach (wmAllTextBoxes($layout) as $box) {
+        expect($box['left'])->toBeGreaterThanOrEqual($panel['x'] + $padding - 1, "{$box['kind']} keluar kiri panel");
+        expect($box['right'])->toBeLessThanOrEqual($panel['x'] + $panel['width'] - $padding + 1, "{$box['kind']} keluar kanan panel");
+        expect($box['top'])->toBeGreaterThanOrEqual($panel['y'], "{$box['kind']} keluar atas panel");
+        expect($box['bottom'])->toBeLessThanOrEqual($panel['y'] + $panel['height'], "{$box['kind']} keluar bawah panel");
+    }
 }
 
 test('upload /pengawas: foto final ber-watermark peta+pin+alamat+lat/long+WIB dan tampil via route foto', function () {
@@ -342,9 +502,9 @@ test('upload /pengawas: foto final ber-watermark peta+pin+alamat+lat/long+WIB da
     ));
     expect(wmLineText($layout, 'dapur'))->toBe('Dapur: Dapur Uji Watermark');
     expect(wmLineText($layout, 'header'))->toContain('Terverifikasi Server');
-    expect($layout['attribution']['text'])->toBe("\xA9 OpenStreetMap contributors");
+    expect($layout['attribution']['text'])->toBe(WM_ATTRIBUTION);
 
-    // Bukti piksel: peta 2x2 tile, pin merah, panel gelap semi-transparan rounded, semua teks.
+    // Bukti piksel: peta 2x2 tile, pin merah, panel gelap semi-transparan rounded, semua teks TTF.
     wmAssertMapTiles($img, $layout);
     expect(wmCountPinRed($img, $layout))->toBeGreaterThan(60, 'Pin lokasi merah tidak tergambar di peta');
     wmAssertAllTextRendered($img, $layout);
@@ -357,6 +517,14 @@ test('upload /pengawas: foto final ber-watermark peta+pin+alamat+lat/long+WIB da
     $insideRgb = imagecolorat($img, $panel['x'] + $panel['width'] - 15, $panel['y'] + 6);
     $insideBrightness = (($insideRgb >> 16) & 0xFF) + (($insideRgb >> 8) & 0xFF) + ($insideRgb & 0xFF);
     expect($insideBrightness)->toBeLessThan(300, 'Panel gelap semi-transparan tidak tergambar');
+
+    // User-Agent jelas dan valid untuk Nominatim + tile OSM (bukan email palsu).
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'nominatim.openstreetmap.org')
+        && str_contains($request->header('User-Agent')[0] ?? '', 'sistem-genta/1.0')
+        && ! str_contains($request->header('User-Agent')[0] ?? '', 'example.com'));
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'tile.openstreetmap.org/16/')
+        && str_contains($request->header('User-Agent')[0] ?? '', 'sistem-genta/1.0')
+        && ! str_contains($request->header('User-Agent')[0] ?? '', 'example.com'));
 
     // Route foto menyajikan bytes final yang sama (burned-in).
     $response = $this->actingAs($pengawas)->get(route('pengawas.laporan.foto', $laporan));
@@ -447,10 +615,11 @@ test('address null dan string kosong sama-sama memakai fallback Alamat tidak ter
     imagedestroy($img);
 });
 
-test('watermark memuat peta+pin dan semua nilai penting pada lebar 1280, 3000x4000, 4000x3000', function (int $width, int $height) {
+test('watermark memuat peta+pin dan semua nilai penting pada lebar 1280, 650, 3000x4000, 4000x3000', function (int $width, int $height) {
     wmFakeHttp();
     $service = wmService();
     $waktu = Carbon::parse('2027-01-02 03:30:00', 'UTC'); // dikonversi paksa ke WIB oleh service
+    $address = 'Jl. Watermark Uji No 12, Kota Serang, Banten';
 
     $bytes = $service->apply(
         wmJpegBytes($width, $height),
@@ -459,7 +628,7 @@ test('watermark memuat peta+pin dan semua nilai penting pada lebar 1280, 3000x40
         10,
         12,
         'Dapur Uji Watermark',
-        'Jl. Watermark Uji No 12, Kota Serang, Banten',
+        $address,
         $waktu
     );
 
@@ -476,32 +645,231 @@ test('watermark memuat peta+pin dan semua nilai penting pada lebar 1280, 3000x40
         10,
         12,
         'Dapur Uji Watermark',
-        'Jl. Watermark Uji No 12, Kota Serang, Banten',
+        $address,
         $waktu
     );
 
-    expect(wmLineText($layout, 'address'))->toBe('Jl. Watermark Uji No 12, Kota Serang, Banten');
+    expect(wmLineText($layout, 'address'))->toBe($address);
+    expect(wmLineText($layout, 'coords'))->toBe('Lat -6.135200 Long 106.156800');
+    expect(wmLineText($layout, 'datetime'))->toBe('Sabtu, 02 Jan 2027 10:30 WIB');
+    expect(wmLineText($layout, 'verification'))->toBe('Akurasi 10 m | Jarak 12 m');
+    expect(wmLineText($layout, 'dapur'))->toBe('Dapur: Dapur Uji Watermark');
+    expect($layout['attribution']['text'])->toBe(WM_ATTRIBUTION);
+
+    wmAssertMapTiles($img, $layout);
+    expect(wmCountPinRed($img, $layout))->toBeGreaterThan($layout['map']['size'] < 120 ? 15 : 60);
+    wmAssertAllTextRendered($img, $layout);
+    wmAssertTextInsidePanel($layout, $width, $height);
+    imagedestroy($img);
+})->with([
+    '1280' => [1280, 960],
+    '650' => [650, 800],
+    'potret 3000x4000' => [3000, 4000],
+    'lanskap 4000x3000' => [4000, 3000],
+]);
+
+test('proporsi panel, padding simetris, tanpa dead space dan tanpa clipping di semua ukuran', function (
+    int $width,
+    int $height,
+    string $addressKind,
+    float $minRatio,
+    float $maxRatio
+) {
+    wmFakeHttp();
+    $service = wmService();
+    $waktu = Carbon::parse('2027-01-02 10:30:00', 'Asia/Jakarta');
+    $longAddress = wmLongAddress();
+    $shortAddress = 'Jl. Raya Kasemen No. 12, Kota Serang, Banten';
+    $address = $addressKind === 'long' ? $longAddress : $shortAddress;
+
+    $layout = $service->buildLayout(
+        $width,
+        $height,
+        WM_KOORDINAT[0],
+        WM_KOORDINAT[1],
+        10,
+        12,
+        'Dapur Uji Watermark',
+        $address,
+        $waktu
+    );
+
+    $panel = $layout['panel'];
+    $ratio = $panel['height'] / $height;
+    expect($ratio)->toBeGreaterThanOrEqual($minRatio)
+        ->toBeLessThanOrEqual($maxRatio);
+
+    // Margin kiri/kanan simetris dan panel tidak keluar foto.
+    expect($panel['x'])->toBe($width - ($panel['x'] + $panel['width']));
+    expect($height - ($panel['y'] + $panel['height']))->toBe($panel['x']);
+
+    $padding = max(6, (int) round($width * 0.0095));
+    expect($layout['map']['x'] - $panel['x'])->toBe($padding);
+
+    wmAssertTextInsidePanel($layout, $width, $height);
+
+    $addressLines = wmLinesOfKind($layout, 'address');
+    if ($addressKind === 'long') {
+        expect(count($addressLines))->toBeGreaterThanOrEqual(2);
+        expect(count($addressLines))->toBeLessThanOrEqual(3);
+        expect(end($addressLines)['text'])->toEndWith('...');
+    } else {
+        expect(wmLineText($layout, 'address'))->toBe($shortAddress);
+    }
+
+    // Tanpa dead space: konten atas & bawah menempel padding (toleransi glyph/font).
+    $boxes = wmAllTextBoxes($layout);
+    $map = $layout['map'];
+    $top = min(array_merge([$map['y']], array_column($boxes, 'top')));
+    $bottom = max(array_merge([$map['y'] + $map['size']], array_column($boxes, 'bottom')));
+    $topGap = $top - $panel['y'];
+    $bottomGap = $panel['y'] + $panel['height'] - $bottom;
+    $bodySize = wmLinesOfKind($layout, 'coords')[0]['size'];
+    $attrSize = $layout['attribution']['size'];
+
+    expect($topGap)->toBeGreaterThanOrEqual($padding - 1);
+    expect($topGap)->toBeLessThanOrEqual($padding + max(6, (int) round($bodySize * 0.45)));
+    expect($bottomGap)->toBeGreaterThanOrEqual(max(0, $padding - max(4, (int) ceil($attrSize * 0.3))));
+    expect($bottomGap)->toBeLessThanOrEqual($padding + 2);
+})->with([
+    '1280x960 normal' => [1280, 960, 'short', 0.20, 0.26],
+    '650x500 normal' => [650, 500, 'short', 0.20, 0.26],
+    '650x800 normal' => [650, 800, 'short', 0.10, 0.26],
+    '1280x960 alamat panjang' => [1280, 960, 'long', 0.20, 0.35],
+    '650x500 alamat panjang' => [650, 500, 'long', 0.20, 0.35],
+    '3000x4000 normal' => [3000, 4000, 'short', 0.10, 0.26],
+    '4000x3000 normal' => [4000, 3000, 'short', 0.20, 0.26],
+]);
+
+test('alamat 500 char dipotong dengan ... dan semua segmen tetap utuh terbaca di 1280 & 650', function (int $width, int $height) {
+    wmFakeHttp();
+    $service = wmService();
+    $waktu = Carbon::parse('2027-01-02 10:30:00', 'Asia/Jakarta');
+    $longAddress = wmLongAddress();
+
+    $bytes = $service->apply(
+        wmJpegBytes($width, $height),
+        WM_KOORDINAT[0],
+        WM_KOORDINAT[1],
+        10,
+        12,
+        'Dapur Uji Watermark',
+        $longAddress,
+        $waktu
+    );
+    $img = imagecreatefromstring($bytes);
+    expect(imagesx($img))->toBe($width);
+    expect(imagesy($img))->toBe($height);
+
+    $layout = $service->buildLayout($width, $height, WM_KOORDINAT[0], WM_KOORDINAT[1], 10, 12, 'Dapur Uji Watermark', $longAddress, $waktu);
+
+    $addressLines = wmLinesOfKind($layout, 'address');
+    expect(count($addressLines))->toBeGreaterThanOrEqual(2);
+    expect(count($addressLines))->toBeLessThanOrEqual(3);
+    expect(end($addressLines)['text'])->toEndWith('...');
     expect(wmLineText($layout, 'coords'))->toBe('Lat -6.135200 Long 106.156800');
     expect(wmLineText($layout, 'datetime'))->toBe('Sabtu, 02 Jan 2027 10:30 WIB');
     expect(wmLineText($layout, 'verification'))->toBe('Akurasi 10 m | Jarak 12 m');
     expect(wmLineText($layout, 'dapur'))->toBe('Dapur: Dapur Uji Watermark');
 
     wmAssertMapTiles($img, $layout);
-    expect(wmCountPinRed($img, $layout))->toBeGreaterThan(60);
+    expect(wmCountPinRed($img, $layout))->toBeGreaterThan($layout['map']['size'] < 120 ? 15 : 60);
     wmAssertAllTextRendered($img, $layout);
     wmAssertTextInsidePanel($layout, $width, $height);
     imagedestroy($img);
 })->with([
-    '1280' => [1280, 960],
-    'potret 3000x4000' => [3000, 4000],
-    'lanskap 4000x3000' => [4000, 3000],
+    '1280x960' => [1280, 960],
+    '650x500' => [650, 500],
 ]);
 
-test('alamat 500 char dipotong dengan ... dan tanggal/nama dapur tetap utuh di lebar 1280', function () {
+test('tipografi konsisten: alamat lebih besar/semibold, header tidak dominan, atribusi proporsional', function () {
+    $service = wmService();
+    $waktu = Carbon::parse('2027-01-02 10:30:00', 'Asia/Jakarta');
+    $layout = $service->buildLayout(
+        1280,
+        960,
+        WM_KOORDINAT[0],
+        WM_KOORDINAT[1],
+        10,
+        12,
+        'Dapur Uji Watermark',
+        'Jl. Raya Kasemen No. 12, Kota Serang, Banten',
+        $waktu
+    );
+
+    $header = wmLinesOfKind($layout, 'header')[0];
+    $address = wmLinesOfKind($layout, 'address')[0];
+    $coords = wmLinesOfKind($layout, 'coords')[0];
+    $datetime = wmLinesOfKind($layout, 'datetime')[0];
+    $verification = wmLinesOfKind($layout, 'verification')[0];
+    $dapur = wmLinesOfKind($layout, 'dapur')[0];
+
+    // Semua segmen ada dan memakai font Inter yang dibundel (OFL).
+    $kinds = array_column($layout['lines'], 'kind');
+    expect($kinds)->toContain('header', 'address', 'coords', 'datetime', 'verification', 'dapur');
+    expect(File::exists(resource_path('fonts/Inter-Regular.ttf')))->toBeTrue();
+    expect(File::exists(resource_path('fonts/Inter-SemiBold.ttf')))->toBeTrue();
+    expect(File::get(resource_path('fonts/Inter-LICENSE.txt')))->toContain('SIL OPEN FONT LICENSE');
+
+    foreach (array_merge($layout['lines'], $layout['attribution']['lines']) as $line) {
+        expect(File::exists($line['font']))->toBeTrue();
+        expect(basename($line['font']))->toBeIn(['Inter-Regular.ttf', 'Inter-SemiBold.ttf']);
+    }
+
+    // Hierarki: alamat lebih besar + bold; secondary seragam; header lebih redup/kecil.
+    expect($address['font'])->toEndWith('Inter-SemiBold.ttf');
+    expect($address['bold'])->toBeTrue();
+    expect($address['size'])->toBeGreaterThan($coords['size']);
+    expect($address['color'])->toBe([255, 255, 255]);
+    foreach ([$coords, $datetime, $verification, $dapur] as $line) {
+        expect($line['font'])->toEndWith('Inter-Regular.ttf');
+        expect($line['size'])->toBe($coords['size']);
+        expect($line['color'])->toBe($coords['color']);
+    }
+    expect($header['size'])->toBeLessThan($coords['size']);
+    expect($header['color'])->not->toBe([255, 213, 79]);
+    expect($header['size'])->toBeLessThanOrEqual((int) round($coords['size'] * 0.8));
+
+    // Atribusi >= 55% ukuran body (glyph height target) dan memakai TTF.
+    expect($layout['attribution']['font'])->toBe('Inter-Regular');
+    expect($layout['attribution']['size'])->toBeGreaterThanOrEqual((int) round($coords['size'] * 0.55));
+    foreach ($layout['attribution']['lines'] as $line) {
+        expect($line['font'])->toEndWith('Inter-Regular.ttf');
+        expect($line['size'])->toBe($layout['attribution']['size']);
+    }
+
+    // Di semua lebar, ukuran atribusi proporsional terhadap body text (>=55%).
+    foreach ([[650, 500], [1280, 960], [3000, 4000], [4000, 3000]] as [$width, $height]) {
+        $l = $service->buildLayout($width, $height, WM_KOORDINAT[0], WM_KOORDINAT[1], 10, 12, 'Dapur Uji', 'Jl. Uji No 1, Serang', $waktu);
+        $bodySize = wmLinesOfKind($l, 'coords')[0]['size'];
+        expect($l['attribution']['size'])->toBeGreaterThanOrEqual((int) round($bodySize * 0.55));
+        expect($l['attribution']['size'])->toBeGreaterThanOrEqual(10);
+    }
+});
+
+test('glyph atribusi benar: © OpenStreetMap contributors (TTF), bukan Š/S', function () {
     wmFakeHttp();
     $service = wmService();
     $waktu = Carbon::parse('2027-01-02 10:30:00', 'Asia/Jakarta');
-    $longAddress = substr(str_repeat('Jl. Watermark Uji Panjang No 123 RT005 RW010 Kelurahan Cipocok Jaya Kecamatan Serang Kota Serang Banten ', 8), 0, 500);
+    $layout = $service->buildLayout(
+        1280,
+        960,
+        WM_KOORDINAT[0],
+        WM_KOORDINAT[1],
+        10,
+        12,
+        'Dapur Uji Watermark',
+        'Jl. Raya Kasemen No. 12, Kota Serang, Banten',
+        $waktu
+    );
+
+    $attribution = $layout['attribution'];
+    expect($attribution['text'])->toBe(WM_ATTRIBUTION);
+    expect($attribution['text'])->not->toContain("\u{0160}");
+    expect($attribution['lines'])->toHaveCount(1);
+    $line = $attribution['lines'][0];
+    expect($line['text'])->toStartWith("\u{00A9} ");
+    expect($line['text'])->not->toContain("\u{0160}");
 
     $bytes = $service->apply(
         wmJpegBytes(1280, 960),
@@ -510,69 +878,73 @@ test('alamat 500 char dipotong dengan ... dan tanggal/nama dapur tetap utuh di l
         10,
         12,
         'Dapur Uji Watermark',
-        $longAddress,
+        'Jl. Raya Kasemen No. 12, Kota Serang, Banten',
         $waktu
     );
     $img = imagecreatefromstring($bytes);
-    $layout = $service->buildLayout(1280, 960, WM_KOORDINAT[0], WM_KOORDINAT[1], 10, 12, 'Dapur Uji Watermark', $longAddress, $waktu);
 
-    $addressLines = wmLinesOfKind($layout, 'address');
-    expect(count($addressLines))->toBeGreaterThanOrEqual(2);
-    expect(count($addressLines))->toBeLessThanOrEqual(4);
-    expect(end($addressLines)['text'])->toEndWith('...');
-    expect(wmLineText($layout, 'coords'))->toBe('Lat -6.135200 Long 106.156800');
-    expect(wmLineText($layout, 'datetime'))->toBe('Sabtu, 02 Jan 2027 10:30 WIB');
-    expect(wmLineText($layout, 'verification'))->toBe('Akurasi 10 m | Jarak 12 m');
-    expect(wmLineText($layout, 'dapur'))->toBe('Dapur: Dapur Uji Watermark');
+    $correct = wmGlyphMatch($img, $line['text'], $line['x'], $line['y'], $line['size'], $line['font'], $attribution['color']);
+    $wrongSharpS = wmGlyphMatch($img, str_replace("\u{00A9}", "\u{0160}", $line['text']), $line['x'], $line['y'], $line['size'], $line['font'], $attribution['color']);
+    $wrongS = wmGlyphMatch($img, str_replace("\u{00A9}", 'S', $line['text']), $line['x'], $line['y'], $line['size'], $line['font'], $attribution['color']);
 
-    wmAssertMapTiles($img, $layout);
-    expect(wmCountPinRed($img, $layout))->toBeGreaterThan(60);
-    wmAssertAllTextRendered($img, $layout);
-    wmAssertTextInsidePanel($layout, 1280, 960);
+    expect($correct['total'])->toBeGreaterThan(100);
+    expect($correct['rate'])->toBeGreaterThanOrEqual(0.80, "Glyph © tidak tercetak benar ({$correct['rate']})");
+    expect($wrongSharpS['rate'])->toBeLessThanOrEqual(0.55, "Glyph Š tidak boleh cocok dengan hasil render ({$wrongSharpS['rate']})");
+    expect($wrongS['rate'])->toBeLessThanOrEqual(0.55, "Glyph S tidak boleh cocok dengan hasil render ({$wrongS['rate']})");
     imagedestroy($img);
 });
 
-test('lebar sempit 650px tetap rapi: peta+pin+alamat+lat/long+WIB+verifikasi terbaca', function () {
-    wmFakeHttp();
-    $service = wmService();
+test('atribusi kustom panjang dibungkus rapi tanpa overflow/clipping', function () {
     $waktu = Carbon::parse('2027-01-02 10:30:00', 'Asia/Jakarta');
-    $longAddress = substr(str_repeat('Jl. Watermark Uji Panjang No 123 RT005 RW010 Kelurahan Cipocok Jaya Kecamatan Serang Kota Serang Banten ', 8), 0, 500);
+    config([
+        'geotag.osm_tile_attribution' => str_repeat("\u{00A9} Peta Internal Genta - Sumber Data Terbuka ", 8),
+    ]);
+    wmFakeHttp();
 
-    $bytes = $service->apply(
-        wmJpegBytes(650, 800),
+    $service = wmService();
+    $layout = $service->buildLayout(
+        650,
+        500,
         WM_KOORDINAT[0],
         WM_KOORDINAT[1],
         10,
         12,
         'Dapur Uji Watermark',
-        $longAddress,
+        'Jl. Raya Kasemen No. 12, Kota Serang, Banten',
+        $waktu
+    );
+
+    $attribution = $layout['attribution'];
+    expect(count($attribution['lines']))->toBeGreaterThanOrEqual(2);
+    expect(count($attribution['lines']))->toBeLessThanOrEqual(5);
+
+    $panel = $layout['panel'];
+    $padding = max(6, (int) round(650 * 0.0095));
+    foreach ($attribution['lines'] as $line) {
+        $box = wmLineBox($line);
+        expect($box['left'])->toBeGreaterThanOrEqual($panel['x'] + $padding - 1);
+        expect($box['right'])->toBeLessThanOrEqual($panel['x'] + $panel['width'] - $padding + 1);
+        expect($box['top'])->toBeGreaterThanOrEqual($panel['y']);
+        expect($box['bottom'])->toBeLessThanOrEqual($panel['y'] + $panel['height']);
+    }
+    wmAssertTextInsidePanel($layout, 650, 500);
+
+    $bytes = $service->apply(
+        wmJpegBytes(650, 500),
+        WM_KOORDINAT[0],
+        WM_KOORDINAT[1],
+        10,
+        12,
+        'Dapur Uji Watermark',
+        'Jl. Raya Kasemen No. 12, Kota Serang, Banten',
         $waktu
     );
     $img = imagecreatefromstring($bytes);
-    expect(imagesx($img))->toBe(650);
-    expect(imagesy($img))->toBe(800);
-
-    $layout = $service->buildLayout(650, 800, WM_KOORDINAT[0], WM_KOORDINAT[1], 10, 12, 'Dapur Uji Watermark', $longAddress, $waktu);
-    expect(count(wmLinesOfKind($layout, 'address')))->toBeLessThanOrEqual(3);
-    $narrowAddressLines = wmLinesOfKind($layout, 'address');
-    expect(end($narrowAddressLines)['text'])->toEndWith('...');
-    expect(wmLineText($layout, 'coords'))->toBe('Lat -6.135200 Long 106.156800');
-    expect(wmLineText($layout, 'datetime'))->toBe('Sabtu, 02 Jan 2027 10:30 WIB');
-    expect(wmLineText($layout, 'verification'))->toBe('Akurasi 10 m | Jarak 12 m');
-    expect(wmLineText($layout, 'dapur'))->toBe('Dapur: Dapur Uji Watermark');
-
-    wmAssertMapTiles($img, $layout);
-    expect(wmCountPinRed($img, $layout))->toBeGreaterThan(20);
     wmAssertAllTextRendered($img, $layout);
-    wmAssertTextInsidePanel($layout, 650, 800);
     imagedestroy($img);
-
-    // Alamat pendek di 650px tidak boleh dipotong.
-    $shortLayout = $service->buildLayout(650, 800, WM_KOORDINAT[0], WM_KOORDINAT[1], 10, 12, 'Dapur Uji Watermark', 'Jl. Pendek No 1, Serang', $waktu);
-    expect(wmLineText($shortLayout, 'address'))->toBe('Jl. Pendek No 1, Serang');
 });
 
-test('tile gagal/offline tetap fail-safe: map box fallback + pin + atribusi + teks lengkap', function (string $mode) {
+test('tile gagal/offline tetap fail-safe: map box fallback + label proporsional + pin + atribusi + teks lengkap', function (string $mode) {
     $waktu = Carbon::parse('2027-01-02 10:30:00', 'Asia/Jakarta');
     if ($mode === 'http500') {
         wmFakeHttp('Jl. Fallback No 1, Serang', 500);
@@ -598,21 +970,10 @@ test('tile gagal/offline tetap fail-safe: map box fallback + pin + atribusi + te
 
     $layout = $service->buildLayout(1280, 960, WM_KOORDINAT[0], WM_KOORDINAT[1], 10, 12, 'Dapur Uji Watermark', 'Jl. Fallback No 1, Serang', $waktu);
 
-    // Fallback map box terang abu-abu, bukan tile fixture.
-    $map = $layout['map'];
-    $x = $map['x'] + (int) round($map['size'] * 0.20);
-    $y = $map['y'] + (int) round($map['size'] * 0.20);
-    $rgb = imagecolorat($img, $x, $y);
-    $r = ($rgb >> 16) & 0xFF;
-    $g = ($rgb >> 8) & 0xFF;
-    $b = $rgb & 0xFF;
-    expect(abs($r - 209))->toBeLessThanOrEqual(45);
-    expect(abs($g - 216))->toBeLessThanOrEqual(45);
-    expect(abs($b - 224))->toBeLessThanOrEqual(45);
-
-    // Pin tetap digambar di atas map fallback; atribusi & semua teks tetap lengkap.
+    wmAssertFallbackMap($img, $layout);
+    expect(wmFallbackLabelInk($img, $layout))->toBeGreaterThan(100, 'Label Peta tidak tersedia tidak tergambar');
     expect(wmCountPinRed($img, $layout))->toBeGreaterThan(60);
-    expect($layout['attribution']['text'])->toBe("\xA9 OpenStreetMap contributors");
+    expect($layout['attribution']['text'])->toBe(WM_ATTRIBUTION);
     expect(wmLineText($layout, 'address'))->toBe('Jl. Fallback No 1, Serang');
     expect(wmLineText($layout, 'coords'))->toBe('Lat -6.135200 Long 106.156800');
     expect(wmLineText($layout, 'datetime'))->toBe('Sabtu, 02 Jan 2027 10:30 WIB');
@@ -620,7 +981,43 @@ test('tile gagal/offline tetap fail-safe: map box fallback + pin + atribusi + te
     imagedestroy($img);
 })->with(['http 500' => ['http500'], 'koneksi offline' => ['offline']]);
 
-test('tile OSM di-cache di storage dan User-Agent jelas; render kedua tidak fetch ulang', function () {
+test('ukuran label fallback Peta tidak tersedia mengikuti mapSize', function () {
+    $service = wmService();
+    $sizes = [72, 91, 179, 420, 560];
+    $labels = array_map(fn (int $mapSize): int => $service->fallbackLabelFontSize($mapSize), $sizes);
+
+    expect($labels[0])->toBeGreaterThanOrEqual(10);
+    for ($i = 1; $i < count($labels); $i++) {
+        expect($labels[$i])->toBeGreaterThanOrEqual($labels[$i - 1]);
+    }
+    expect($labels[3])->toBeGreaterThan($labels[1]);
+    expect($labels[4])->toBeGreaterThan($labels[2]);
+    foreach ($sizes as $index => $mapSize) {
+        expect($labels[$index])->toBe((int) max(10, (int) round($mapSize * 0.072)));
+    }
+
+    // Bukti piksel: label di map 3000x4000 jauh lebih besar dibanding 650x500.
+    $waktu = Carbon::parse('2027-01-02 10:30:00', 'Asia/Jakarta');
+    Http::fake(fn () => Http::response('', 500));
+    $smallBytes = $service->apply(wmJpegBytes(650, 500), WM_KOORDINAT[0], WM_KOORDINAT[1], 10, 12, 'Dapur Uji', 'Jl. Uji No 1', $waktu);
+    $smallLayout = $service->buildLayout(650, 500, WM_KOORDINAT[0], WM_KOORDINAT[1], 10, 12, 'Dapur Uji', 'Jl. Uji No 1', $waktu);
+    $smallImg = imagecreatefromstring($smallBytes);
+    $smallInk = wmFallbackLabelInk($smallImg, $smallLayout);
+    imagedestroy($smallImg);
+
+    Http::fake(fn () => Http::response('', 500));
+    $largeBytes = $service->apply(wmJpegBytes(3000, 4000), WM_KOORDINAT[0], WM_KOORDINAT[1], 10, 12, 'Dapur Uji', 'Jl. Uji No 1', $waktu);
+    $largeLayout = $service->buildLayout(3000, 4000, WM_KOORDINAT[0], WM_KOORDINAT[1], 10, 12, 'Dapur Uji', 'Jl. Uji No 1', $waktu);
+    $largeImg = imagecreatefromstring($largeBytes);
+    $largeInk = wmFallbackLabelInk($largeImg, $largeLayout);
+    imagedestroy($largeImg);
+
+    expect($smallInk)->toBeGreaterThan(50);
+    expect($largeInk)->toBeGreaterThan($smallInk * 4, "Label fallback besar harus proporsional ({$smallInk} vs {$largeInk})");
+    expect($largeLayout['map']['size'])->toBeGreaterThan($smallLayout['map']['size']);
+});
+
+test('tile OSM di-cache di storage dan User-Agent default jelas; render kedua tidak fetch ulang', function () {
     wmFakeHttp();
     $service = wmService();
     $waktu = Carbon::parse('2027-01-02 10:30:00', 'Asia/Jakarta');
@@ -631,12 +1028,19 @@ test('tile OSM di-cache di storage dan User-Agent jelas; render kedua tidak fetc
     expect($firstRequests)->toBe(4, 'Harus fetch 4 tile OSM (2x2) pada render pertama');
 
     Http::assertSent(function ($request) {
+        $ua = $request->header('User-Agent')[0] ?? '';
+
         return str_contains($request->url(), 'tile.openstreetmap.org/16/')
-            && str_contains($request->header('User-Agent')[0] ?? '', 'Genta/');
+            && str_contains($ua, 'sistem-genta/1.0')
+            && ! str_contains($ua, 'example.com');
     });
 
-    $tileFiles = Storage::disk('local')->allFiles((string) config('geotag.osm_tile_cache_path', 'osm-tiles'));
-    expect(count($tileFiles))->toBe(4);
+    $sourceHash = substr(sha1('https://tile.openstreetmap.org/{z}/{x}/{y}.png'), 0, 12);
+    $tileFiles = wmTileCacheFiles();
+    expect($tileFiles)->toHaveCount(4);
+    foreach ($tileFiles as $tileFile) {
+        expect(str_replace('\\', '/', $tileFile->getPathname()))->toContain('/'.$sourceHash.'/');
+    }
 
     $second = $service->apply($photo, WM_KOORDINAT[0], WM_KOORDINAT[1], 10, 12, 'Dapur Cache', 'Jl. Cache No 1', $waktu);
     expect(count(Http::recorded()))->toBe($firstRequests, 'Render kedua tidak boleh fetch tile lagi');
@@ -646,7 +1050,7 @@ test('tile OSM di-cache di storage dan User-Agent jelas; render kedua tidak fetc
 
 test('sumber tile, atribusi, dan User-Agent dapat diganti via config (self-host tanpa ubah kode)', function () {
     $customUrl = 'https://peta.internal.test/tiles/{z}/{x}/{y}.png';
-    $customAttribution = '© Peta Internal Genta';
+    $customAttribution = "\u{00A9} Peta Internal Genta";
     $customUserAgent = 'Genta/9.9 (self-host tiles)';
     $waktu = Carbon::parse('2027-01-02 10:30:00', 'Asia/Jakarta');
 
@@ -693,7 +1097,7 @@ test('sumber tile, atribusi, dan User-Agent dapat diganti via config (self-host 
     Http::assertNotSent(fn ($request) => str_contains($request->url(), 'tile.openstreetmap.org'));
 
     $layout = $service->buildLayout(1280, 960, WM_KOORDINAT[0], WM_KOORDINAT[1], 10, 12, 'Dapur Selfhost', 'Jl. Self Host No 1', $waktu);
-    expect($layout['attribution']['text'])->toBe("\xA9 Peta Internal Genta");
+    expect($layout['attribution']['text'])->toBe($customAttribution);
     expect($layout['attribution']['lines'])->toHaveCount(1);
 
     $img = imagecreatefromstring($bytes);
@@ -704,12 +1108,336 @@ test('sumber tile, atribusi, dan User-Agent dapat diganti via config (self-host 
     imagedestroy($img);
 
     $sourceHash = substr(sha1($customUrl), 0, 12);
-    $tileFiles = Storage::disk('local')->allFiles((string) config('geotag.osm_tile_cache_path', 'osm-tiles'));
+    $tileFiles = wmTileCacheFiles();
     expect($tileFiles)->toHaveCount(4);
     foreach ($tileFiles as $tileFile) {
-        expect($tileFile)->toContain('/'.$sourceHash.'/');
+        expect(str_replace('\\', '/', $tileFile->getPathname()))->toContain('/'.$sourceHash.'/');
     }
 });
+
+test('User-Agent default tile dan Nominatim valid (bukan admin@example.com)', function () {
+    $tileUa = (string) config('geotag.osm_tile_user_agent');
+    $nominatimUa = (string) config('geotag.nominatim_user_agent');
+
+    expect($tileUa)->toContain('sistem-genta/1.0')->not->toContain('example.com');
+    expect($nominatimUa)->toContain('sistem-genta/1.0')->not->toContain('example.com');
+    expect(config('geotag.osm_tile_attribution'))->toBe(WM_ATTRIBUTION);
+});
+
+test('tile respons > 512KB ditolak (Content-Length maupun body) dan fallback ke peta statis', function (string $mode) {
+    $png = wmPngTile(20, 120, 200);
+    if ($mode === 'content-length') {
+        wmFakeTilesAny(fn () => Http::response($png, 200, [
+            'Content-Type' => 'image/png',
+            'Content-Length' => (string) (513 * 1024),
+        ]));
+    } else {
+        $oversized = $png.str_repeat('A', 513 * 1024);
+        expect(strlen($oversized))->toBeGreaterThan(512 * 1024);
+        wmFakeTilesAny(fn () => Http::response($oversized, 200, ['Content-Type' => 'image/png']));
+    }
+    $waktu = Carbon::parse('2027-01-02 10:30:00', 'Asia/Jakarta');
+
+    $bytes = wmService()->apply(
+        wmJpegBytes(1280, 960),
+        WM_KOORDINAT[0],
+        WM_KOORDINAT[1],
+        10,
+        12,
+        'Dapur Uji',
+        'Jl. Uji No 1, Serang',
+        $waktu
+    );
+    $img = imagecreatefromstring($bytes);
+    expect($img)->not->toBeFalse();
+    $layout = wmService()->buildLayout(1280, 960, WM_KOORDINAT[0], WM_KOORDINAT[1], 10, 12, 'Dapur Uji', 'Jl. Uji No 1, Serang', $waktu);
+
+    wmAssertFallbackMap($img, $layout);
+    expect(wmCountPinRed($img, $layout))->toBeGreaterThan(60);
+    Http::assertSentCount(4);
+    expect(wmTileCacheFiles())->toBeEmpty();
+    imagedestroy($img);
+})->with([
+    'Content-Length > 512KB' => ['content-length'],
+    'body > 512KB' => ['body'],
+]);
+
+test('tile respons dengan dimensi > 512x512 ditolak dan fallback', function (int $tileWidth, int $tileHeight) {
+    $png = wmPngTile(20, 120, 200, $tileWidth, $tileHeight);
+    wmFakeTilesAny(fn () => Http::response($png, 200, ['Content-Type' => 'image/png']));
+    $waktu = Carbon::parse('2027-01-02 10:30:00', 'Asia/Jakarta');
+
+    $bytes = wmService()->apply(
+        wmJpegBytes(1280, 960),
+        WM_KOORDINAT[0],
+        WM_KOORDINAT[1],
+        10,
+        12,
+        'Dapur Uji',
+        'Jl. Uji No 1, Serang',
+        $waktu
+    );
+    $img = imagecreatefromstring($bytes);
+    $layout = wmService()->buildLayout(1280, 960, WM_KOORDINAT[0], WM_KOORDINAT[1], 10, 12, 'Dapur Uji', 'Jl. Uji No 1, Serang', $waktu);
+
+    wmAssertFallbackMap($img, $layout);
+    expect(wmCountPinRed($img, $layout))->toBeGreaterThan(60);
+    Http::assertSentCount(4);
+    expect(wmTileCacheFiles())->toBeEmpty();
+    imagedestroy($img);
+})->with([
+    'lebar 600' => [600, 300],
+    'tinggi 600' => [300, 600],
+]);
+
+test('URL tile tidak valid atau placeholder tidak lengkap: fallback tanpa request jaringan', function (string $invalidUrl) {
+    config(['geotag.osm_tile_url' => $invalidUrl]);
+    Http::fake();
+    $waktu = Carbon::parse('2027-01-02 10:30:00', 'Asia/Jakarta');
+
+    $bytes = wmService()->apply(
+        wmJpegBytes(1280, 960),
+        WM_KOORDINAT[0],
+        WM_KOORDINAT[1],
+        10,
+        12,
+        'Dapur Uji',
+        'Jl. Uji No 1, Serang',
+        $waktu
+    );
+    $img = imagecreatefromstring($bytes);
+    expect($img)->not->toBeFalse();
+    $layout = wmService()->buildLayout(1280, 960, WM_KOORDINAT[0], WM_KOORDINAT[1], 10, 12, 'Dapur Uji', 'Jl. Uji No 1, Serang', $waktu);
+
+    wmAssertFallbackMap($img, $layout);
+    Http::assertNothingSent();
+    expect(wmTileCacheFiles())->toBeEmpty();
+    imagedestroy($img);
+})->with([
+    'skema ftp' => ['ftp://tiles.internal.test/{z}/{x}/{y}.png'],
+    'skema file' => ['file:///tmp/{z}/{x}/{y}.png'],
+    'tanpa skema' => ['//tiles.internal.test/{z}/{x}/{y}.png'],
+    'tanpa placeholder' => ['https://tiles.internal.test/all-tiles.png'],
+    'placeholder tidak lengkap' => ['https://tiles.internal.test/{z}/{x}.png'],
+]);
+
+test('redirect tile tidak diikuti, fallback ke peta statis', function () {
+    $captured = [];
+    wmFakeTilesAny(function ($request, array $options) use (&$captured) {
+        $captured[] = $options;
+
+        return Http::response('', 302, ['Location' => 'https://evil.example/redirected.png']);
+    });
+    $waktu = Carbon::parse('2027-01-02 10:30:00', 'Asia/Jakarta');
+
+    $bytes = wmService()->apply(
+        wmJpegBytes(1280, 960),
+        WM_KOORDINAT[0],
+        WM_KOORDINAT[1],
+        10,
+        12,
+        'Dapur Uji',
+        'Jl. Uji No 1, Serang',
+        $waktu
+    );
+    $img = imagecreatefromstring($bytes);
+    $layout = wmService()->buildLayout(1280, 960, WM_KOORDINAT[0], WM_KOORDINAT[1], 10, 12, 'Dapur Uji', 'Jl. Uji No 1, Serang', $waktu);
+
+    expect($captured)->toHaveCount(4);
+    foreach ($captured as $options) {
+        expect($options)->toHaveKey('allow_redirects');
+        expect($options['allow_redirects'])->toBeFalse();
+    }
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), 'evil.example'));
+    Http::assertSentCount(4);
+    wmAssertFallbackMap($img, $layout);
+    imagedestroy($img);
+});
+
+test('timeout fetch tile di-clamp antara 1 dan 10 detik', function (int $configured, int $expected) {
+    config(['geotag.osm_tile_timeout' => $configured]);
+    $timeouts = [];
+    wmFakeTilesAny(function ($request, array $options) use (&$timeouts) {
+        $timeouts[] = $options['timeout'] ?? null;
+
+        return Http::response(wmPngTile(40, 120, 200), 200, ['Content-Type' => 'image/png']);
+    });
+    $waktu = Carbon::parse('2027-01-02 10:30:00', 'Asia/Jakarta');
+
+    wmService()->apply(
+        wmJpegBytes(640, 480),
+        WM_KOORDINAT[0],
+        WM_KOORDINAT[1],
+        10,
+        12,
+        'Dapur Uji',
+        'Jl. Uji No 1, Serang',
+        $waktu
+    );
+
+    expect($timeouts)->toHaveCount(4);
+    foreach ($timeouts as $timeout) {
+        expect((int) $timeout)->toBe($expected);
+        expect((int) $timeout)->toBeGreaterThanOrEqual(1)->toBeLessThanOrEqual(10);
+    }
+})->with([
+    'nol' => [0, 1],
+    'negatif' => [-5, 1],
+    'terlalu besar' => [999, 10],
+    'normal' => [4, 4],
+]);
+
+test('kegagalan cache Storage tidak menggagalkan watermark (no 500)', function (string $mode) {
+    wmFakeHttp();
+    $waktu = Carbon::parse('2027-01-02 10:30:00', 'Asia/Jakarta');
+
+    try {
+        if ($mode === 'disk throws') {
+            Storage::shouldReceive('disk')->andThrow(new RuntimeException('disk storage mati'));
+        } else {
+            $fs = Mockery::mock(Filesystem::class);
+            $fs->shouldReceive('exists')->andThrow(new RuntimeException('read fail'))->zeroOrMoreTimes();
+            $fs->shouldReceive('get')->andThrow(new RuntimeException('read fail'))->zeroOrMoreTimes();
+            $fs->shouldReceive('put')->andThrow(new RuntimeException('write fail'))->zeroOrMoreTimes();
+            $fs->shouldReceive('allFiles')->andThrow(new RuntimeException('list fail'))->zeroOrMoreTimes();
+            $fs->shouldReceive('lastModified')->andThrow(new RuntimeException('mtime fail'))->zeroOrMoreTimes();
+            $fs->shouldReceive('delete')->andThrow(new RuntimeException('delete fail'))->zeroOrMoreTimes();
+            Storage::shouldReceive('disk')->with('local')->never();
+            Storage::shouldReceive('disk')->andReturn($fs);
+        }
+
+        $bytes = wmService()->apply(
+            wmJpegBytes(1280, 960),
+            WM_KOORDINAT[0],
+            WM_KOORDINAT[1],
+            10,
+            12,
+            'Dapur Uji',
+            'Jl. Uji No 1, Serang',
+            $waktu
+        );
+
+        expect($bytes)->toBeString()->not->toBe('');
+        $img = imagecreatefromstring($bytes);
+        expect($img)->not->toBeFalse();
+        expect(imagesx($img))->toBe(1280);
+        expect(imagesy($img))->toBe(960);
+
+        $layout = wmService()->buildLayout(1280, 960, WM_KOORDINAT[0], WM_KOORDINAT[1], 10, 12, 'Dapur Uji', 'Jl. Uji No 1, Serang', $waktu);
+        wmAssertMapTiles($img, $layout);
+        expect(wmCountPinRed($img, $layout))->toBeGreaterThan(60);
+        wmAssertAllTextRendered($img, $layout);
+        imagedestroy($img);
+    } finally {
+        app()->forgetInstance('filesystem');
+        Facade::clearResolvedInstance('filesystem');
+    }
+})->with([
+    'Storage::disk melempar' => ['disk throws'],
+    'operasi cache melempar' => ['operations throw'],
+]);
+
+test('cache tile di-prune sesuai batas osm_tile_cache_max_files', function () {
+    config(['geotag.osm_tile_cache_max_files' => 4]);
+    wmFakeHttp();
+    $waktu = Carbon::parse('2027-01-02 10:30:00', 'Asia/Jakarta');
+    $sourceHash = substr(sha1('https://tile.openstreetmap.org/{z}/{x}/{y}.png'), 0, 12);
+    $cacheBase = trim((string) config('geotag.osm_tile_cache_path', 'osm-tiles'), '/').'/'.$sourceHash;
+
+    $staleDir = wmPrivatePath($cacheBase.'/16/999');
+    File::ensureDirectoryExists($staleDir);
+    $staleFiles = [];
+    for ($i = 0; $i < 6; $i++) {
+        $path = $staleDir."/stale-{$i}.png";
+        file_put_contents($path, 'stale');
+        touch($path, time() - 3600 - $i * 60);
+        $staleFiles[] = $path;
+    }
+
+    $bytes = wmService()->apply(
+        wmJpegBytes(1280, 960),
+        WM_KOORDINAT[0],
+        WM_KOORDINAT[1],
+        10,
+        12,
+        'Dapur Uji',
+        'Jl. Uji No 1, Serang',
+        $waktu
+    );
+    $img = imagecreatefromstring($bytes);
+    $layout = wmService()->buildLayout(1280, 960, WM_KOORDINAT[0], WM_KOORDINAT[1], 10, 12, 'Dapur Uji', 'Jl. Uji No 1, Serang', $waktu);
+    wmAssertMapTiles($img, $layout);
+    imagedestroy($img);
+
+    $remaining = wmTileCacheFiles($sourceHash);
+    expect($remaining)->toHaveCount(4);
+    foreach ($staleFiles as $staleFile) {
+        expect(File::exists($staleFile))->toBeFalse('File cache lama harus ter-evict');
+    }
+});
+
+test('kuota harian habis atau dapur duplikat: upload ditolak tanpa fetch tile OSM', function (string $scenario) {
+    $pengawas = User::factory()->create(['role' => 'pengawas']);
+    $dapurs = Dapur::factory()->count(6)->create([
+        'latitude' => -6.1352,
+        'longitude' => 106.1568,
+        'geofence_radius_m' => 150,
+    ]);
+    $pengawas->dapurs()->attach($dapurs->pluck('id'));
+
+    $reported = $scenario === 'max5' ? $dapurs->take(5) : $dapurs->take(1);
+    foreach ($reported as $dapur) {
+        Laporan::factory()->create([
+            'dapur_id' => $dapur->id,
+            'created_by' => $pengawas->id,
+            'updated_by' => $pengawas->id,
+            'status' => LaporanStatus::Diperiksa->value,
+            'kebersihan_sanitasi' => HasilIndikator::SesuaiStandar->value,
+            'penyimpanan_bahan' => HasilIndikator::SesuaiStandar->value,
+            'proses_pengolahan' => HasilIndikator::SesuaiStandar->value,
+            'distribusi_makanan' => HasilIndikator::SesuaiStandar->value,
+            'peralatan_fasilitas' => HasilIndikator::SesuaiStandar->value,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+    $target = $scenario === 'max5' ? $dapurs->last() : $dapurs->first();
+
+    Http::fake(function ($request) {
+        if (str_contains($request->url(), 'nominatim.openstreetmap.org')) {
+            return Http::response(['display_name' => 'Jl. Uji No 1, Serang'], 200);
+        }
+
+        return Http::response('', 500);
+    });
+
+    $this->actingAs($pengawas)
+        ->withCookie('capacitor_app', '1')
+        ->from(route('pengawas.laporan.index'))
+        ->post(route('pengawas.laporan.store'), [
+            'dapur_id' => $target->id,
+            'selfie_photo' => wmJpegBase64(650, 500),
+            'latitude' => -6.1352,
+            'longitude' => 106.1568,
+            'gps_accuracy' => 10,
+            'gps_captured_at' => Carbon::now()->toISOString(),
+            'is_mock_location' => false,
+            'hasil' => array_fill(0, 5, HasilIndikator::SesuaiStandar->value),
+        ])
+        ->assertRedirect(route('pengawas.laporan.index'))
+        ->assertSessionHas(
+            'status',
+            $scenario === 'max5'
+                ? 'Maksimal 5 dapur per hari per pengawas.'
+                : 'Dapur ini sudah dilaporkan hari ini.'
+        );
+
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), 'tile.openstreetmap.org'));
+    expect(wmTileCacheFiles())->toBeEmpty();
+})->with([
+    'maksimal 5 dapur' => ['max5'],
+    'dapur sudah dilaporkan' => ['duplicate'],
+]);
 
 test('watermark burned-in menambah waktu wajar (< 2 detik per foto saat tile ter-cache)', function () {
     wmFakeHttp();
