@@ -6,6 +6,7 @@ document.addEventListener('alpine:init', () => {
         loading: false,
         submitting: false,
         previewOpen: false,
+        previewMap: null,
         indikator: [
             'Kebersihan dan sanitasi',
             'Penyimpanan bahan',
@@ -25,6 +26,10 @@ document.addEventListener('alpine:init', () => {
                 waktu = ' · ' + new Date(this.photo.capturedAt).toLocaleString('id-ID');
             }
             return `📍 ${this.photo.lat}, ${this.photo.lng}${accuracy}${waktu}`;
+        },
+
+        get previewHasGps() {
+            return !!(this.photo?.lat && this.photo?.lng);
         },
 
         // Capacitor dulu (aplikasi), fallback ke geolocation browser.
@@ -191,11 +196,75 @@ document.addEventListener('alpine:init', () => {
             }
             this.previewOpen = true;
             document.body.style.overflow = 'hidden';
+            if (this.previewHasGps) {
+                this.$nextTick(() => this.initPreviewMap());
+            }
         },
 
         closePreview() {
             this.previewOpen = false;
             document.body.style.overflow = '';
+            if (this.previewMap) {
+                this.previewMap.remove();
+                this.previewMap = null;
+            }
+        },
+
+        // Inisialisasi peta Leaflet saat modal dibuka (lazy).
+        // Dipanggil ulang setiap kali modal dibuka kembali karena peta
+        // di-destroy saat ditutup (lihat closePreview()).
+        initPreviewMap() {
+            const el = document.getElementById('previewMap');
+            if (!el || !this.photo?.lat || !this.photo?.lng) {
+                return;
+            }
+
+            // Destroy instance lama jika ada (antisipasi re-init).
+            if (this.previewMap) {
+                this.previewMap.remove();
+            }
+
+            this.previewMap = L.map('previewMap', {
+                zoomControl: true,
+                scrollWheelZoom: false,
+                dragging: true,
+                touchZoom: true,
+                doubleClickZoom: true,
+                keyboard: true,
+                tap: true,
+                boxZoom: false,
+            }).setView([this.photo.lat, this.photo.lng], 14);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution:
+                    '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+            }).addTo(this.previewMap);
+
+            // Marker pin custom mengikuti pola divIcon di resources/css/vendor.css (.custom-marker).
+            const icon = L.divIcon({
+                className: 'custom-marker',
+                html:
+                    '<div style="width: 28px; height: 28px; background: #E50000; border: 3px solid white; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); box-shadow: 0 2px 8px rgba(0,0,0,0.3);"><div style="width: 12px; height: 12px; background: white; border-radius: 50%; margin: 5px auto 0; transform: rotate(45deg);"></div></div>',
+                iconSize: [28, 28],
+                iconAnchor: [14, 28],
+                popupAnchor: [0, -28],
+            });
+
+            L.marker([this.photo.lat, this.photo.lng], { icon }).addTo(this.previewMap);
+
+            // Circle akurasi opsional berdasarkan akurasi GPS foto.
+            if (this.photo.accuracy) {
+                L.circle([this.photo.lat, this.photo.lng], {
+                    radius: parseFloat(this.photo.accuracy),
+                    color: '#E50000',
+                    fillColor: '#E50000',
+                    fillOpacity: 0.15,
+                    weight: 1,
+                }).addTo(this.previewMap);
+            }
+
+            this.previewMap.invalidateSize();
         },
 
         submit() {

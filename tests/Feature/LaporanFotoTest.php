@@ -72,6 +72,24 @@ test('tamu dialihkan ke login saat meminta foto', function () {
         ->assertStatus(302);
 });
 
+test('foto WebP disajikan dengan Content-Type image/webp', function () {
+    $dapur = Dapur::factory()->create();
+    $webp = webpTestBytes();
+    $laporan = Laporan::factory()->create([
+        'dapur_id' => $dapur->id,
+        'selfie_photo' => 'laporan-selfies/lpr_webp.webp',
+        'created_by' => $this->admin->id,
+    ]);
+    Storage::disk('local')->put('laporan-selfies/lpr_webp.webp', $webp);
+
+    $response = $this->actingAs($this->admin)
+        ->get(route('admin.laporan.foto', $laporan))
+        ->assertOk();
+
+    expect($response->headers->get('Content-Type'))->toContain('image/webp');
+    expect($response->getContent())->toBe($webp);
+});
+
 test('foto yang tidak ada di disk mengembalikan 404', function () {
     $dapur = Dapur::factory()->create();
     $laporan = Laporan::factory()->create([
@@ -95,3 +113,16 @@ test('laporan tanpa selfie_photo mengembalikan 404', function () {
         ->get(route('admin.laporan.foto', $laporan))
         ->assertNotFound();
 });
+
+function webpTestBytes(int $width = 64, int $height = 64): string
+{
+    $im = imagecreatetruecolor($width, $height);
+    $color = imagecolorallocate($im, 10, 20, 30);
+    imagefilledrectangle($im, 0, 0, $width - 1, $height - 1, $color);
+    ob_start();
+    imagewebp($im, null, 82);
+    $bytes = ob_get_clean();
+    imagedestroy($im);
+
+    return $bytes;
+}

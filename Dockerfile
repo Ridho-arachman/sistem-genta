@@ -20,8 +20,8 @@ FROM php:8.5-fpm AS base
 # dan redis (driver queue/cache Redis — REDIS_CLIENT default phpredis, issue #152).
 RUN apt-get update && apt-get install -y --no-install-recommends \
         git unzip zip curl xz-utils \
-        libpq-dev libpng-dev libjpeg-dev libfreetype6-dev libzip-dev libonig-dev libxml2-dev libicu-dev \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+        libpq-dev libpng-dev libjpeg-dev libfreetype6-dev libwebp-dev libzip-dev libonig-dev libxml2-dev libicu-dev \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
     && docker-php-ext-install -j"$(nproc)" pdo_pgsql bcmath zip gd intl \
     && printf 'no\n' | pecl install redis \
     && docker-php-ext-enable redis \
