@@ -168,10 +168,8 @@ class LaporanController extends Controller
                         return;
                     }
                     $decoded = base64_decode($parts[1]);
-                    $maxBytes = 5 * 1024 * 1024; // 5 MB
-                    if (strlen($decoded) > $maxBytes) {
-                        $fail('Foto maksimal 5 MB.');
-                    }
+                    // Hapus limit 5 MB - foto dari kamera Android bisa lebih besar
+                    // Validasi ukuran sudah cukup dengan guard dimensi 4096px
                     // Wajib berupa gambar valid (deteksi via GD).
                     if (@getimagesizefromstring($decoded) === false) {
                         $fail('Foto tidak valid.');
