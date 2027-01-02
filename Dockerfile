@@ -6,8 +6,14 @@
 # Issue #168: base php:8.5-fpm (bukan cli) — app dilayani php-fpm di belakang
 # nginx, bukan `php artisan serve`. Ekstensi, tools, node, dan composer IDENTIK
 # dengan versi cli sebelumnya (paritas diverifikasi).
+#
+# php:8.6-fpm DITAHAN (revert bump dependabot 98c004e): image 8.6 (PHP 8.6.1,
+# build 19 Des 2026) tidak menyertakan pecl/pear, padahal image ini membutuhkannya
+# untuk phpredis (base) dan xdebug (dev) — build gagal `pecl: not found` (exit 127).
+# Bump lolos karena CI tidak mem-build Docker. Revisit 8.6 saat image-nya sudah
+# lengkap atau Dockerfile diadaptasi (build phpredis/xdebug manual tanpa pecl).
 
-FROM php:8.6-fpm AS base
+FROM php:8.5-fpm AS base
 
 # mbstring, xml, curl, dan opcache sudah bawaan image php resmi (opcache di sini
 # hanya di-enable untuk CLI lewat ini); yang dipasang: pgsql, zip, gd, intl, bcmath,
