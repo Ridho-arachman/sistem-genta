@@ -231,8 +231,15 @@ class LaporanController extends Controller
 
         // Re-encode bersih ke WebP kualitas 85: EXIF/metadata hilang. Bytes ini
         // adalah basis hash anti-replay photo_hash (piksel sama → hash sama).
+        // Bila imagewebp tidak tersedia di environment (GD tanpa dukungan
+        // WebP), fallback ke JPEG q85 agar laporan tetap tersimpan — pola sama
+        // dengan LaporanWatermarkService::encodeOutput.
         ob_start();
-        $webpEncoded = imagewebp($image, null, 85);
+        if (function_exists('imagewebp')) {
+            $webpEncoded = imagewebp($image, null, 85);
+        } else {
+            $webpEncoded = imagejpeg($image, null, 85);
+        }
         $webpBytes = ob_get_clean();
         imagedestroy($image);
 
